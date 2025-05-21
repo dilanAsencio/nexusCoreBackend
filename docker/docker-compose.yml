@@ -1,0 +1,51 @@
+version: '3.8'
+
+services:
+  app:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    container_name: nexuscore-backend
+    depends_on:
+      - postgres
+      - redis
+    environment:
+      - SPRING_PROFILES_ACTIVE=dev
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres:5432/nexuscore
+      - SPRING_DATASOURCE_USERNAME=postgres
+      - SPRING_DATASOURCE_PASSWORD=postgres
+      - SPRING_REDIS_HOST=redis
+      - SPRING_REDIS_PORT=6379
+    ports:
+      - "8080:8080"
+    networks:
+      - nexuscore-network
+
+  postgres:
+    image: postgres:15-alpine
+    container_name: nexuscore-postgres
+    environment:
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=postgres
+      - POSTGRES_DB=nexuscore
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    networks:
+      - nexuscore-network
+
+  redis:
+    image: redis:7-alpine
+    container_name: nexuscore-redis
+    ports:
+      - "6379:6379"
+    networks:
+      - nexuscore-network
+
+networks:
+  nexuscore-network:
+    driver: bridge
+
+volumes:
+  postgres-data:
