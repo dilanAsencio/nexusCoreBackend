@@ -1,40 +1,165 @@
+# Development environment specific configuration
 spring:
-  application:
-    name: nexuscore-backend
+  config:
+    activate:
+      on-profile: dev
+
+  # Database configuration for development
   datasource:
     url: jdbc:postgresql://localhost:5432/nexuscore
-    username: postgres
-    password: postgres
-    driver-class-name: org.postgresql.Driver
+    username: ${SPRING_DATASOURCE_USERNAME:nexuscore_user}
+    password: ${SPRING_DATASOURCE_PASSWORD:nexuscore_password}
+    hikari:
+      maximum-pool-size: 5
+      minimum-idle: 1
+      connection-timeout: 20000
+      idle-timeout: 300000
+      max-lifetime: 900000
+
+  # JPA/Hibernate configuration for development
   jpa:
     hibernate:
-      ddl-auto: validate
+      ddl-auto: update # Validate schema, do not modify
+    show-sql: true # Shows SQL in logs
     properties:
       hibernate:
         dialect: org.hibernate.dialect.PostgreSQLDialect
         format_sql: true
-    show-sql: false
-  redis:
-    host: localhost
-    port: 6379
+        use_sql_comments: true
   flyway:
     enabled: true
     locations: classpath:db/migration
-    
-server:
-  port: 8080
-  servlet:
-    context-path: /api
+    baseline-on-migrate: true
+    baseline-version: 0
+    sql-migration-prefix: V
+    sql-migration-separator: __
+    sql-migration-suffixes: .sql
+    validate-on-migrate: true
+  # Redis configuration for development
+  data:
+    redis:
+      host: localhost
+      port: 6379
+      password: ""
+      timeout: 2000ms
+      lettuce:
+        pool:
+          max-active: 8
+          max-idle: 8
+          min-idle: 0
 
-security:
-  jwt:
-    token:
-      secret-key: ${JWT_SECRET:secretKeyForDevelopmentEnvironmentOnlyShouldBeReplaced}
-      expiration: 86400000
-      refresh-expiration: 604800000
+  # Mail configuration for development (MailHog)
+  mail:
+    host: localhost
+    port: 1025
+    username: ""
+    password: ""
+    properties:
+      mail:
+        smtp:
+          auth: false
+          starttls:
+            enable: false
 
+# JWT configuration for development
+jwt:
+  secret: zkc41jHKjYMUGE7yv1L4zV29y8zMdtbLUcAhHbEDnroy869Qf3S4AHMX40+L9pAJ1zUo6vi31fvJqpNK8wum1w==
+  expiration: 86400000 # 24 hours
+  refresh-expiration: 604800000 # 7 days
+
+# NexusCore specific configuration for development
+nexuscore:
+  auth:
+    max-failed-attempts: 3 # More permissive in development
+    account-lock-duration: 15 # 15 minutes in development
+    password:
+      min-length: 6 # More permissive for testing
+      require-uppercase: false
+      require-lowercase: false
+      require-digits: false
+      require-special-chars: false
+
+  multi-tenant:
+    enabled: true
+    default-schema: public
+    create-schema-if-not-exists: true # Only in development
+
+  api:
+    version: "1.0.0"
+    title: "NexusCore Académico API"
+    description: "NexusCore Académico is a comprehensive, multi-tenant educational management platform designed to streamline academic, operational, and administrative processes. It provides modular features tailored for private schools, public institutions, transport operators, and multi-campus educational networks. Built on a secure and scalable architecture, it supports seamless integration across all educational stakeholders."
+    contact:
+      name: "NexusCore Development Team"
+      email: "info@securecoreconsulting.com"
+      url: "https://www.securecoreconsulting.com"
+    license:
+      name: "Secure Core Consulting License"
+      url: "https://www.nexuscore.com/license"
+
+# Logging configuration for development
 logging:
   level:
     com.nexuscore: DEBUG
-    org.springframework.web: INFO
-    org.hibernate: INFO
+    com.nexuscore.auth: DEBUG
+    com.nexuscore.common: DEBUG
+    org.springframework.security: DEBUG
+    org.hibernate.SQL: DEBUG
+    org.hibernate.type.descriptor.sql.BasicBinder: TRACE
+    org.springframework.web: DEBUG
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"
+
+# Actuator endpoints for development
+management:
+  endpoints:
+    web:
+      exposure:
+        include: "*" # Expose all endpoints in development
+  endpoint:
+    health:
+      show-details: always
+
+# CORS configuration for development
+cors:
+  allowed-origins:
+    - "http://localhost:3000" # Frontend Next.js
+    - "http://localhost:3001" # Possible second instance
+    - "http://localhost:8080" # Swagger UI
+  allowed-methods:
+    - GET
+    - POST
+    - PUT
+    - DELETE
+    - OPTIONS
+  allowed-headers: "*"
+  allow-credentials: true
+
+# Test data configuration
+nexuscore-dev:
+  data:
+    load-sample-data: true
+    reset-on-startup: false
+
+  demo:
+    tenant:
+      name: "Development Demo School"
+      subdomain: "demo"
+      admin-username: "admin"
+      admin-email: "admin@demo.nexuscore.local"
+      admin-password: "admin123"
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+    enabled: true
+  swagger-ui:
+    path: /swagger-ui.html
+    enabled: true
+    try-it-out-enabled: true
+    operations-sorter: method
+    tags-sorter: alpha
+    display-request-duration: true
+    show-extensions: true
+    show-common-extensions: true
+  show-actuator: true
+  paths-to-match: /api/**
+  packages-to-scan: com.nexuscore

@@ -12,8 +12,8 @@ services:
     environment:
       - SPRING_PROFILES_ACTIVE=dev
       - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres:5432/nexuscore
-      - SPRING_DATASOURCE_USERNAME=postgres
-      - SPRING_DATASOURCE_PASSWORD=postgres
+      - SPRING_DATASOURCE_USERNAME=nexuscore_user
+      - SPRING_DATASOURCE_PASSWORD=nexuscore_password
       - SPRING_REDIS_HOST=redis
       - SPRING_REDIS_PORT=6379
     ports:
@@ -32,6 +32,7 @@ services:
       - "5432:5432"
     volumes:
       - postgres-data:/var/lib/postgresql/data
+      - ./init-scripts:/docker-entrypoint-initdb.d
     networks:
       - nexuscore-network
 
