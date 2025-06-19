@@ -50,7 +50,7 @@ spring:
 
   # Mail configuration for development (MailHog)
   mail:
-    host: localhost
+    host: mailhog
     port: 1025
     username: ""
     password: ""

@@ -43,7 +43,15 @@ services:
       - "6379:6379"
     networks:
       - nexuscore-network
-
+  mailhog:
+    image: mailhog/mailhog:latest
+    container_name: nexuscore-mailhog
+    ports:
+      - "1025:1025"
+      - "8025:8025"
+    restart: unless-stopped
+    networks:
+      - nexuscore-network
 networks:
   nexuscore-network:
     driver: bridge
