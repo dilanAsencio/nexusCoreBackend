@@ -9,6 +9,7 @@ import com.nexuscore.auth.exception.AccountLockedException;
 import com.nexuscore.auth.exception.InvalidCredentialsException;
 import com.nexuscore.auth.exception.InvalidTokenException;
 import com.nexuscore.auth.exception.PasswordValidationException;
+import com.nexuscore.auth.exception.TemporaryPasswordSentException;
 import com.nexuscore.auth.model.UserEntity;
 import com.nexuscore.auth.model.PermissionEntity;
 import com.nexuscore.auth.repository.UserRepository;
@@ -28,7 +29,9 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.security.SecureRandom;
 import java.time.LocalDateTime;
+import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -97,10 +100,7 @@ public class AuthService {
      * @throws InvalidCredentialsException if credentials are invalid
      * @throws AccountLockedException      if account is locked
      */
-    @Transactional(noRollbackFor = {
-            InvalidCredentialsException.class,
-            AccountLockedException.class
-    })
+    @Transactional(noRollbackFor = { InvalidCredentialsException.class, AccountLockedException.class, TemporaryPasswordSentException.class })
     public AuthResponseDTOs.LoginResponse authenticate(LoginRequestDTO loginRequest) {
         log.debug("Authenticating user: {}", loginRequest.getUsername());
 
@@ -115,14 +115,20 @@ public class AuthService {
             throw new AccountLockedException("Account is temporarily locked due to failed login attempts");
         }
 
+        if (user.getIsFirstLogin() && user.getTemporaryPassword() != null) {
+            return handleTemporaryPasswordLogin(user, loginRequest);
+        }
+
+        if (user.getIsFirstLogin() && (user.getPassword() == null || user.getPassword().trim().isEmpty())) {
+            return handleFirstLoginWithoutPassword(user, loginRequest);
+        }
+
         if (!passwordEncoder.matches(loginRequest.getPassword(), user.getPassword())) {
             handleFailedLoginAttempt(user);
             log.warn("Authentication failed: Invalid password - {}", loginRequest.getUsername());
             throw new InvalidCredentialsException("Invalid username or password");
         }
-
         resetFailedLoginAttempts(user);
-
         user.setLastLogin(LocalDateTime.now());
         userRepository.save(user);
 
@@ -138,9 +144,7 @@ public class AuthService {
                 .collect(Collectors.toList());
 
         CustomUserPrincipal userPrincipal = CustomUserPrincipal.create(user);
-
-        Authentication authentication = new UsernamePasswordAuthenticationToken(
-                userPrincipal, null, authorities);
+        Authentication authentication = new UsernamePasswordAuthenticationToken(userPrincipal, null, authorities);
 
         String accessToken = jwtUtil.generateAccessToken(authentication, tenantId, user.getId(),
                 user.getIsFirstLogin());
@@ -159,6 +163,136 @@ public class AuthService {
                 .permissions(permissions)
                 .isFirstLogin(isFirstLogin)
                 .build();
+    }
+
+    /**
+     * Handles first login for users without a password set.
+     * 
+     * Generates a temporary password, saves it, and sends it to the user's email.
+     * Throws an exception to prompt the user to check their email.
+     * 
+     * @param user User entity that is logging in
+     * @param loginRequest Login request containing username
+     * @return LoginResponse with temporary password details
+     * @throws TemporaryPasswordSentException if a temporary password is sent
+     */
+    private AuthResponseDTOs.LoginResponse handleFirstLoginWithoutPassword(UserEntity user,
+            LoginRequestDTO loginRequest) {
+        log.info("First login detected for user without password: {}", user.getUsername());
+
+        String temporaryPassword = generateTemporaryPassword();
+
+        user.setTemporaryPassword(passwordEncoder.encode(temporaryPassword));
+        user.setTemporaryPasswordExpiry(LocalDateTime.now().plusHours(24));
+        user.setTemporaryPasswordSent(true);
+        userRepository.save(user);
+
+        emailService.sendTemporaryPasswordEmail(user.getEmail(), user.getUsername(), temporaryPassword);
+
+        log.info("Temporary password sent to user: {}", user.getUsername());
+
+        throw new TemporaryPasswordSentException(
+                "A temporary password has been sent to your email. Please check your email and try again.");
+    }
+
+    /**
+     * Handles login using a temporary password.
+     * 
+     * Validates the temporary password and its expiration, then resets it
+     * to the user's main password after successful authentication.
+     * 
+     * @param user User entity that is logging in
+     * @param loginRequest Login request containing username and temporary password
+     * @return LoginResponse with new access and refresh tokens
+     * @throws InvalidCredentialsException if temporary password is invalid or expired
+     */
+    private AuthResponseDTOs.LoginResponse handleTemporaryPasswordLogin(UserEntity user, LoginRequestDTO loginRequest) {
+        log.info("Temporary password login attempt for user: {}", user.getUsername());
+
+        if (user.getTemporaryPasswordExpiry() != null
+                && LocalDateTime.now().isAfter(user.getTemporaryPasswordExpiry())) {
+            log.warn("Temporary password expired for user: {}", user.getUsername());
+            throw new InvalidCredentialsException("Temporary password has expired. Please request a new one.");
+        }
+
+        if (!passwordEncoder.matches(loginRequest.getPassword(), user.getTemporaryPassword())) {
+            handleFailedLoginAttempt(user);
+            log.warn("Authentication failed: Invalid temporary password - {}", loginRequest.getUsername());
+            throw new InvalidCredentialsException("Invalid temporary password");
+        }
+
+        resetFailedLoginAttempts(user);
+        user.setLastLogin(LocalDateTime.now());
+
+        user.setPassword(user.getTemporaryPassword());
+        user.setTemporaryPassword(null);
+        user.setTemporaryPasswordExpiry(null);
+        user.setTemporaryPasswordSent(false);
+
+
+        userRepository.save(user);
+
+        UUID tenantId = TenantContext.getTenantId();
+        if (tenantId == null) {
+            tenantId = user.getTenantId();
+            TenantContext.setTenantId(tenantId);
+        }
+
+        List<String> permissions = getUserPermissions(user);
+        List<GrantedAuthority> authorities = permissions.stream()
+                .map(SimpleGrantedAuthority::new)
+                .collect(Collectors.toList());
+
+        CustomUserPrincipal userPrincipal = CustomUserPrincipal.create(user);
+        Authentication authentication = new UsernamePasswordAuthenticationToken(userPrincipal, null, authorities);
+
+        String accessToken = jwtUtil.generateAccessToken(authentication, tenantId, user.getId(), true);
+        String refreshToken = jwtUtil.generateRefreshToken(user.getUsername(), tenantId, user.getId());
+
+        log.info("Temporary password authentication successful for user: {}", user.getUsername());
+
+        return AuthResponseDTOs.LoginResponse.builder()
+                .accessToken(accessToken)
+                .refreshToken(refreshToken)
+                .tokenType("Bearer")
+                .expiresIn(calculateTokenExpiration(accessToken))
+                .username(user.getUsername())
+                .permissions(permissions)
+                .isFirstLogin(true)
+                .build();
+    }
+
+    /**
+     * Generates a secure temporary password for first-time users.
+     * 
+     * The password meets complexity requirements:
+     * - At least 12 characters long
+     * - Contains uppercase, lowercase, digits, and special characters
+     * 
+     * @return Generated temporary password
+     */
+    private String generateTemporaryPassword() {
+        String chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789@$!%*?&";
+        SecureRandom random = new SecureRandom();
+        StringBuilder password = new StringBuilder();
+
+        password.append(chars.charAt(random.nextInt(26)));
+        password.append(chars.charAt(26 + random.nextInt(26)));
+        password.append(chars.charAt(52 + random.nextInt(10)));
+        password.append(chars.charAt(62 + random.nextInt(7)));
+
+        for (int i = 4; i < 12; i++) {
+            password.append(chars.charAt(random.nextInt(chars.length())));
+        }
+
+        List<Character> charList = password.chars()
+                .mapToObj(c -> (char) c)
+                .collect(Collectors.toList());
+        Collections.shuffle(charList, random);
+
+        return charList.stream()
+                .map(String::valueOf)
+                .collect(Collectors.joining());
     }
 
     /**

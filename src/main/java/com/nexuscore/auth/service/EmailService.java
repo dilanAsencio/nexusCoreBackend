@@ -78,58 +78,57 @@ public class EmailService {
      * - Expiration time for the reset link
      * - Contact information for support
      * 
-     * @param toEmail Recipient email address
-     * @param username Username for personalization
+     * @param toEmail    Recipient email address
+     * @param username   Username for personalization
      * @param resetToken Secure reset token for URL generation
      */
     @Async
-public void sendPasswordResetEmail(String toEmail, String username, String resetToken) {
-    log.info("Sending password reset email to: {}", toEmail);
+    public void sendPasswordResetEmail(String toEmail, String username, String resetToken) {
+        log.info("Sending password reset email to: {}", toEmail);
 
-    try {
-        String resetUrl = String.format("%s/auth/reset-password?token=%s", frontendUrl, resetToken);
+        try {
+            String resetUrl = String.format("%s/auth/change-password?token=%s", frontendUrl, resetToken);
 
-        LocalDateTime expirationTime = LocalDateTime.now().plusHours(passwordResetTokenValidityHours);
-        String formattedExpiration = expirationTime.format(
-            DateTimeFormatter.ofPattern("MMMM dd, yyyy 'at' HH:mm", Locale.ENGLISH)
-        );
+            LocalDateTime expirationTime = LocalDateTime.now().plusHours(passwordResetTokenValidityHours);
+            String formattedExpiration = expirationTime.format(
+                    DateTimeFormatter.ofPattern("MMMM dd, yyyy 'at' HH:mm", Locale.ENGLISH));
 
-        Context context = new Context();
-        context.setVariable("username", username);
-        context.setVariable("resetUrl", resetUrl);
-        context.setVariable("brandName", brandName);
-        context.setVariable("supportEmail", supportEmail);
-        context.setVariable("expirationTime", formattedExpiration);
-        context.setVariable("validityHours", passwordResetTokenValidityHours);
+            Context context = new Context();
+            context.setVariable("username", username);
+            context.setVariable("resetUrl", resetUrl);
+            context.setVariable("brandName", brandName);
+            context.setVariable("supportEmail", supportEmail);
+            context.setVariable("expirationTime", formattedExpiration);
+            context.setVariable("validityHours", passwordResetTokenValidityHours);
 
-        String htmlContent = templateEngine.process("email/password-reset", context);
+            String htmlContent = templateEngine.process("email/password-reset", context);
 
-        MimeMessage message = mailSender.createMimeMessage();
-        MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
+            MimeMessage message = mailSender.createMimeMessage();
+            MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
 
-        helper.setTo(toEmail);
-        helper.setFrom(fromEmail, brandName);
-        helper.setSubject(String.format("%s - Password Reset Request", brandName));
-        helper.setText(htmlContent, true);
+            helper.setTo(toEmail);
+            helper.setFrom(fromEmail, brandName);
+            helper.setSubject(String.format("%s - Password Reset Request", brandName));
+            helper.setText(htmlContent, true);
 
-        mailSender.send(message);
+            mailSender.send(message);
 
-        log.info("Password reset email sent successfully to: {}", toEmail);
+            log.info("Password reset email sent successfully to: {}", toEmail);
 
-    } catch (MessagingException | UnsupportedEncodingException e) {  // ← AGREGADO UnsupportedEncodingException
-        log.error("Failed to create password reset email for: {} - Error: {}", toEmail, e.getMessage());
-        sendPasswordResetPlainTextEmail(toEmail, username, resetToken);
-    } catch (MailException e) {
-        log.error("Failed to send password reset email to: {} - Error: {}", toEmail, e.getMessage());
-        throw new RuntimeException("Failed to send password reset email", e);
+        } catch (MessagingException | UnsupportedEncodingException e) { // ← AGREGADO UnsupportedEncodingException
+            log.error("Failed to create password reset email for: {} - Error: {}", toEmail, e.getMessage());
+            sendPasswordResetPlainTextEmail(toEmail, username, resetToken);
+        } catch (MailException e) {
+            log.error("Failed to send password reset email to: {} - Error: {}", toEmail, e.getMessage());
+            throw new RuntimeException("Failed to send password reset email", e);
+        }
     }
-}
 
     /**
      * Sends account lockout notification email.
      * 
-     * @param toEmail Recipient email address
-     * @param username Username for personalization
+     * @param toEmail                Recipient email address
+     * @param username               Username for personalization
      * @param lockoutDurationMinutes Duration of lockout in minutes
      */
     @Async
@@ -139,8 +138,7 @@ public void sendPasswordResetEmail(String toEmail, String username, String reset
         try {
             LocalDateTime unlockTime = LocalDateTime.now().plusMinutes(lockoutDurationMinutes);
             String formattedUnlockTime = unlockTime.format(
-                DateTimeFormatter.ofPattern("MMMM dd, yyyy 'at' HH:mm", Locale.ENGLISH)
-            );
+                    DateTimeFormatter.ofPattern("MMMM dd, yyyy 'at' HH:mm", Locale.ENGLISH));
 
             Context context = new Context();
             context.setVariable("username", username);
@@ -171,9 +169,10 @@ public void sendPasswordResetEmail(String toEmail, String username, String reset
     /**
      * Sends welcome email for new users.
      * 
-     * @param toEmail Recipient email address
-     * @param username Username for personalization
-     * @param isTemporaryPassword Whether user has temporary password requiring change
+     * @param toEmail             Recipient email address
+     * @param username            Username for personalization
+     * @param isTemporaryPassword Whether user has temporary password requiring
+     *                            change
      */
     @Async
     public void sendWelcomeEmail(String toEmail, String username, boolean isTemporaryPassword) {
@@ -209,7 +208,7 @@ public void sendPasswordResetEmail(String toEmail, String username, String reset
     /**
      * Sends password change confirmation email.
      * 
-     * @param toEmail Recipient email address
+     * @param toEmail  Recipient email address
      * @param username Username for personalization
      */
     @Async
@@ -218,8 +217,7 @@ public void sendPasswordResetEmail(String toEmail, String username, String reset
 
         try {
             String currentTime = LocalDateTime.now().format(
-                DateTimeFormatter.ofPattern("MMMM dd, yyyy 'at' HH:mm", Locale.ENGLISH)
-            );
+                    DateTimeFormatter.ofPattern("MMMM dd, yyyy 'at' HH:mm", Locale.ENGLISH));
 
             Context context = new Context();
             context.setVariable("username", username);
@@ -249,42 +247,43 @@ public void sendPasswordResetEmail(String toEmail, String username, String reset
     /**
      * Fallback method to send plain text password reset email when HTML fails.
      * 
-     * @param toEmail Recipient email address
-     * @param username Username for personalization
+     * @param toEmail    Recipient email address
+     * @param username   Username for personalization
      * @param resetToken Secure reset token for URL generation
      */
     private void sendPasswordResetPlainTextEmail(String toEmail, String username, String resetToken) {
         log.info("Sending plain text password reset email to: {}", toEmail);
 
         try {
-            String resetUrl = String.format("%s/auth/reset-password?token=%s", frontendUrl, resetToken);
-            
-            String emailContent = String.format("""
-                Hello %s,
-                
-                You have requested to reset your password for your %s account.
-                
-                To reset your password, please click on the following link or copy and paste it into your browser:
-                %s
-                
-                This link will expire in %d hours for security reasons.
-                
-                If you did not request this password reset, please ignore this email and contact our support team at %s.
-                
-                For security reasons:
-                - Do not share this email with anyone
-                - The reset link can only be used once
-                - If you don't reset your password within %d hours, you'll need to request a new reset
-                
-                Best regards,
-                The %s Team
-                
-                ---
-                This is an automated message, please do not reply to this email.
-                For support, contact: %s
-                """, 
-                username, brandName, resetUrl, passwordResetTokenValidityHours, 
-                supportEmail, passwordResetTokenValidityHours, brandName, supportEmail);
+            String resetUrl = String.format("%s/auth/change-password?token=%s", frontendUrl, resetToken);
+
+            String emailContent = String.format(
+                    """
+                            Hello %s,
+
+                            You have requested to reset your password for your %s account.
+
+                            To reset your password, please click on the following link or copy and paste it into your browser:
+                            %s
+
+                            This link will expire in %d hours for security reasons.
+
+                            If you did not request this password reset, please ignore this email and contact our support team at %s.
+
+                            For security reasons:
+                            - Do not share this email with anyone
+                            - The reset link can only be used once
+                            - If you don't reset your password within %d hours, you'll need to request a new reset
+
+                            Best regards,
+                            The %s Team
+
+                            ---
+                            This is an automated message, please do not reply to this email.
+                            For support, contact: %s
+                            """,
+                    username, brandName, resetUrl, passwordResetTokenValidityHours,
+                    supportEmail, passwordResetTokenValidityHours, brandName, supportEmail);
 
             SimpleMailMessage message = new SimpleMailMessage();
             message.setTo(toEmail);
@@ -317,18 +316,18 @@ public void sendPasswordResetEmail(String toEmail, String username, String reset
             message.setFrom(fromEmail);
             message.setSubject(String.format("%s - Email Configuration Test", brandName));
             message.setText(String.format("""
-                This is a test email from %s.
-                
-                If you received this email, the email configuration is working correctly.
-                
-                Timestamp: %s
-                
-                Best regards,
-                The %s Team
-                """, 
-                brandName, 
-                LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")),
-                brandName));
+                    This is a test email from %s.
+
+                    If you received this email, the email configuration is working correctly.
+
+                    Timestamp: %s
+
+                    Best regards,
+                    The %s Team
+                    """,
+                    brandName,
+                    LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")),
+                    brandName));
 
             mailSender.send(message);
 
@@ -338,6 +337,120 @@ public void sendPasswordResetEmail(String toEmail, String username, String reset
         } catch (MailException e) {
             log.error("Failed to send test email to: {} - Error: {}", toEmail, e.getMessage());
             return false;
+        }
+    }
+
+    /**
+     * Sends temporary password email for first login users.
+     * 
+     * Creates HTML email with branded template containing:
+     * - Temporary password for first login
+     * - Clear instructions for login and password change process
+     * - Security warnings and best practices
+     * - Expiration time for the temporary password
+     * - Contact information for support
+     * 
+     * @param toEmail           Recipient email address
+     * @param username          Username for personalization
+     * @param temporaryPassword Temporary password in plain text
+     */
+    @Async
+    public void sendTemporaryPasswordEmail(String toEmail, String username, String temporaryPassword) {
+        log.info("Sending temporary password email to: {}", toEmail);
+
+        try {
+            LocalDateTime expirationTime = LocalDateTime.now().plusHours(24);
+            String formattedExpiration = expirationTime.format(
+                    DateTimeFormatter.ofPattern("MMMM dd, yyyy 'at' HH:mm", Locale.ENGLISH));
+
+            Context context = new Context();
+            context.setVariable("username", username);
+            context.setVariable("temporaryPassword", temporaryPassword);
+            context.setVariable("brandName", brandName);
+            context.setVariable("supportEmail", supportEmail);
+            context.setVariable("frontendUrl", frontendUrl);
+            context.setVariable("expirationTime", formattedExpiration);
+
+            String htmlContent = templateEngine.process("email/temporary-password", context);
+
+            MimeMessage message = mailSender.createMimeMessage();
+            MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
+
+            helper.setTo(toEmail);
+            helper.setFrom(fromEmail, brandName);
+            helper.setSubject(String.format("%s - Contraseña Temporal para Activar tu Cuenta", brandName));
+            helper.setText(htmlContent, true);
+
+            mailSender.send(message);
+
+            log.info("Temporary password email sent successfully to: {}", toEmail);
+
+        } catch (MessagingException | UnsupportedEncodingException e) {
+            log.error("Failed to create temporary password email for: {} - Error: {}", toEmail, e.getMessage());
+            sendTemporaryPasswordPlainTextEmail(toEmail, username, temporaryPassword);
+        } catch (MailException e) {
+            log.error("Failed to send temporary password email to: {} - Error: {}", toEmail, e.getMessage());
+            throw new RuntimeException("Failed to send temporary password email", e);
+        }
+    }
+
+    /**
+     * Fallback method to send plain text temporary password email when HTML fails.
+     * 
+     * @param toEmail           Recipient email address
+     * @param username          Username for personalization
+     * @param temporaryPassword Temporary password in plain text
+     */
+    private void sendTemporaryPasswordPlainTextEmail(String toEmail, String username, String temporaryPassword) {
+        log.info("Sending plain text temporary password email to: {}", toEmail);
+
+        try {
+            String emailContent = String.format("""
+                    Hola %s,
+
+                    Tu cuenta ha sido creada en %s.
+
+                    Para completar la configuración de tu cuenta, utiliza estas credenciales temporales:
+
+                    🔐 Usuario: %s
+                    🔑 Contraseña temporal: %s
+
+                    INSTRUCCIONES:
+                    1. Ve a: %s/login
+                    2. Ingresa con las credenciales de arriba
+                    3. El sistema te pedirá cambiar tu contraseña
+                    4. Establece una contraseña permanente y segura
+
+                    IMPORTANTE:
+                    ⏰ Esta contraseña temporal expira en 24 horas
+                    ⚠️  Debes cambiarla inmediatamente después del primer login
+                    🔒 No compartas estas credenciales con nadie
+
+                    Si no solicitaste esta cuenta o tienes problemas, contacta a soporte: %s
+
+                    Saludos,
+                    Equipo %s
+
+                    ---
+                    Este es un mensaje automático, no respondas a este email.
+                    Para soporte, contacta: %s
+                    """,
+                    username, brandName, username, temporaryPassword, frontendUrl,
+                    supportEmail, brandName, supportEmail);
+
+            SimpleMailMessage message = new SimpleMailMessage();
+            message.setTo(toEmail);
+            message.setFrom(fromEmail);
+            message.setSubject(String.format("%s - Contraseña Temporal para Activar tu Cuenta", brandName));
+            message.setText(emailContent);
+
+            mailSender.send(message);
+
+            log.info("Plain text temporary password email sent successfully to: {}", toEmail);
+
+        } catch (MailException e) {
+            log.error("Failed to send plain text temporary password email to: {} - Error: {}", toEmail, e.getMessage());
+            throw new RuntimeException("Failed to send temporary password email", e);
         }
     }
 }

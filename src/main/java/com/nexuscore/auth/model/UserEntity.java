@@ -93,7 +93,7 @@ public class UserEntity {
      * Encrypted password
      * Stored using BCrypt or similar strong hashing algorithm
      */
-    @Column(name = "password", nullable = false)
+    @Column(name = "password")
     private String password;
 
     /**
@@ -429,4 +429,23 @@ public class UserEntity {
         return roles.stream()
                 .anyMatch(role -> role.getCode().equals(roleCode) && role.getIsActive());
     }
+
+    /**
+     * Contraseña temporal generada para first login
+     * Se almacena hasheada como la contraseña normal
+     */
+    @Column(name = "temporary_password")
+    private String temporaryPassword;
+
+    /**
+     * Expiración de la contraseña temporal (opcional)
+     */
+    @Column(name = "temporary_password_expiry")
+    private LocalDateTime temporaryPasswordExpiry;
+
+    /**
+     * Indica si la contraseña temporal ya fue enviada por email
+     */
+    @Column(name = "temporary_password_sent")
+    private Boolean temporaryPasswordSent = false;
 }
