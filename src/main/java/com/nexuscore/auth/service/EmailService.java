@@ -87,7 +87,7 @@ public class EmailService {
         log.info("Sending password reset email to: {}", toEmail);
 
         try {
-            String resetUrl = String.format("%s/auth/change-password?token=%s", frontendUrl, resetToken);
+            String resetUrl = String.format("%s/change-password?token=%s", frontendUrl, resetToken);
 
             LocalDateTime expirationTime = LocalDateTime.now().plusHours(passwordResetTokenValidityHours);
             String formattedExpiration = expirationTime.format(
@@ -255,7 +255,7 @@ public class EmailService {
         log.info("Sending plain text password reset email to: {}", toEmail);
 
         try {
-            String resetUrl = String.format("%s/auth/change-password?token=%s", frontendUrl, resetToken);
+            String resetUrl = String.format("%s/change-password?token=%s", frontendUrl, resetToken);
 
             String emailContent = String.format(
                     """
