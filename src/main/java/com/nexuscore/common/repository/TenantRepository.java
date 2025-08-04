@@ -30,6 +30,8 @@ public interface TenantRepository extends JpaRepository<TenantEntity, UUID> {
     
     Optional<TenantEntity> findBySubdomainAndIsActive(String subdomain, Boolean isActive);
     
+    Optional<TenantEntity> findByIdAndIsActive(UUID id, Boolean isActive);
+    
     List<TenantEntity> findByIsActive(Boolean isActive);
     
     Page<TenantEntity> findByIsActive(Boolean isActive, Pageable pageable);

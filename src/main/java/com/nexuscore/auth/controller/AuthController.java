@@ -10,6 +10,7 @@ import com.nexuscore.auth.dto.RefreshTokenRequestDTO;
 import com.nexuscore.auth.service.AuthService;
 import com.nexuscore.auth.service.EmailService;
 import com.nexuscore.common.exception.ApiResponse;
+import com.nexuscore.common.util.TenantContext;
 import org.springframework.http.HttpStatus;
 
 import io.swagger.v3.oas.annotations.Operation;
@@ -35,7 +36,6 @@ import org.springframework.web.bind.annotation.*;
 public class AuthController {
 
         private final AuthService authService;
-        private final EmailService emailService;
 
         @PostMapping("/login")
         @Operation(summary = "User authentication", description = "Authenticates user credentials and returns JWT tokens with user permissions")
@@ -44,12 +44,20 @@ public class AuthController {
                         @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "202", description = "Login successful - Password change required OR Temporary password sent"),
                         @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "Invalid credentials"),
                         @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "423", description = "Account locked due to failed attempts"),
-                        @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "Invalid request format")
+                        @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "Invalid request format or tenant not resolved")
         })
         public ResponseEntity<ApiResponse<AuthResponseDTOs.LoginResponse>> login(
                         @Valid @RequestBody LoginRequestDTO loginRequest) {
 
                 log.info("Login attempt for user: {}", loginRequest.getUsername());
+
+                if (!TenantContext.isSet()) {
+                        log.warn("Login attempt without tenant context for user: {}", loginRequest.getUsername());
+                        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                                .body(ApiResponse.failure("No se pudo resolver el tenant. Usa el subdominio correcto o ajusta el header."));
+                }
+
+                log.debug("Tenant context available for login: {}", TenantContext.getTenantId());
 
                 try {
                         AuthResponseDTOs.LoginResponse response = authService.authenticate(loginRequest);
@@ -102,11 +110,18 @@ public class AuthController {
         @Operation(summary = "Request password reset", description = "Initiates password reset process by sending reset email to user")
         @ApiResponses(value = {
                         @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Reset email sent (if user exists)"),
-                        @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "Invalid request format")
+                        @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "Invalid request format or tenant not resolved")
         })
         public ResponseEntity<ApiResponse<Void>> requestPasswordReset(
                         @Valid @RequestBody ResetPasswordRequestDTO request) {
                 log.info("Password reset requested for: {}", request.getUsernameOrEmail());
+                
+                if (!TenantContext.isSet()) {
+                        log.warn("Password reset attempt without tenant context for: {}", request.getUsernameOrEmail());
+                        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                                .body(ApiResponse.failure("No se pudo resolver el tenant. Usa el subdominio correcto o ajusta el header."));
+                }
+                
                 authService.initiatePasswordReset(request.getUsernameOrEmail());
                 return ResponseEntity.ok(
                                 ApiResponse.success("If the user exists, a password reset email has been sent", null));

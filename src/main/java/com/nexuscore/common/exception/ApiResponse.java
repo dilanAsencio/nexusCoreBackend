@@ -187,6 +187,16 @@ public class ApiResponse<T> {
     }
 
     /**
+     * Creates a failure response with a message (shortcut for error with default code).
+     *
+     * @param message Failure message
+     * @return Error ApiResponse
+     */
+    public static <T> ApiResponse<T> failure(String message) {
+        return error(message, "FAILURE");
+    }
+
+    /**
      * Sets the request path for this response
      * 
      * @param path Request path

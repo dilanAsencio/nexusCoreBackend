@@ -42,12 +42,12 @@ import java.util.regex.Pattern;
  * Authentication service for NexusCore Academic platform.
  * 
  * This service handles all authentication-related business logic including:
- * - User authentication and authorization
+ * - User authentication and authorization with multi-tenant support
  * - JWT token management (generation, validation, refresh)
  * - Password management (change, reset, validation)
  * - Account security (failed attempts, lockouts, unlocking)
  * - First login detection and password requirements
- * - Multi-tenant context management
+ * - Multi-tenant context management and validation
  * 
  * Security features implemented:
  * - Account lockout after configurable failed attempts (default: 3)
@@ -55,6 +55,7 @@ import java.util.regex.Pattern;
  * - Password complexity validation
  * - Secure password reset with time-limited tokens
  * - JWT tokens with user permissions and tenant context
+ * - Tenant isolation for all user operations
  * 
  * @author NexusCore Development Team
  * @version 1.0
@@ -86,57 +87,70 @@ public class AuthService {
     /**
      * Authenticates user credentials and returns JWT tokens with user information.
      * 
-     * Implements comprehensive security checks:
-     * 1. Validates user exists and is active
-     * 2. Checks if account is locked due to failed attempts
-     * 3. Verifies password against encoded stored password
-     * 4. Handles failed attempt tracking and account locking
-     * 5. Resets failed attempts on successful login
-     * 6. Detects first login scenarios
-     * 7. Generates JWT tokens with user permissions
+     * Implements comprehensive security checks with multi-tenant support:
+     * 1. Validates tenant context is available
+     * 2. Validates user exists and is active in the specific tenant
+     * 3. Checks if account is locked due to failed attempts
+     * 4. Verifies password against encoded stored password
+     * 5. Handles failed attempt tracking and account locking
+     * 6. Resets failed attempts on successful login
+     * 7. Detects first login scenarios
+     * 8. Generates JWT tokens with user permissions and tenant context
      * 
      * @param loginRequest Contains username and password
      * @return LoginResponse with tokens, user info, and first login flag
-     * @throws InvalidCredentialsException if credentials are invalid
+     * @throws InvalidCredentialsException if credentials are invalid or tenant context missing
      * @throws AccountLockedException      if account is locked
      */
     @Transactional(noRollbackFor = { InvalidCredentialsException.class, AccountLockedException.class, TemporaryPasswordSentException.class })
     public AuthResponseDTOs.LoginResponse authenticate(LoginRequestDTO loginRequest) {
         log.debug("Authenticating user: {}", loginRequest.getUsername());
 
-        UserEntity user = userRepository.findByUsernameAndIsActiveTrue(loginRequest.getUsername())
+        UUID tenantId = TenantContext.getTenantId();
+        if (tenantId == null) {
+            log.error("Authentication attempted without tenant context for user: {}", loginRequest.getUsername());
+            throw new InvalidCredentialsException("Could not resolve tenant. Check subdomain or header.");
+        }
+
+        log.debug("Authenticating user: {} in tenant: {}", loginRequest.getUsername(), tenantId);
+
+        UserEntity user = userRepository.findByUsernameOrEmailAndTenantId(loginRequest.getUsername(), tenantId)
                 .orElseThrow(() -> {
-                    log.warn("Authentication failed: User not found - {}", loginRequest.getUsername());
+                    log.warn("Authentication failed: User not found in tenant - user: {}, tenant: {}", 
+                            loginRequest.getUsername(), tenantId);
                     return new InvalidCredentialsException("Invalid username or password");
                 });
 
+        if (!user.getIsActive()) {
+            log.warn("Authentication failed: User inactive - user: {}, tenant: {}", 
+                    loginRequest.getUsername(), tenantId);
+            throw new InvalidCredentialsException("User account is disabled");
+        }
+
         if (isAccountLocked(user)) {
-            log.warn("Authentication failed: Account locked - {}", loginRequest.getUsername());
+            log.warn("Authentication failed: Account locked - user: {}, tenant: {}", 
+                    loginRequest.getUsername(), tenantId);
             throw new AccountLockedException("Account is temporarily locked due to failed login attempts");
         }
 
         if (user.getIsFirstLogin() && user.getTemporaryPassword() != null) {
-            return handleTemporaryPasswordLogin(user, loginRequest);
+            return handleTemporaryPasswordLogin(user, loginRequest, tenantId);
         }
 
         if (user.getIsFirstLogin() && (user.getPassword() == null || user.getPassword().trim().isEmpty())) {
-            return handleFirstLoginWithoutPassword(user, loginRequest);
+            return handleFirstLoginWithoutPassword(user, loginRequest, tenantId);
         }
 
         if (!passwordEncoder.matches(loginRequest.getPassword(), user.getPassword())) {
             handleFailedLoginAttempt(user);
-            log.warn("Authentication failed: Invalid password - {}", loginRequest.getUsername());
+            log.warn("Authentication failed: Invalid password - user: {}, tenant: {}", 
+                    loginRequest.getUsername(), tenantId);
             throw new InvalidCredentialsException("Invalid username or password");
         }
+        
         resetFailedLoginAttempts(user);
         user.setLastLogin(LocalDateTime.now());
         userRepository.save(user);
-
-        UUID tenantId = TenantContext.getTenantId();
-        if (tenantId == null) {
-            tenantId = user.getTenantId();
-            TenantContext.setTenantId(tenantId);
-        }
 
         List<String> permissions = getUserPermissions(user);
         List<GrantedAuthority> authorities = permissions.stream()
@@ -152,7 +166,7 @@ public class AuthService {
 
         boolean isFirstLogin = user.getIsFirstLogin();
 
-        log.info("Authentication successful for user: {}", loginRequest.getUsername());
+        log.info("Authentication successful for user: {} in tenant: {}", loginRequest.getUsername(), tenantId);
 
         return AuthResponseDTOs.LoginResponse.builder()
                 .accessToken(accessToken)
@@ -173,12 +187,13 @@ public class AuthService {
      * 
      * @param user User entity that is logging in
      * @param loginRequest Login request containing username
+     * @param tenantId Current tenant ID
      * @return LoginResponse with temporary password details
      * @throws TemporaryPasswordSentException if a temporary password is sent
      */
     private AuthResponseDTOs.LoginResponse handleFirstLoginWithoutPassword(UserEntity user,
-            LoginRequestDTO loginRequest) {
-        log.info("First login detected for user without password: {}", user.getUsername());
+            LoginRequestDTO loginRequest, UUID tenantId) {
+        log.info("First login detected for user without password: {} in tenant: {}", user.getUsername(), tenantId);
 
         String temporaryPassword = generateTemporaryPassword();
 
@@ -189,7 +204,7 @@ public class AuthService {
 
         emailService.sendTemporaryPasswordEmail(user.getEmail(), user.getUsername(), temporaryPassword);
 
-        log.info("Temporary password sent to user: {}", user.getUsername());
+        log.info("Temporary password sent to user: {} in tenant: {}", user.getUsername(), tenantId);
 
         throw new TemporaryPasswordSentException(
                 "A temporary password has been sent to your email. Please check your email and try again.");
@@ -203,21 +218,23 @@ public class AuthService {
      * 
      * @param user User entity that is logging in
      * @param loginRequest Login request containing username and temporary password
+     * @param tenantId Current tenant ID
      * @return LoginResponse with new access and refresh tokens
      * @throws InvalidCredentialsException if temporary password is invalid or expired
      */
-    private AuthResponseDTOs.LoginResponse handleTemporaryPasswordLogin(UserEntity user, LoginRequestDTO loginRequest) {
-        log.info("Temporary password login attempt for user: {}", user.getUsername());
+    private AuthResponseDTOs.LoginResponse handleTemporaryPasswordLogin(UserEntity user, LoginRequestDTO loginRequest, UUID tenantId) {
+        log.info("Temporary password login attempt for user: {} in tenant: {}", user.getUsername(), tenantId);
 
         if (user.getTemporaryPasswordExpiry() != null
                 && LocalDateTime.now().isAfter(user.getTemporaryPasswordExpiry())) {
-            log.warn("Temporary password expired for user: {}", user.getUsername());
+            log.warn("Temporary password expired for user: {} in tenant: {}", user.getUsername(), tenantId);
             throw new InvalidCredentialsException("Temporary password has expired. Please request a new one.");
         }
 
         if (!passwordEncoder.matches(loginRequest.getPassword(), user.getTemporaryPassword())) {
             handleFailedLoginAttempt(user);
-            log.warn("Authentication failed: Invalid temporary password - {}", loginRequest.getUsername());
+            log.warn("Authentication failed: Invalid temporary password - user: {}, tenant: {}", 
+                    loginRequest.getUsername(), tenantId);
             throw new InvalidCredentialsException("Invalid temporary password");
         }
 
@@ -229,14 +246,7 @@ public class AuthService {
         user.setTemporaryPasswordExpiry(null);
         user.setTemporaryPasswordSent(false);
 
-
         userRepository.save(user);
-
-        UUID tenantId = TenantContext.getTenantId();
-        if (tenantId == null) {
-            tenantId = user.getTenantId();
-            TenantContext.setTenantId(tenantId);
-        }
 
         List<String> permissions = getUserPermissions(user);
         List<GrantedAuthority> authorities = permissions.stream()
@@ -249,7 +259,8 @@ public class AuthService {
         String accessToken = jwtUtil.generateAccessToken(authentication, tenantId, user.getId(), true);
         String refreshToken = jwtUtil.generateRefreshToken(user.getUsername(), tenantId, user.getId());
 
-        log.info("Temporary password authentication successful for user: {}", user.getUsername());
+        log.info("Temporary password authentication successful for user: {} in tenant: {}", 
+                user.getUsername(), tenantId);
 
         return AuthResponseDTOs.LoginResponse.builder()
                 .accessToken(accessToken)
@@ -318,10 +329,11 @@ public class AuthService {
 
         TenantContext.setTenantId(tenantId);
 
-        Optional<UserEntity> userOpt = userRepository.findByUsernameAndIsActiveTrue(username);
+        Optional<UserEntity> userOpt = userRepository.findByUsernameOrEmailAndTenantId(username, tenantId)
+                .filter(UserEntity::getIsActive);
 
         if (userOpt.isEmpty()) {
-            log.warn("Token refresh failed: User not found - {}", username);
+            log.warn("Token refresh failed: User not found or inactive - user: {}, tenant: {}", username, tenantId);
             throw new InvalidTokenException("User not found");
         }
 
@@ -339,7 +351,7 @@ public class AuthService {
 
         String newAccessToken = jwtUtil.generateAccessToken(authentication, tenantId, userId, user.getIsFirstLogin());
 
-        log.debug("Token refreshed successfully for user: {}", username);
+        log.debug("Token refreshed successfully for user: {} in tenant: {}", username, tenantId);
 
         return AuthResponseDTOs.RefreshTokenResponse.builder()
                 .accessToken(newAccessToken)
@@ -354,17 +366,27 @@ public class AuthService {
      * 
      * @param username              Current user's username
      * @param changePasswordRequest Contains current and new password
-     * @throws InvalidCredentialsException if current password is incorrect
+     * @throws InvalidCredentialsException if current password is incorrect or tenant context missing
      * @throws PasswordValidationException if new password doesn't meet requirements
      */
     public void changePassword(String username, ChangePasswordRequestDTO changePasswordRequest) {
         log.debug("Password change requested for user: {}", username);
 
-        UserEntity user = userRepository.findByUsernameAndIsActiveTrue(username)
-                .orElseThrow(() -> new InvalidCredentialsException("User not found"));
+        UUID tenantId = TenantContext.getTenantId();
+        if (tenantId == null) {
+            log.error("Password change attempted without tenant context for user: {}", username);
+            throw new InvalidCredentialsException("Tenant context not available");
+        }
+
+        UserEntity user = userRepository.findByUsernameOrEmailAndTenantId(username, tenantId)
+                .filter(UserEntity::getIsActive)
+                .orElseThrow(() -> {
+                    log.warn("Password change failed: User not found or inactive - user: {}, tenant: {}", username, tenantId);
+                    return new InvalidCredentialsException("User not found");
+                });
 
         if (!passwordEncoder.matches(changePasswordRequest.getCurrentPassword(), user.getPassword())) {
-            log.warn("Password change failed: Incorrect current password - {}", username);
+            log.warn("Password change failed: Incorrect current password - user: {}, tenant: {}", username, tenantId);
             throw new InvalidCredentialsException("Current password is incorrect");
         }
 
@@ -379,7 +401,7 @@ public class AuthService {
         user.setPasswordChangedAt(LocalDateTime.now());
         userRepository.save(user);
 
-        log.info("Password changed successfully for user: {}", username);
+        log.info("Password changed successfully for user: {} in tenant: {}", username, tenantId);
     }
 
     /**
@@ -390,10 +412,17 @@ public class AuthService {
     public void initiatePasswordReset(String usernameOrEmail) {
         log.debug("Password reset initiated for: {}", usernameOrEmail);
 
-        Optional<UserEntity> userOpt = userRepository.findByUsernameOrEmail(usernameOrEmail, usernameOrEmail);
+        UUID tenantId = TenantContext.getTenantId();
+        if (tenantId == null) {
+            log.error("Password reset attempted without tenant context for: {}", usernameOrEmail);
+            return;
+        }
+
+        Optional<UserEntity> userOpt = userRepository.findByUsernameOrEmailAndTenantId(usernameOrEmail, tenantId);
 
         if (userOpt.isEmpty()) {
-            log.warn("Password reset requested for non-existent user: {}", usernameOrEmail);
+            log.warn("Password reset requested for non-existent user in tenant: user={}, tenant={}", 
+                    usernameOrEmail, tenantId);
             return;
         }
 
@@ -408,7 +437,7 @@ public class AuthService {
 
         emailService.sendPasswordResetEmail(user.getEmail(), user.getUsername(), resetToken);
 
-        log.info("Password reset email sent for user: {}", user.getUsername());
+        log.info("Password reset email sent for user: {} in tenant: {}", user.getUsername(), tenantId);
     }
 
     /**
@@ -455,17 +484,27 @@ public class AuthService {
      * Manually unlocks a user account by resetting failed attempts.
      * 
      * @param username Username to unlock
-     * @throws InvalidCredentialsException if user not found
+     * @throws InvalidCredentialsException if user not found or tenant context missing
      */
     public void unlockAccount(String username) {
         log.debug("Unlocking account for user: {}", username);
 
-        UserEntity user = userRepository.findByUsernameAndIsActiveTrue(username)
-                .orElseThrow(() -> new InvalidCredentialsException("User not found"));
+        UUID tenantId = TenantContext.getTenantId();
+        if (tenantId == null) {
+            log.error("Account unlock attempted without tenant context for user: {}", username);
+            throw new InvalidCredentialsException("Tenant context not available");
+        }
+
+        UserEntity user = userRepository.findByUsernameOrEmailAndTenantId(username, tenantId)
+                .filter(UserEntity::getIsActive)
+                .orElseThrow(() -> {
+                    log.warn("Account unlock failed: User not found or inactive - user: {}, tenant: {}", username, tenantId);
+                    return new InvalidCredentialsException("User not found");
+                });
 
         resetFailedLoginAttempts(user);
 
-        log.info("Account unlocked successfully for user: {}", username);
+        log.info("Account unlocked successfully for user: {} in tenant: {}", username, tenantId);
     }
 
     /**
@@ -473,12 +512,23 @@ public class AuthService {
      * 
      * @param username Current user's username
      * @return User information response
+     * @throws InvalidCredentialsException if user not found or tenant context missing
      */
     public AuthResponseDTOs.UserInfoResponse getCurrentUserInfo(String username) {
         log.debug("Getting user info for: {}", username);
 
-        UserEntity user = userRepository.findByUsernameAndIsActiveTrue(username)
-                .orElseThrow(() -> new InvalidCredentialsException("User not found"));
+        UUID tenantId = TenantContext.getTenantId();
+        if (tenantId == null) {
+            log.error("User info requested without tenant context for user: {}", username);
+            throw new InvalidCredentialsException("Tenant context not available");
+        }
+
+        UserEntity user = userRepository.findByUsernameOrEmailAndTenantId(username, tenantId)
+                .filter(UserEntity::getIsActive)
+                .orElseThrow(() -> {
+                    log.warn("User info failed: User not found or inactive - user: {}, tenant: {}", username, tenantId);
+                    return new InvalidCredentialsException("User not found");
+                });
 
         List<String> permissions = getUserPermissions(user);
 
@@ -488,7 +538,7 @@ public class AuthService {
                 .isFirstLogin(user.getIsFirstLogin())
                 .lastLogin(user.getLastLogin())
                 .permissions(permissions)
-                .tenantId(TenantContext.getTenantId() != null ? TenantContext.getTenantId().toString() : null)
+                .tenantId(tenantId.toString())
                 .build();
     }
 
@@ -500,6 +550,9 @@ public class AuthService {
      */
     public void logout(String username) {
         log.debug("Logging out user: {}", username);
+
+        // Add logic to invalidate tokens in a blacklist
+        // For now, just log the event
 
         log.info("Logout completed for user: {}", username);
     }
@@ -541,11 +594,12 @@ public class AuthService {
         user.setLastFailedLogin(LocalDateTime.now());
         userRepository.save(user);
 
-        log.warn("Failed login attempt #{} for user: {}", user.getFailedAttempts(), user.getUsername());
+        log.warn("Failed login attempt #{} for user: {} in tenant: {}", 
+                user.getFailedAttempts(), user.getUsername(), user.getTenantId());
 
         if (user.getFailedAttempts() >= maxFailedAttempts) {
-            log.warn("Account locked for user: {} due to {} failed attempts",
-                    user.getUsername(), maxFailedAttempts);
+            log.warn("Account locked for user: {} in tenant: {} due to {} failed attempts",
+                    user.getUsername(), user.getTenantId(), maxFailedAttempts);
         }
     }
 
@@ -559,7 +613,8 @@ public class AuthService {
             user.setFailedAttempts(0);
             user.setLastFailedLogin(null);
             userRepository.save(user);
-            log.debug("Reset failed login attempts for user: {}", user.getUsername());
+            log.debug("Reset failed login attempts for user: {} in tenant: {}", 
+                    user.getUsername(), user.getTenantId());
         }
     }
 

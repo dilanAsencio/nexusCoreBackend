@@ -35,153 +35,157 @@ import java.util.List;
 @Configuration
 public class OpenApiConfig {
 
-    @Value("${nexuscore.api.version:1.0.0}")
-    private String apiVersion;
+        @Value("${nexuscore.api.version:1.0.0}")
+        private String apiVersion;
 
-    @Value("${nexuscore.api.title:NexusCore Académico API}")
-    private String apiTitle;
+        @Value("${nexuscore.api.title:NexusCore Académico API}")
+        private String apiTitle;
 
-    @Value("${nexuscore.api.description:Comprehensive academic management platform API}")
-    private String apiDescription;
+        @Value("${nexuscore.api.description:Comprehensive academic management platform API}")
+        private String apiDescription;
 
-    @Value("${nexuscore.api.contact.name:NexusCore Development Team}")
-    private String contactName;
+        @Value("${nexuscore.api.contact.name:NexusCore Development Team}")
+        private String contactName;
 
-    @Value("${nexuscore.api.contact.email:developers@nexuscore.com}")
-    private String contactEmail;
+        @Value("${nexuscore.api.contact.email:developers@nexuscore.com}")
+        private String contactEmail;
 
-    @Value("${nexuscore.api.contact.url:https://www.nexuscore.com}")
-    private String contactUrl;
+        @Value("${nexuscore.api.contact.url:https://www.nexuscore.com}")
+        private String contactUrl;
 
-    @Value("${nexuscore.api.license.name:Proprietary}")
-    private String licenseName;
+        @Value("${nexuscore.api.license.name:Proprietary}")
+        private String licenseName;
 
-    @Value("${nexuscore.api.license.url:https://www.nexuscore.com/license}")
-    private String licenseUrl;
+        @Value("${nexuscore.api.license.url:https://www.nexuscore.com/license}")
+        private String licenseUrl;
 
-    @Value("${server.port:8080}")
-    private String serverPort;
+        @Value("${server.port:8080}")
+        private String serverPort;
 
-    /**
-     * Main OpenAPI configuration bean.
-     * 
-     * Configures the complete OpenAPI specification including API information,
-     * security schemes, and server definitions.
-     * 
-     * @return OpenAPI configured OpenAPI specification
-     */
-    @Bean
-    public OpenAPI nexusCoreOpenAPI() {
-        return new OpenAPI()
-                .info(createApiInfo())
-                .servers(createServerList())
-                .components(createComponents())
-                .addSecurityItem(createSecurityRequirement());
-    }
+        /**
+         * Main OpenAPI configuration bean.
+         * 
+         * Configures the complete OpenAPI specification including API information,
+         * security schemes, and server definitions.
+         * 
+         * @return OpenAPI configured OpenAPI specification
+         */
+        @Bean
+        public OpenAPI nexusCoreOpenAPI() {
+                return new OpenAPI()
+                                .info(createApiInfo())
+                                .servers(createServerList())
+                                .components(createComponents())
+                                .addSecurityItem(createSecurityRequirement());
+        }
 
-    /**
-     * Creates API information metadata.
-     * 
-     * @return Info API information object
-     */
-    private Info createApiInfo() {
-        return new Info()
-                .title(apiTitle)
-                .description(apiDescription)
-                .version(apiVersion)
-                .contact(createContact())
-                .license(createLicense());
-    }
+        /**
+         * Creates API information metadata.
+         * 
+         * @return Info API information object
+         */
+        private Info createApiInfo() {
+                return new Info()
+                                .title(apiTitle)
+                                .description(apiDescription)
+                                .version(apiVersion)
+                                .contact(createContact())
+                                .license(createLicense());
+        }
 
-    /**
-     * Creates contact information for the API.
-     * 
-     * @return Contact contact information
-     */
-    private Contact createContact() {
-        return new Contact()
-                .name(contactName)
-                .email(contactEmail)
-                .url(contactUrl);
-    }
+        /**
+         * Creates contact information for the API.
+         * 
+         * @return Contact contact information
+         */
+        private Contact createContact() {
+                return new Contact()
+                                .name(contactName)
+                                .email(contactEmail)
+                                .url(contactUrl);
+        }
 
-    /**
-     * Creates license information for the API.
-     * 
-     * @return License license information
-     */
-    private License createLicense() {
-        return new License()
-                .name(licenseName)
-                .url(licenseUrl);
-    }
+        /**
+         * Creates license information for the API.
+         * 
+         * @return License license information
+         */
+        private License createLicense() {
+                return new License()
+                                .name(licenseName)
+                                .url(licenseUrl);
+        }
 
-    /**
-     * Creates list of servers for different environments.
-     * 
-     * @return List<Server> list of server configurations
-     */
-    private List<Server> createServerList() {
-        Server developmentServer = new Server()
-                .url("http://localhost:" + serverPort)
-                .description("Development server");
+        /**
+         * Creates list of servers for different environments.
+         * 
+         * @return List<Server> list of server configurations
+         */
+        private List<Server> createServerList() {
+                Server localDemo = new Server()
+                                .url("http://demo-colegio.localhost:" + serverPort)
+                                .description("Local demo tenant via subdomain");
 
-        Server stagingServer = new Server()
-                .url("https://api-staging.nexuscore.com")
-                .description("Staging server");
+                Server developmentServer = new Server()
+                                .url("http://localhost:" + serverPort)
+                                .description("Development server");
 
-        Server productionServer = new Server()
-                .url("https://api.nexuscore.com")
-                .description("Production server");
+                Server stagingServer = new Server()
+                                .url("https://api-staging.nexuscore.com")
+                                .description("Staging server");
 
-        return List.of(developmentServer, stagingServer, productionServer);
-    }
+                Server productionServer = new Server()
+                                .url("https://api.nexuscore.com")
+                                .description("Production server");
 
-    /**
-     * Creates OpenAPI components including security schemes.
-     * 
-     * @return Components configured components with security schemes
-     */
-    private Components createComponents() {
-        return new Components()
-                .addSecuritySchemes("bearerAuth", createJwtSecurityScheme())
-                .addSecuritySchemes("tenantHeader", createTenantSecurityScheme());
-    }
+                return List.of(localDemo, developmentServer, stagingServer, productionServer);
+        }
 
-    /**
-     * Creates JWT Bearer token security scheme.
-     * 
-     * @return SecurityScheme JWT security scheme configuration
-     */
-    private SecurityScheme createJwtSecurityScheme() {
-        return new SecurityScheme()
-                .type(SecurityScheme.Type.HTTP)
-                .scheme("bearer")
-                .bearerFormat("JWT")
-                .description("JWT Bearer token authentication. Format: Bearer {token}");
-    }
+        /**
+         * Creates OpenAPI components including security schemes.
+         * 
+         * @return Components configured components with security schemes
+         */
+        private Components createComponents() {
+                return new Components()
+                                .addSecuritySchemes("bearerAuth", createJwtSecurityScheme())
+                                .addSecuritySchemes("tenantHeader", createTenantSecurityScheme());
+        }
 
-    /**
-     * Creates tenant header security scheme for multi-tenant support.
-     * 
-     * @return SecurityScheme tenant header security scheme
-     */
-    private SecurityScheme createTenantSecurityScheme() {
-        return new SecurityScheme()
-                .type(SecurityScheme.Type.APIKEY)
-                .in(SecurityScheme.In.HEADER)
-                .name("X-Tenant-ID")
-                .description("Tenant identifier for multi-tenant operations");
-    }
+        /**
+         * Creates JWT Bearer token security scheme.
+         * 
+         * @return SecurityScheme JWT security scheme configuration
+         */
+        private SecurityScheme createJwtSecurityScheme() {
+                return new SecurityScheme()
+                                .type(SecurityScheme.Type.HTTP)
+                                .scheme("bearer")
+                                .bearerFormat("JWT")
+                                .description("JWT Bearer token authentication. Format: Bearer {token}");
+        }
 
-    /**
-     * Creates global security requirement.
-     * 
-     * @return SecurityRequirement global security requirement
-     */
-    private SecurityRequirement createSecurityRequirement() {
-        return new SecurityRequirement()
-                .addList("bearerAuth")
-                .addList("tenantHeader");
-    }
+        /**
+         * Creates tenant header security scheme for multi-tenant support.
+         * 
+         * @return SecurityScheme tenant header security scheme
+         */
+        private SecurityScheme createTenantSecurityScheme() {
+                return new SecurityScheme()
+                                .type(SecurityScheme.Type.APIKEY)
+                                .in(SecurityScheme.In.HEADER)
+                                .name("X-Tenant-ID")
+                                .description("Tenant identifier for multi-tenant operations");
+        }
+
+        /**
+         * Creates global security requirement.
+         * 
+         * @return SecurityRequirement global security requirement
+         */
+        private SecurityRequirement createSecurityRequirement() {
+                return new SecurityRequirement()
+                                .addList("bearerAuth")
+                                .addList("tenantHeader");
+        }
 }

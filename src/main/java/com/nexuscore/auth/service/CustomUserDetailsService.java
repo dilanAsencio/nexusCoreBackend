@@ -47,7 +47,7 @@ public class CustomUserDetailsService implements UserDetailsService {
         
         if (tenantId == null) {
             log.error("Attempted to load user {} without tenant context", username);
-            throw new UsernameNotFoundException("Tenant context not available");
+            throw new UsernameNotFoundException("No se pudo resolver el tenant desde la request. Verifica el subdominio o encabezado.");
         }
         
         return loadUserByUsernameAndTenantId(username, tenantId);
@@ -71,13 +71,19 @@ public class CustomUserDetailsService implements UserDetailsService {
         
         log.debug("Loading user details for username: {} in tenant: {}", username, tenantId);
         
-        UserEntity user = userRepository.findByUsernameOrEmailAndTenantId(username, tenantId)
-                .orElseThrow(() -> {
-                    log.warn("User not found: username={}, tenantId={}", username, tenantId);
-                    return new UsernameNotFoundException(
-                        String.format("User not found with username: %s in tenant: %s", username, tenantId)
-                    );
-                });
+        UserEntity user;
+        try {
+            user = userRepository.findByUsernameOrEmailAndTenantId(username, tenantId)
+                    .orElseThrow(() -> {
+                        log.warn("User not found: username={}, tenantId={}", username, tenantId);
+                        return new UsernameNotFoundException(
+                            String.format("Usuario no encontrado con username/email '%s' en el tenant '%s'", username, tenantId)
+                        );
+                    });
+        } catch (org.springframework.dao.IncorrectResultSizeDataAccessException e) {
+            log.error("Ambiguous user lookup for username/email={} in tenant={}", username, tenantId, e);
+            throw new UsernameNotFoundException("Error interno: múltiples usuarios coinciden; contacta al administrador.");
+        }
 
         validateUserState(user);
         

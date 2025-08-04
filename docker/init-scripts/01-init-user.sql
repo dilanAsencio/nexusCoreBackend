@@ -36,6 +36,10 @@ GRANT SELECT ON ALL TABLES IN SCHEMA pg_catalog TO nexuscore_user;
 -- Ensure Flyway can manage its schema history table
 GRANT ALL PRIVILEGES ON ALL TABLES IN SCHEMA public TO nexuscore_user;
 
+GRANT CREATE ON DATABASE nexuscore TO nexuscore_user;
+ALTER DEFAULT PRIVILEGES FOR ROLE nexuscore_user IN SCHEMA public
+  GRANT ALL ON TABLES TO nexuscore_user;
+
 -- Log successful user creation
 DO $$
 BEGIN

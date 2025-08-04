@@ -1,6 +1,7 @@
 package com.nexuscore.auth.security;
 
 import com.nexuscore.auth.service.CustomUserDetailsService;
+import com.nexuscore.common.repository.TenantRepository;
 import com.nexuscore.common.util.TenantContext;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -31,10 +32,12 @@ import java.util.UUID;
  * - Extract JWT tokens from Authorization header
  * - Validate token integrity and expiration
  * - Set up Spring Security authentication context
- * - Configure multi-tenant context for the request
+ * - Configure multi-tenant context for the request from token claims
  * - Handle authentication errors gracefully
  * 
  * The filter runs once per request and is applied to all protected endpoints.
+ * It works in conjunction with TenantResolutionFilter to ensure tenant context
+ * is properly established from either subdomain resolution or JWT token claims.
  */
 @Component
 @RequiredArgsConstructor
@@ -43,6 +46,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     private final JwtUtil jwtUtil;
     private final CustomUserDetailsService userDetailsService;
+    private final TenantRepository tenantRepository;
 
     private static final String AUTHORIZATION_HEADER = "Authorization";
     private static final String BEARER_PREFIX = "Bearer ";
@@ -51,8 +55,8 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     /**
      * Main filter method that processes each HTTP request
      * 
-     * Extracts JWT token, validates it, and sets up authentication context
-     * if the token is valid. Also configures tenant context for multi-tenancy.
+     * Extracts JWT token, validates it, sets up tenant context from token claims,
+     * and configures authentication context if the token is valid.
      * 
      * @param request     HTTP servlet request
      * @param response    HTTP servlet response
@@ -71,15 +75,15 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
             if (token != null && jwtUtil.validateTokenType(token, JwtUtil.TokenType.ACCESS)) {
                 String username = jwtUtil.getUsernameFromToken(token);
-                UUID tenantId = jwtUtil.getTenantIdFromToken(token);
+                UUID tenantIdFromToken = jwtUtil.getTenantIdFromToken(token);
                 UUID userId = jwtUtil.getUserIdFromToken(token);
 
-                if (username != null && tenantId != null &&
+                if (username != null && tenantIdFromToken != null &&
                         SecurityContextHolder.getContext().getAuthentication() == null) {
 
-                    setupTenantContext(request, tenantId);
+                    setupTenantContextFromToken(request, tenantIdFromToken);
 
-                    UserDetails userDetails = userDetailsService.loadUserByUsernameAndTenantId(username, tenantId);
+                    UserDetails userDetails = userDetailsService.loadUserByUsernameAndTenantId(username, tenantIdFromToken);
 
                     if (userDetails != null) {
                         List<String> tokenAuthorities = jwtUtil.getAuthoritiesFromToken(token);
@@ -95,12 +99,10 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                         authToken.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
 
                         SecurityContextHolder.getContext().setAuthentication(authToken);
+
                         if (jwtUtil.isFirstLoginToken(token)) {
                             String requestPath = request.getRequestURI();
-                            if (!requestPath.equals("/api/auth/change-password") &&
-                                    !requestPath.equals("/api/auth/logout") &&
-                                    !requestPath.equals("/api/auth/me")) {
-
+                            if (!isAllowedFirstLoginPath(requestPath)) {
                                 response.setStatus(HttpServletResponse.SC_FORBIDDEN);
                                 response.setContentType("application/json");
                                 response.getWriter().write(
@@ -109,16 +111,92 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                             }
                         }
 
-                        log.debug("Authentication set for user: {} in tenant: {}", username, tenantId);
+                        log.debug("Authentication set for user: {} in tenant: {}", username, tenantIdFromToken);
                     }
                 }
             }
         } catch (Exception e) {
             log.error("Cannot set user authentication in security context: {}", e.getMessage());
-            TenantContext.clear();
+            SecurityContextHolder.clearContext();
         }
 
         filterChain.doFilter(request, response);
+    }
+
+    /**
+     * Sets the tenant context from JWT token claims
+     * 
+     * If the TenantContext is not already set (by TenantResolutionFilter),
+     * it configures it using the JWT token information. Also loads additional
+     * tenant information from the database if necessary.
+     * 
+     * @param request HTTP servlet request
+     * @param tenantIdFromToken Tenant ID extracted from the JWT token
+     */
+    private void setupTenantContextFromToken(HttpServletRequest request, UUID tenantIdFromToken) {
+        try {
+            if (TenantContext.isSet()) {
+                UUID currentTenantId = TenantContext.getTenantId();
+                
+                if (!tenantIdFromToken.equals(currentTenantId)) {
+                    log.warn("Tenant ID mismatch: context={}, token={}", currentTenantId, tenantIdFromToken);
+                    throw new SecurityException("Tenant ID mismatch between context and token");
+                }
+                
+                log.debug("Tenant context already set and matches token: {}", currentTenantId);
+                return;
+            }
+
+            log.debug("Setting tenant context from JWT token: {}", tenantIdFromToken);
+            
+            String tenantHeader = request.getHeader(TENANT_HEADER);
+            if (StringUtils.hasText(tenantHeader)) {
+                try {
+                    UUID headerTenantId = UUID.fromString(tenantHeader);
+                    if (!tenantIdFromToken.equals(headerTenantId)) {
+                        log.warn("Tenant ID mismatch: token={}, header={}", tenantIdFromToken, headerTenantId);
+                        throw new SecurityException("Tenant ID mismatch between token and header");
+                    }
+                } catch (IllegalArgumentException e) {
+                    log.warn("Invalid tenant ID format in header: {}", tenantHeader);
+                    throw new SecurityException("Invalid tenant ID format in header");
+                }
+            }
+
+            tenantRepository.findByIdAndIsActive(tenantIdFromToken, true)
+                    .ifPresentOrElse(
+                            tenant -> {
+                                TenantContext.setTenantId(tenant.getId());
+                                TenantContext.setSubdomain(tenant.getSubdomain());
+                                TenantContext.setSchemaName(tenant.getSchemaName());
+                                
+                                log.info("Tenant context set from token: id={}, subdomain={}, schema={}", 
+                                        tenant.getId(), tenant.getSubdomain(), tenant.getSchemaName());
+                            },
+                            () -> {
+                                log.error("Tenant not found or inactive for ID from token: {}", tenantIdFromToken);
+                                throw new SecurityException("Tenant not found or inactive");
+                            }
+                    );
+
+        } catch (SecurityException e) {
+            throw e;
+        } catch (Exception e) {
+            log.error("Error setting up tenant context from token: {}", e.getMessage(), e);
+            throw new SecurityException("Error setting up tenant context", e);
+        }
+    }
+
+    /**
+     * Checks if a path is allowed during first login
+     *
+     * @param requestPath Request path
+     * @return true if the path is allowed for users on first login
+     */
+    private boolean isAllowedFirstLoginPath(String requestPath) {
+        return requestPath.equals("/api/auth/change-password") ||
+               requestPath.equals("/api/auth/logout") ||
+               requestPath.equals("/api/auth/me");
     }
 
     /**
@@ -138,72 +216,6 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         }
 
         return null;
-    }
-
-    /**
-     * Sets up tenant context for multi-tenant operations
-     * 
-     * Configures the TenantContext with information from the JWT token
-     * and optionally from request headers. This context is used throughout
-     * the request processing for tenant-specific operations.
-     * 
-     * @param request           HTTP servlet request
-     * @param tenantIdFromToken Tenant ID extracted from JWT token
-     */
-    private void setupTenantContext(HttpServletRequest request, UUID tenantIdFromToken) {
-        try {
-            UUID tenantId = tenantIdFromToken;
-
-            String tenantHeader = request.getHeader(TENANT_HEADER);
-            if (StringUtils.hasText(tenantHeader)) {
-                UUID headerTenantId = UUID.fromString(tenantHeader);
-
-                if (!tenantId.equals(headerTenantId)) {
-                    log.warn("Tenant ID mismatch: token={}, header={}", tenantId, headerTenantId);
-                    throw new SecurityException("Tenant ID mismatch between token and header");
-                }
-            }
-
-            String subdomain = extractSubdomainFromRequest(request);
-
-            TenantContext.setTenantId(tenantId);
-            if (subdomain != null) {
-                TenantContext.setSubdomain(subdomain);
-                TenantContext.setSchemaName("tenant_" + subdomain);
-            }
-
-            log.debug("Tenant context set: tenantId={}, subdomain={}", tenantId, subdomain);
-
-        } catch (Exception e) {
-            log.error("Error setting up tenant context: {}", e.getMessage());
-            throw new SecurityException("Invalid tenant context", e);
-        }
-    }
-
-    /**
-     * Extracts subdomain from the request URL or Host header
-     * 
-     * Attempts to determine the tenant subdomain from the request.
-     * This can be useful for subdomain-based tenant identification.
-     * 
-     * @param request HTTP servlet request
-     * @return String subdomain or null if not determinable
-     */
-    private String extractSubdomainFromRequest(HttpServletRequest request) {
-        try {
-            String host = request.getHeader("Host");
-            if (host != null && host.contains(".")) {
-                String[] parts = host.split("\\.");
-                if (parts.length >= 2 && !parts[0].equals("www")) {
-                    return parts[0];
-                }
-            }
-
-            return null;
-        } catch (Exception e) {
-            log.debug("Could not extract subdomain from request: {}", e.getMessage());
-            return null;
-        }
     }
 
     /**
@@ -233,12 +245,11 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     /**
      * Cleanup method called when request processing is complete
      * 
-     * Ensures tenant context is cleared to prevent context leakage
-     * between requests in multi-threaded environments.
+     * Note: We don't clear TenantContext here because TenantResolutionFilter
+     * handles the cleanup in its finally block to prevent context leakage.
      */
     @Override
     public void destroy() {
-        TenantContext.clear();
         super.destroy();
     }
 }

@@ -1,0 +1,440 @@
+package com.nexuscore.academic.service;
+
+import com.nexuscore.academic.dto.CampusCreateDto;
+import com.nexuscore.academic.dto.CampusUpdateDto;
+import com.nexuscore.academic.dto.CampusResponseDto;
+import com.nexuscore.academic.model.Campus;
+import com.nexuscore.academic.repository.CampusRepository;
+import com.nexuscore.academic.repository.CampusBranchRepository;
+import com.nexuscore.common.exception.BusinessException;
+import com.nexuscore.common.exception.ResourceNotFoundException;
+import com.nexuscore.common.service.TenantContextService;
+import com.nexuscore.common.service.CustomAttributeService;
+
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.cache.annotation.Cacheable;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
+
+import jakarta.persistence.criteria.Predicate;
+import java.time.LocalDateTime;
+import java.util.*;
+import java.util.stream.Collectors;
+
+@Slf4j
+@Service
+@RequiredArgsConstructor
+@Transactional(readOnly = true)
+public class CampusService {
+
+    private final CampusRepository campusRepository;
+    private final CampusBranchRepository campusBranchRepository;
+    private final TenantContextService tenantContextService;
+    private final CustomAttributeService customAttributeService;
+
+    @Transactional
+    public CampusResponseDto createCampus(CampusCreateDto createDto) {
+        log.info("Creating new campus with code: {}", createDto.getCode());
+
+        UUID tenantId = tenantContextService.getCurrentTenantId();
+
+        validateCampusCodeUniqueness(createDto.getCode(), tenantId, null);
+
+        if (createDto.getCustomFields() != null) {
+            customAttributeService.validateCustomFields("campus", createDto.getCustomFields(), tenantId);
+        }
+
+        Campus campus = Campus.builder()
+                .tenantId(tenantId)
+                .code(createDto.getCode().toUpperCase())
+                .name(createDto.getName())
+                .legalName(createDto.getLegalName())
+                .address(createDto.getAddress())
+                .maxStudents(createDto.getMaxStudents())
+                .branchCount(0) // Inicialmente sin sedes
+                .description(createDto.getDescription())
+                .foundationYear(createDto.getFoundationYear())
+                .gender(createDto.getGender())
+                .languages(createDto.getLanguages())
+                .religion(createDto.getReligion())
+                .calendarType(createDto.getCalendarType())
+                .mission(createDto.getMission())
+                .vision(createDto.getVision())
+                .logoUrl(createDto.getLogoUrl())
+                .customFields(createDto.getCustomFields())
+                .isActive(true)
+                .createdAt(LocalDateTime.now())
+                .updatedAt(LocalDateTime.now())
+                .build();
+
+        Campus savedCampus = campusRepository.save(campus);
+
+        log.info("Campus created successfully with ID: {}", savedCampus.getId());
+        return mapToResponseDto(savedCampus);
+    }
+
+    public Page<CampusResponseDto> listCampuses(Pageable pageable, String code, String name,
+            String status, String search) {
+        log.debug("Listing campuses with filters - code: {}, name: {}, status: {}, search: {}",
+                code, name, status, search);
+
+        UUID tenantId = tenantContextService.getCurrentTenantId();
+
+        Specification<Campus> spec = createCampusSpecification(tenantId, code, name, status, search);
+        Page<Campus> campuses = campusRepository.findAll(spec, pageable);
+
+        return campuses.map(this::mapToResponseDto);
+    }
+
+    public CampusResponseDto getCampusById(UUID campusId) {
+        log.debug("Getting campus by ID: {}", campusId);
+
+        UUID tenantId = tenantContextService.getCurrentTenantId();
+        Campus campus = campusRepository.findByIdAndTenantId(campusId, tenantId)
+                .orElseThrow(() -> new ResourceNotFoundException("Campus not found with ID: " + campusId));
+
+        return mapToResponseDto(campus);
+    }
+
+    @Transactional
+    public CampusResponseDto updateCampus(UUID campusId, CampusUpdateDto updateDto) {
+        log.info("Updating campus with ID: {}", campusId);
+
+        UUID tenantId = tenantContextService.getCurrentTenantId();
+        Campus campus = campusRepository.findByIdAndTenantId(campusId, tenantId)
+                .orElseThrow(() -> new ResourceNotFoundException("Campus not found with ID: " + campusId));
+
+        if (StringUtils.hasText(updateDto.getCode()) &&
+                !updateDto.getCode().equalsIgnoreCase(campus.getCode())) {
+            validateCampusCodeUniqueness(updateDto.getCode(), tenantId, campusId);
+        }
+
+        if (updateDto.getCustomFields() != null) {
+            customAttributeService.validateCustomFields("campus", updateDto.getCustomFields(), tenantId);
+        }
+
+        updateCampusFields(campus, updateDto);
+        campus.setUpdatedAt(LocalDateTime.now());
+
+        Campus savedCampus = campusRepository.save(campus);
+
+        log.info("Campus updated successfully with ID: {}", savedCampus.getId());
+        return mapToResponseDto(savedCampus);
+    }
+
+    @Transactional
+    public void deleteCampus(UUID campusId) {
+        log.info("Deleting campus with ID: {}", campusId);
+
+        UUID tenantId = tenantContextService.getCurrentTenantId();
+        Campus campus = campusRepository.findByIdAndTenantId(campusId, tenantId)
+                .orElseThrow(() -> new ResourceNotFoundException("Campus not found with ID: " + campusId));
+
+        validateNoDependencies(campusId);
+
+        campus.setActive(false);
+        campus.setUpdatedAt(LocalDateTime.now());
+        campusRepository.save(campus);
+
+        log.info("Campus soft-deleted successfully with ID: {}", campusId);
+    }
+
+    @Cacheable(value = "campusFormSchema", key = "#root.target.tenantContextService.getCurrentTenantId()")
+    public Map<String, Object> getCampusFormSchema() {
+        log.debug("Getting campus form schema");
+
+        UUID tenantId = tenantContextService.getCurrentTenantId();
+        Map<String, Object> schema = new HashMap<>();
+
+        schema.put("basicFields", createBasicFieldsSchema());
+
+        List<Map<String, Object>> customFields = customAttributeService
+                .getCustomAttributesForEntity("campus", tenantId);
+        schema.put("customFields", customFields);
+
+        schema.put("options", createOptionsSchema());
+
+        return schema;
+    }
+
+    public Map<String, Object> getCampusStatistics() {
+        log.debug("Getting campus statistics");
+
+        UUID tenantId = tenantContextService.getCurrentTenantId();
+        Map<String, Object> stats = new HashMap<>();
+
+        stats.put("totalCampuses", campusRepository.countByTenantIdAndIsActive(tenantId, true));
+        stats.put("totalBranches", campusBranchRepository.countByTenantId(tenantId));
+        stats.put("totalMaxCapacity", campusRepository.sumMaxStudentsByTenantId(tenantId));
+
+        stats.put("byGender", getCampusStatsByGender(tenantId));
+        stats.put("byCalendarType", getCampusStatsByCalendarType(tenantId));
+        stats.put("byFoundationDecade", getCampusStatsByFoundationDecade(tenantId));
+        stats.put("byLanguages", getCampusStatsByLanguages(tenantId));
+
+        stats.put("topByCapacity", getTopCampusByCapacity(tenantId));
+
+        return stats;
+    }
+
+
+    private void validateCampusCodeUniqueness(String code, UUID tenantId, UUID excludeCampusId) {
+        boolean exists;
+        if (excludeCampusId != null) {
+            exists = campusRepository.existsByCodeAndTenantIdAndIdNot(
+                    code.toUpperCase(), tenantId, excludeCampusId);
+        } else {
+            exists = campusRepository.existsByCodeAndTenantId(code.toUpperCase(), tenantId);
+        }
+
+        if (exists) {
+            throw new BusinessException("Campus code '" + code + "' already exists for this institution");
+        }
+    }
+
+    private void validateNoDependencies(UUID campusId) {
+        long activeBranches = campusBranchRepository.countByCampusIdAndIsActive(campusId, true);
+        if (activeBranches > 0) {
+            throw new BusinessException("Cannot delete campus with " + activeBranches + " active branches");
+        }
+
+        // Aquí se pueden agregar más validaciones según otros módulos
+        // Por ejemplo: estudiantes activos, profesores asignados, etc.
+    }
+
+    private Specification<Campus> createCampusSpecification(UUID tenantId, String code, String name,
+            String status, String search) {
+        return (root, query, criteriaBuilder) -> {
+            List<Predicate> predicates = new ArrayList<>();
+
+            predicates.add(criteriaBuilder.equal(root.get("tenantId"), tenantId));
+
+            if (StringUtils.hasText(code)) {
+                predicates.add(criteriaBuilder.like(
+                        criteriaBuilder.upper(root.get("code")),
+                        "%" + code.toUpperCase() + "%"));
+            }
+
+            if (StringUtils.hasText(name)) {
+                predicates.add(criteriaBuilder.like(
+                        criteriaBuilder.upper(root.get("name")),
+                        "%" + name.toUpperCase() + "%"));
+            }
+
+            if (StringUtils.hasText(status)) {
+                if ("active".equalsIgnoreCase(status)) {
+                    predicates.add(criteriaBuilder.isTrue(root.get("isActive")));
+                } else if ("inactive".equalsIgnoreCase(status)) {
+                    predicates.add(criteriaBuilder.isFalse(root.get("isActive")));
+                }
+            }
+
+            if (StringUtils.hasText(search)) {
+                String searchPattern = "%" + search.toUpperCase() + "%";
+                Predicate searchPredicate = criteriaBuilder.or(
+                        criteriaBuilder.like(criteriaBuilder.upper(root.get("code")), searchPattern),
+                        criteriaBuilder.like(criteriaBuilder.upper(root.get("name")), searchPattern),
+                        criteriaBuilder.like(criteriaBuilder.upper(root.get("legalName")), searchPattern),
+                        criteriaBuilder.like(criteriaBuilder.upper(root.get("description")), searchPattern));
+                predicates.add(searchPredicate);
+            }
+
+            return criteriaBuilder.and(predicates.toArray(new Predicate[0]));
+        };
+    }
+
+    private void updateCampusFields(Campus campus, CampusUpdateDto updateDto) {
+        if (StringUtils.hasText(updateDto.getCode())) {
+            campus.setCode(updateDto.getCode().toUpperCase());
+        }
+        if (StringUtils.hasText(updateDto.getName())) {
+            campus.setName(updateDto.getName());
+        }
+        if (updateDto.getLegalName() != null) {
+            campus.setLegalName(updateDto.getLegalName());
+        }
+        if (updateDto.getAddress() != null) {
+            campus.setAddress(updateDto.getAddress());
+        }
+        if (updateDto.getMaxStudents() != null) {
+            campus.setMaxStudents(updateDto.getMaxStudents());
+        }
+        if (updateDto.getDescription() != null) {
+            campus.setDescription(updateDto.getDescription());
+        }
+        if (updateDto.getFoundationYear() != null) {
+            campus.setFoundationYear(updateDto.getFoundationYear());
+        }
+        if (updateDto.getGender() != null) {
+            campus.setGender(updateDto.getGender());
+        }
+        if (updateDto.getLanguages() != null) {
+            campus.setLanguages(updateDto.getLanguages());
+        }
+        if (updateDto.getReligion() != null) {
+            campus.setReligion(updateDto.getReligion());
+        }
+        if (updateDto.getCalendarType() != null) {
+            campus.setCalendarType(updateDto.getCalendarType());
+        }
+        if (updateDto.getMission() != null) {
+            campus.setMission(updateDto.getMission());
+        }
+        if (updateDto.getVision() != null) {
+            campus.setVision(updateDto.getVision());
+        }
+        if (updateDto.getLogoUrl() != null) {
+            campus.setLogoUrl(updateDto.getLogoUrl());
+        }
+        if (updateDto.getCustomFields() != null) {
+            campus.setCustomFields(updateDto.getCustomFields());
+        }
+        if (updateDto.getIsActive() != null) {
+            campus.setActive(updateDto.getIsActive());
+        }
+    }
+
+    private CampusResponseDto mapToResponseDto(Campus campus) {
+        List<String> branchNames = campusBranchRepository
+                .findBranchNamesByCampusId(campus.getId());
+
+        Integer currentStudents = getCurrentStudentCount(campus.getId());
+        Double enrollmentPercentage = currentStudents != null && campus.getMaxStudents() > 0
+                ? (currentStudents.doubleValue() / campus.getMaxStudents()) * 100
+                : 0.0;
+
+        String status = determineStatus(campus, enrollmentPercentage);
+
+        return CampusResponseDto.builder()
+                .id(campus.getId())
+                .tenantId(campus.getTenantId())
+                .code(campus.getCode())
+                .name(campus.getName())
+                .legalName(campus.getLegalName())
+                .address(campus.getAddress())
+                .maxStudents(campus.getMaxStudents())
+                .branchCount(campus.getBranchCount())
+                .description(campus.getDescription())
+                .foundationYear(campus.getFoundationYear())
+                .gender(campus.getGender())
+                .languages(campus.getLanguages())
+                .religion(campus.getReligion())
+                .calendarType(campus.getCalendarType())
+                .mission(campus.getMission())
+                .vision(campus.getVision())
+                .logoUrl(campus.getLogoUrl())
+                .customFields(campus.getCustomFields())
+                .isActive(campus.isActive())
+                .createdAt(campus.getCreatedAt())
+                .updatedAt(campus.getUpdatedAt())
+                .currentStudents(currentStudents)
+                .enrollmentPercentage(enrollmentPercentage)
+                .status(status)
+                .branchNames(branchNames)
+                .build();
+    }
+
+    private List<Map<String, Object>> createBasicFieldsSchema() {
+        List<Map<String, Object>> fields = new ArrayList<>();
+
+        fields.add(Map.of(
+                "name", "code",
+                "type", "text",
+                "label", "Campus Code",
+                "required", true,
+                "pattern", "^[A-Z0-9_-]+$",
+                "maxLength", 50));
+
+        fields.add(Map.of(
+                "name", "name",
+                "type", "text",
+                "label", "Campus Name",
+                "required", true,
+                "maxLength", 255));
+
+
+        return fields;
+    }
+
+    private Map<String, Object> createOptionsSchema() {
+        Map<String, Object> options = new HashMap<>();
+
+        options.put("genders", List.of("mixed", "male", "female"));
+        options.put("calendarTypes", List.of("A", "B", "flexible"));
+        options.put("languages", List.of("Spanish", "English", "French", "German", "Portuguese"));
+        options.put("religions", List.of("Catholic", "Christian", "Secular", "Jewish", "Muslim", "Other"));
+
+        return options;
+    }
+
+    // Métodos para estadísticas
+    private Map<String, Long> getCampusStatsByGender(UUID tenantId) {
+        return campusRepository.findByTenantIdAndIsActive(tenantId, true).stream()
+                .collect(Collectors.groupingBy(
+                        campus -> campus.getGender() != null ? campus.getGender() : "Not specified",
+                        Collectors.counting()));
+    }
+
+    private Map<String, Long> getCampusStatsByCalendarType(UUID tenantId) {
+        return campusRepository.findByTenantIdAndIsActive(tenantId, true).stream()
+                .collect(Collectors.groupingBy(
+                        campus -> campus.getCalendarType() != null ? campus.getCalendarType() : "Not specified",
+                        Collectors.counting()));
+    }
+
+    private Map<String, Long> getCampusStatsByFoundationDecade(UUID tenantId) {
+        return campusRepository.findByTenantIdAndIsActive(tenantId, true).stream()
+                .filter(campus -> campus.getFoundationYear() != null)
+                .collect(Collectors.groupingBy(
+                        campus -> (campus.getFoundationYear() / 10) * 10 + "s",
+                        Collectors.counting()));
+    }
+
+    private Map<String, Long> getCampusStatsByLanguages(UUID tenantId) {
+        return campusRepository.findByTenantIdAndIsActive(tenantId, true).stream()
+                .filter(campus -> campus.getLanguages() != null)
+                .flatMap(campus -> campus.getLanguages().stream())
+                .collect(Collectors.groupingBy(
+                        language -> language,
+                        Collectors.counting()));
+    }
+
+    private List<Map<String, Object>> getTopCampusByCapacity(UUID tenantId) {
+        return campusRepository
+                .findTop5ByTenantIdAndIsActiveTrueOrderByMaxStudentsDesc(tenantId)
+                .stream()
+                .map(c -> Map.<String, Object>of(
+                        "name", c.getName(),
+                        "code", c.getCode(),
+                        "maxStudents", c.getMaxStudents(),
+                        "branchCount", c.getBranchCount()))
+                .collect(Collectors.toList());
+    }
+
+    private Integer getCurrentStudentCount(UUID campusId) {
+        // Este método debería integrarse con el módulo de estudiantes
+        // Por ahora retorna null, se implementará cuando esté el módulo de personas
+        return null;
+    }
+
+    private String determineStatus(Campus campus, Double enrollmentPercentage) {
+        if (!campus.isActive()) {
+            return "INACTIVE";
+        }
+        if (enrollmentPercentage >= 90) {
+            return "FULL";
+        }
+        if (enrollmentPercentage >= 70) {
+            return "HIGH_ENROLLMENT";
+        }
+        if (enrollmentPercentage >= 30) {
+            return "ACTIVE";
+        }
+        return "LOW_ENROLLMENT";
+    }
+}

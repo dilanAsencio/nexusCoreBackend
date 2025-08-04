@@ -1,6 +1,8 @@
 package com.nexuscore.auth.security;
 
 import com.nexuscore.auth.model.UserEntity;
+import com.nexuscore.common.security.TenantAwarePrincipal;
+
 import lombok.Data;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.GrantedAuthority;
@@ -22,7 +24,7 @@ import java.util.stream.Collectors;
  */
 @Data
 @RequiredArgsConstructor
-public class CustomUserPrincipal implements UserDetails {
+public class CustomUserPrincipal implements UserDetails, TenantAwarePrincipal {
 
     private final UserEntity user;
 
@@ -50,6 +52,7 @@ public class CustomUserPrincipal implements UserDetails {
      * 
      * @return UUID tenant identifier
      */
+    @Override
     public UUID getTenantId() {
         return user.getTenantId();
     }
@@ -97,9 +100,9 @@ public class CustomUserPrincipal implements UserDetails {
                     List<GrantedAuthority> authorities = role.getPermissions().stream()
                             .map(permission -> new SimpleGrantedAuthority(permission.getName()))
                             .collect(Collectors.toList());
-                    
+
                     authorities.add(new SimpleGrantedAuthority("ROLE_" + role.getName()));
-                    
+
                     return authorities.stream();
                 })
                 .collect(Collectors.toList());

@@ -1,5 +1,6 @@
 package com.nexuscore.auth.config;
 
+import com.nexuscore.common.filter.TenantResolutionFilter;
 import com.nexuscore.auth.security.JwtAuthenticationEntryPoint;
 import com.nexuscore.auth.security.JwtAuthenticationFilter;
 import com.nexuscore.auth.service.CustomUserDetailsService;
@@ -25,7 +26,6 @@ import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
 import java.util.Arrays;
-import java.util.List;
 
 /**
  * Security configuration for NexusCore Academic platform
@@ -47,6 +47,8 @@ public class SecurityConfig {
     private final CustomUserDetailsService userDetailsService;
     private final JwtAuthenticationEntryPoint jwtAuthenticationEntryPoint;
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
+    private final TenantResolutionFilter tenantResolutionFilter;
+
 
     /**
      * Main security filter chain configuration
@@ -64,6 +66,10 @@ public class SecurityConfig {
             .csrf(AbstractHttpConfigurer::disable)
             
             .cors(cors -> cors.configurationSource(corsConfigurationSource()))
+            
+            .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
+            
+            .addFilterAfter(tenantResolutionFilter, JwtAuthenticationFilter.class)
             
             .exceptionHandling(ex -> ex
                 .authenticationEntryPoint(jwtAuthenticationEntryPoint)
@@ -97,9 +103,7 @@ public class SecurityConfig {
                 .anyRequest().authenticated()
             )
             
-            .authenticationProvider(authenticationProvider())
-            
-            .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
+            .authenticationProvider(authenticationProvider());
 
         return http.build();
     }
