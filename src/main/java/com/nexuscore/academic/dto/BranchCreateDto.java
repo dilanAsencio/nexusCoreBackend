@@ -80,4 +80,6 @@ public class BranchCreateDto {
     @Schema(description = "Branch has sports facilities", example = "false")
     @JsonProperty("has_sports_zones")
     private Boolean hasSportsZones;
+
+    //TODO Create custom fields for branch-specific information
 }

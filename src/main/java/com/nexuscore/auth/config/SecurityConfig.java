@@ -3,7 +3,9 @@ package com.nexuscore.auth.config;
 import com.nexuscore.common.filter.TenantResolutionFilter;
 import com.nexuscore.auth.security.JwtAuthenticationEntryPoint;
 import com.nexuscore.auth.security.JwtAuthenticationFilter;
+import com.nexuscore.auth.security.JwtUtil;
 import com.nexuscore.auth.service.CustomUserDetailsService;
+import com.nexuscore.common.repository.TenantRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -46,9 +48,19 @@ public class SecurityConfig {
 
     private final CustomUserDetailsService userDetailsService;
     private final JwtAuthenticationEntryPoint jwtAuthenticationEntryPoint;
-    private final JwtAuthenticationFilter jwtAuthenticationFilter;
     private final TenantResolutionFilter tenantResolutionFilter;
+    private final JwtUtil jwtUtil;
+    private final TenantRepository tenantRepository;
 
+    /**
+     * Creates JwtAuthenticationFilter bean to avoid circular dependency
+     * 
+     * @return JwtAuthenticationFilter configured filter
+     */
+    @Bean
+    public JwtAuthenticationFilter jwtAuthenticationFilter() {
+        return new JwtAuthenticationFilter(jwtUtil, userDetailsService, tenantRepository);
+    }
 
     /**
      * Main security filter chain configuration
@@ -67,7 +79,7 @@ public class SecurityConfig {
             
             .cors(cors -> cors.configurationSource(corsConfigurationSource()))
             
-            .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
+            .addFilterBefore(jwtAuthenticationFilter(), UsernamePasswordAuthenticationFilter.class)
             
             .addFilterAfter(tenantResolutionFilter, JwtAuthenticationFilter.class)
             

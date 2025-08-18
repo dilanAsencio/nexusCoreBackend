@@ -39,7 +39,6 @@ import java.util.UUID;
  * It works in conjunction with TenantResolutionFilter to ensure tenant context
  * is properly established from either subdomain resolution or JWT token claims.
  */
-@Component
 @RequiredArgsConstructor
 @Slf4j
 public class JwtAuthenticationFilter extends OncePerRequestFilter {

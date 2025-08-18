@@ -2,6 +2,7 @@ package com.nexuscore;
 
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.boot.autoconfigure.sql.init.SqlInitializationAutoConfiguration;
 import org.springframework.transaction.annotation.EnableTransactionManagement;
 
 
@@ -21,7 +22,12 @@ import org.springframework.transaction.annotation.EnableTransactionManagement;
  * @author Secure Core Consulting
  * @version 1.0
  */
-@SpringBootApplication(scanBasePackages = "com.nexuscore")
+@SpringBootApplication(
+    scanBasePackages = "com.nexuscore",
+    exclude = {
+        SqlInitializationAutoConfiguration.class
+    }
+)
 @EnableTransactionManagement
 public class NexusCoreApplication {
 

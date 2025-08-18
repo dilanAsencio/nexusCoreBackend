@@ -1,7 +1,6 @@
 package com.nexuscore.common.util;
 
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.stereotype.Component;
 
 import java.util.UUID;
 
@@ -9,7 +8,6 @@ import java.util.UUID;
  * Context handler for multi-tenant operations
  * Manages tenant-specific information within the current thread context
  */
-@Component
 @Slf4j
 public class TenantContext {
 

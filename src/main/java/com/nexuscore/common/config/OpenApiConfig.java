@@ -122,6 +122,10 @@ public class OpenApiConfig {
          * @return List<Server> list of server configurations
          */
         private List<Server> createServerList() {
+                Server localDemoWitouthDashServer = new Server()
+                                .url("http://democolegio.localhost:" + serverPort)
+                                .description("Local demo without dash tenant via subdomain");
+
                 Server localDemo = new Server()
                                 .url("http://demo-colegio.localhost:" + serverPort)
                                 .description("Local demo tenant via subdomain");
@@ -138,7 +142,7 @@ public class OpenApiConfig {
                                 .url("https://api.nexuscore.com")
                                 .description("Production server");
 
-                return List.of(localDemo, developmentServer, stagingServer, productionServer);
+                return List.of(localDemoWitouthDashServer, localDemo, developmentServer, stagingServer, productionServer);
         }
 
         /**

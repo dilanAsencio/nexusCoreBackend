@@ -3,12 +3,14 @@ spring:
   config:
     activate:
       on-profile: prod,production
+  main:
+    allow-circular-references: true
 
   # Database configuration for production
   datasource:
-    url: jdbc:postgresql://${DB_HOST}:${DB_PORT:5432}/${DB_NAME}
-    username: ${DB_USERNAME}
-    password: ${DB_PASSWORD}
+    url: jdbc:postgresql://${DB_HOST:100.84.195.107}:${DB_PORT:5432}/${DB_NAME:nexuscore}
+    username: ${DB_USERNAME:nexuscore_user}
+    password: ${DB_PASSWORD:nexuscore_password}
     hikari:
       maximum-pool-size: 20
       minimum-idle: 5
@@ -31,6 +33,10 @@ spring:
         cache:
           use_second_level_cache: true
           use_query_cache: true
+
+  # Flyway configuration for production - Disabled for remote database
+  flyway:
+    enabled: false
 
   # Redis configuration for production
   data:
