@@ -15,6 +15,7 @@ import com.nexuscore.academic.model.AcademicGrade;
 import com.nexuscore.academic.repository.AcademicGradeRepository;
 import com.nexuscore.common.exception.BusinessException;
 import com.nexuscore.common.exception.ResourceNotFoundException;
+import com.nexuscore.common.service.CustomAttributeService;
 import com.nexuscore.common.util.TenantContext;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -25,11 +26,13 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Collectors;
+import java.math.BigDecimal;
 
 /**
  * Service for academic grade management
@@ -48,6 +51,7 @@ import java.util.stream.Collectors;
 public class AcademicGradeService {
 
     private final AcademicGradeRepository academicGradeRepository;
+    private final CustomAttributeService customAttributeService;
 
     /**
      * Creates a new academic grade
@@ -66,6 +70,11 @@ public class AcademicGradeService {
 
         validateCreateDto(createDto, tenantId);
 
+        // Validate custom fields if provided
+        if (createDto.getCustomFields() != null && !createDto.getCustomFields().isEmpty()) {
+            customAttributeService.validateCustomFields("academic_grade", createDto.getCustomFields(), tenantId);
+        }
+
         Integer gradeOrder = createDto.getGradeOrder();
         if (gradeOrder == null) {
             gradeOrder = academicGradeRepository.findNextGradeOrder(createDto.getAcademicLevelId(), tenantId);
@@ -80,10 +89,12 @@ public class AcademicGradeService {
                 .description(createDto.getSanitizedDescription())
                 .code(createDto.getSanitizedCode())
                 .gradeOrder(gradeOrder)
+                .valor(createDto.getValor())
                 .maxCapacity(createDto.getDefaultMaxCapacity())
                 .currentEnrollment(0)
                 .status(createDto.getDefaultStatus())
                 .enrollmentOpen(createDto.getDefaultEnrollmentOpen())
+                .customFields(createDto.getCustomFields())
                 .isActive(true)
                 .createdBy(currentUserId)
                 .updatedBy(currentUserId)
@@ -205,74 +216,182 @@ public class AcademicGradeService {
     }
 
     /**
+     * Searches academic grades by price range
+     * 
+     * @param minPrice Minimum price
+     * @param maxPrice Maximum price
+     * @param academicLevelId Optional academic level ID to filter by
+     * @param pageable Pagination parameters
+     * @return Page of academic grade responses
+     */
+    @Transactional(readOnly = true)
+    public Page<AcademicGradeResponseDto> searchAcademicGradesByPriceRange(BigDecimal minPrice, BigDecimal maxPrice, UUID academicLevelId, Pageable pageable) {
+        UUID tenantId = TenantContext.getTenantId();
+        if (tenantId == null) {
+            throw new BusinessException("No se pudo resolver el tenant desde la request");
+        }
+
+        log.debug("Searching academic grades by price range: {} - {} for academic level: {} in tenant: {}", minPrice, maxPrice, academicLevelId, tenantId);
+        
+        Page<AcademicGrade> academicGrades;
+        if (academicLevelId != null) {
+            academicGrades = academicGradeRepository.findByPriceRangeAndLevel(minPrice, maxPrice, academicLevelId, tenantId, pageable);
+        } else {
+            academicGrades = academicGradeRepository.findByPriceRange(minPrice, maxPrice, tenantId, pageable);
+        }
+
+        return academicGrades.map(this::mapToResponseDto);
+    }
+
+    /**
+     * Searches academic grades with prices above a certain amount
+     * 
+     * @param minPrice Minimum price
+     * @param pageable Pagination parameters
+     * @return Page of academic grade responses
+     */
+    @Transactional(readOnly = true)
+    public Page<AcademicGradeResponseDto> searchAcademicGradesByMinPrice(BigDecimal minPrice, Pageable pageable) {
+        UUID tenantId = TenantContext.getTenantId();
+        if (tenantId == null) {
+            throw new BusinessException("No se pudo resolver el tenant desde la request");
+        }
+
+        log.debug("Searching academic grades with minimum price: {} in tenant: {}", minPrice, tenantId);
+        
+        Page<AcademicGrade> academicGrades = academicGradeRepository.findByMinPrice(minPrice, tenantId, pageable);
+        return academicGrades.map(this::mapToResponseDto);
+    }
+
+    /**
+     * Searches academic grades with prices below a certain amount
+     * 
+     * @param maxPrice Maximum price
+     * @param pageable Pagination parameters
+     * @return Page of academic grade responses
+     */
+    @Transactional(readOnly = true)
+    public Page<AcademicGradeResponseDto> searchAcademicGradesByMaxPrice(BigDecimal maxPrice, Pageable pageable) {
+        UUID tenantId = TenantContext.getTenantId();
+        if (tenantId == null) {
+            throw new BusinessException("No se pudo resolver el tenant desde la request");
+        }
+
+        log.debug("Searching academic grades with maximum price: {} in tenant: {}", maxPrice, tenantId);
+        
+        Page<AcademicGrade> academicGrades = academicGradeRepository.findByMaxPrice(maxPrice, tenantId, pageable);
+        return academicGrades.map(this::mapToResponseDto);
+    }
+
+    /**
      * Gets the form schema for academic grade creation
      * 
      * @return Form schema object
      */
     public Object getFormSchema() {
-        return Map.of(
-            "fields", List.of(
-                Map.of(
-                    "name", "academicLevelId",
-                    "label", "Nivel Académico",
-                    "type", "select",
-                    "required", true,
-                    "placeholder", "Seleccione un nivel académico"
-                ),
-                Map.of(
-                    "name", "name",
-                    "label", "Nombre del Grado",
-                    "type", "text",
-                    "required", true,
-                    "placeholder", "Ej: Primero, Segundo, Tercero"
-                ),
-                Map.of(
-                    "name", "description",
-                    "label", "Descripción",
-                    "type", "textarea",
-                    "required", false,
-                    "placeholder", "Descripción opcional del grado académico"
-                ),
-                Map.of(
-                    "name", "code",
-                    "label", "Código",
-                    "type", "text",
-                    "required", true,
-                    "placeholder", "Ej: 1°, 2°, 3°"
-                ),
-                Map.of(
-                    "name", "gradeOrder",
-                    "label", "Orden del Grado",
-                    "type", "number",
-                    "required", false,
-                    "placeholder", "Orden de aparición (se auto-asigna si no se especifica)"
-                ),
-                Map.of(
-                    "name", "maxCapacity",
-                    "label", "Capacidad Máxima",
-                    "type", "number",
-                    "required", false,
-                    "placeholder", "Número máximo de estudiantes (por defecto: 30)"
-                ),
-                Map.of(
-                    "name", "status",
-                    "label", "Estado",
-                    "type", "select",
-                    "required", false,
-                    "options", List.of(
-                        Map.of("value", "active", "label", "Activo"),
-                        Map.of("value", "inactive", "label", "Inactivo"),
-                        Map.of("value", "draft", "label", "Borrador")
-                    )
-                ),
-                Map.of(
-                    "name", "enrollmentOpen",
-                    "label", "Matrícula Abierta",
-                    "type", "checkbox",
-                    "required", false,
-                    "default", true
+        UUID tenantId = TenantContext.getTenantId();
+        if (tenantId == null) {
+            throw new BusinessException("No se pudo resolver el tenant desde la request");
+        }
+
+        // Get dynamic custom fields from CustomAttributeService
+        List<Map<String, Object>> customAttributes = customAttributeService.getCustomAttributesForEntity("academic_grade", tenantId);
+        
+        List<Map<String, Object>> fields = new ArrayList<>(List.of(
+            Map.of(
+                "name", "academicLevelId",
+                "label", "Nivel Académico",
+                "type", "select",
+                "required", true,
+                "placeholder", "Seleccione un nivel académico"
+            ),
+            Map.of(
+                "name", "name",
+                "label", "Nombre del Grado",
+                "type", "text",
+                "required", true,
+                "placeholder", "Ej: Primero, Segundo, Tercero"
+            ),
+            Map.of(
+                "name", "description",
+                "label", "Descripción",
+                "type", "textarea",
+                "required", false,
+                "placeholder", "Descripción opcional del grado académico"
+            ),
+            Map.of(
+                "name", "code",
+                "label", "Código",
+                "type", "text",
+                "required", true,
+                "placeholder", "Ej: 1°, 2°, 3°"
+            ),
+            Map.of(
+                "name", "gradeOrder",
+                "label", "Orden del Grado",
+                "type", "number",
+                "required", false,
+                "placeholder", "Orden de aparición (se auto-asigna si no se especifica)"
+            ),
+            Map.of(
+                "name", "valor",
+                "label", "Precio",
+                "type", "number",
+                "required", false,
+                "placeholder", "Ej: 100.00, 150.50"
+            ),
+            Map.of(
+                "name", "maxCapacity",
+                "label", "Capacidad Máxima",
+                "type", "number",
+                "required", false,
+                "placeholder", "Número máximo de estudiantes (por defecto: 30)"
+            ),
+            Map.of(
+                "name", "status",
+                "label", "Estado",
+                "type", "select",
+                "required", false,
+                "options", List.of(
+                    Map.of("value", "active", "label", "Activo"),
+                    Map.of("value", "inactive", "label", "Inactivo"),
+                    Map.of("value", "draft", "label", "Borrador")
                 )
             ),
+            Map.of(
+                "name", "enrollmentOpen",
+                "label", "Matrícula Abierta",
+                "type", "checkbox",
+                "required", false,
+                "default", true
+            )
+        ));
+
+        for (Map<String, Object> customAttr : customAttributes) {
+            String fieldName = "customFields." + customAttr.get("name");
+            String label = (String) customAttr.get("label");
+            String type = (String) customAttr.get("type");
+            Boolean required = (Boolean) customAttr.get("required");
+            
+            Map<String, Object> field = new HashMap<>();
+            field.put("name", fieldName);
+            field.put("label", label);
+            field.put("type", type);
+            field.put("required", required != null ? required : false);
+            
+            if (customAttr.containsKey("validation")) {
+                field.put("validation", customAttr.get("validation"));
+            }
+            
+            if ("select".equals(type) && customAttr.containsKey("options")) {
+                field.put("options", customAttr.get("options"));
+            }
+            
+            fields.add(field);
+        }
+
+        return Map.of(
+            "fields", fields,
             "validation", Map.of(
                 "name", Map.of(
                     "minLength", 2,
@@ -287,6 +406,11 @@ public class AcademicGradeService {
                 "gradeOrder", Map.of(
                     "min", 0,
                     "type", "number"
+                ),
+                "valor", Map.of(
+                    "min", 0,
+                    "type", "number",
+                    "step", 0.01
                 ),
                 "maxCapacity", Map.of(
                     "min", 1,
@@ -317,6 +441,11 @@ public class AcademicGradeService {
                 .orElseThrow(() -> new AcademicGradeNotFoundException(id));
 
         validateUpdateDto(updateDto, tenantId, id);
+
+        if (updateDto.getCustomFields() != null) {
+            customAttributeService.validateCustomFields("academic_grade", updateDto.getCustomFields(), tenantId);
+        }
+
         updateAcademicGradeFields(academicGrade, updateDto);
         
         academicGrade.setUpdatedAt(LocalDateTime.now());
@@ -383,6 +512,34 @@ public class AcademicGradeService {
 
         academicGradeRepository.save(academicGrade);
         log.info("Academic grade soft deleted successfully: {}", id);
+    }
+
+    /**
+     * Searches academic grades by custom field value
+     * 
+     * @param jsonPath JSON path to the custom field (e.g., "$.periodo_academico")
+     * @param value Value to search for
+     * @param academicLevelId Optional academic level ID to filter by
+     * @param pageable Pagination parameters
+     * @return Page of academic grade responses
+     */
+    @Transactional(readOnly = true)
+    public Page<AcademicGradeResponseDto> searchByCustomField(String jsonPath, String value, UUID academicLevelId, Pageable pageable) {
+        UUID tenantId = TenantContext.getTenantId();
+        if (tenantId == null) {
+            throw new BusinessException("No se pudo resolver el tenant desde la request");
+        }
+
+        log.debug("Searching academic grades by custom field: {} = {} for level: {} in tenant: {}", jsonPath, value, academicLevelId, tenantId);
+        
+        Page<AcademicGrade> academicGrades;
+        if (academicLevelId != null) {
+            academicGrades = academicGradeRepository.findByCustomFieldAndLevel(academicLevelId, tenantId, jsonPath, value, pageable);
+        } else {
+            academicGrades = academicGradeRepository.findByCustomField(tenantId, jsonPath, value, pageable);
+        }
+
+        return academicGrades.map(this::mapToResponseDto);
     }
 
     /**
@@ -578,6 +735,9 @@ public class AcademicGradeService {
         if (updateDto.getGradeOrder() != null) {
             academicGrade.setGradeOrder(updateDto.getGradeOrder());
         }
+        if (updateDto.getValor() != null) {
+            academicGrade.setValor(updateDto.getValor());
+        }
         if (updateDto.getMaxCapacity() != null) {
             academicGrade.setMaxCapacity(updateDto.getMaxCapacity());
         }
@@ -589,6 +749,9 @@ public class AcademicGradeService {
         }
         if (updateDto.getIsActive() != null) {
             academicGrade.setIsActive(updateDto.getIsActive());
+        }
+        if (updateDto.getCustomFields() != null) {
+            academicGrade.setCustomFields(updateDto.getCustomFields());
         }
     }
 
@@ -633,6 +796,7 @@ public class AcademicGradeService {
                 .description(academicGrade.getDescription())
                 .code(academicGrade.getCode())
                 .gradeOrder(academicGrade.getGradeOrder())
+                .valor(academicGrade.getValor())
                 .maxCapacity(academicGrade.getMaxCapacity())
                 .currentEnrollment(academicGrade.getCurrentEnrollment())
                 .availableCapacity(academicGrade.getAvailableCapacity())
@@ -642,6 +806,7 @@ public class AcademicGradeService {
                 .isActive(academicGrade.getIsActive())
                 .isFull(academicGrade.isFull())
                 .canEnroll(academicGrade.canEnroll())
+                .customFields(academicGrade.getCustomFields())
                 .createdAt(academicGrade.getCreatedAt())
                 .updatedAt(academicGrade.getUpdatedAt())
                 .createdBy(academicGrade.getCreatedBy())

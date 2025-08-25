@@ -56,7 +56,7 @@ public class AcademicLevelController {
     @PreAuthorize("hasRole('ADMIN') or hasAuthority('ACADEMIC_LEVEL_CREATE')")
     @Operation(
         summary = "Create Academic Level",
-        description = "Creates a new academic level for a specific campus"
+        description = "Creates a new academic level for a specific campus branch"
     )
     @ApiResponses(value = {
         @io.swagger.v3.oas.annotations.responses.ApiResponse(
@@ -126,20 +126,20 @@ public class AcademicLevelController {
     }
 
     /**
-     * Gets academic levels for a specific campus
+     * Gets academic levels for a specific campus branch
      * 
-     * @param campusId Campus ID
+     * @param campusBranchId Campus branch ID
      * @param page Page number (default: 0)
      * @param size Page size (default: 20)
      * @param sort Sort field (default: "levelOrder")
      * @param direction Sort direction (default: "ASC")
      * @return Page of academic level responses
      */
-    @GetMapping("/campus/{campusId}")
+    @GetMapping("/campus-branch/{campusBranchId}")
     @PreAuthorize("hasRole('ADMIN') or hasAuthority('ACADEMIC_LEVEL_READ')")
     @Operation(
-        summary = "Get Academic Levels by Campus",
-        description = "Retrieves all academic levels for a specific campus"
+        summary = "Get Academic Levels by Campus Branch",
+        description = "Retrieves all academic levels for a specific campus branch"
     )
     @ApiResponses(value = {
         @io.swagger.v3.oas.annotations.responses.ApiResponse(
@@ -153,34 +153,34 @@ public class AcademicLevelController {
             content = @Content(schema = @Schema(implementation = ApiResponse.class))
         )
     })
-    public ResponseEntity<Page<AcademicLevelResponseDto>> getAcademicLevelsByCampus(
-            @Parameter(description = "Campus ID") @PathVariable UUID campusId,
+    public ResponseEntity<Page<AcademicLevelResponseDto>> getAcademicLevelsByCampusBranch(
+            @Parameter(description = "Campus branch ID") @PathVariable UUID campusBranchId,
             @Parameter(description = "Page number (0-based)") @RequestParam(defaultValue = "0") int page,
             @Parameter(description = "Page size") @RequestParam(defaultValue = "20") int size,
             @Parameter(description = "Sort field") @RequestParam(defaultValue = "levelOrder") String sort,
             @Parameter(description = "Sort direction") @RequestParam(defaultValue = "ASC") String direction) {
         
-        log.debug("Getting academic levels for campus: {} - page: {}, size: {}, sort: {}, direction: {}", 
-                 campusId, page, size, sort, direction);
+        log.debug("Getting academic levels for campus branch: {} - page: {}, size: {}, sort: {}, direction: {}", 
+                 campusBranchId, page, size, sort, direction);
         
         Sort.Direction sortDirection = Sort.Direction.fromString(direction.toUpperCase());
         Pageable pageable = PageRequest.of(page, size, Sort.by(sortDirection, sort));
         
-        Page<AcademicLevelResponseDto> response = academicLevelService.findAcademicLevelsByCampus(campusId, pageable);
+        Page<AcademicLevelResponseDto> response = academicLevelService.findAcademicLevelsByCampusBranch(campusBranchId, pageable);
         return ResponseEntity.ok(response);
     }
 
     /**
-     * Gets all active academic levels for a campus as a list
+     * Gets all active academic levels for a campus branch as a list
      * 
-     * @param campusId Campus ID
+     * @param campusBranchId Campus branch ID
      * @return List of academic level responses
      */
-    @GetMapping("/campus/{campusId}/active")
+    @GetMapping("/campus-branch/{campusBranchId}/active")
     @PreAuthorize("hasRole('ADMIN') or hasAuthority('ACADEMIC_LEVEL_READ')")
     @Operation(
-        summary = "Get Active Academic Levels by Campus",
-        description = "Retrieves all active academic levels for a specific campus as a list"
+        summary = "Get Active Academic Levels by Campus Branch",
+        description = "Retrieves all active academic levels for a specific campus branch as a list"
     )
     @ApiResponses(value = {
         @io.swagger.v3.oas.annotations.responses.ApiResponse(
@@ -194,12 +194,12 @@ public class AcademicLevelController {
             content = @Content(schema = @Schema(implementation = ApiResponse.class))
         )
     })
-    public ResponseEntity<List<AcademicLevelResponseDto>> getActiveAcademicLevelsByCampus(
-            @Parameter(description = "Campus ID") @PathVariable UUID campusId) {
+    public ResponseEntity<List<AcademicLevelResponseDto>> getActiveAcademicLevelsByCampusBranch(
+            @Parameter(description = "Campus branch ID") @PathVariable UUID campusBranchId) {
         
-        log.debug("Getting active academic levels for campus: {}", campusId);
+        log.debug("Getting active academic levels for campus branch: {}", campusBranchId);
         
-        List<AcademicLevelResponseDto> response = academicLevelService.findActiveAcademicLevelsByCampus(campusId);
+        List<AcademicLevelResponseDto> response = academicLevelService.findActiveAcademicLevelsByCampusBranch(campusBranchId);
         return ResponseEntity.ok(response);
     }
 
@@ -242,17 +242,17 @@ public class AcademicLevelController {
     }
 
     /**
-     * Gets a specific academic level by ID and campus
+     * Gets a specific academic level by ID and campus branch
      * 
      * @param id Academic level ID
-     * @param campusId Campus ID
+     * @param campusBranchId Campus branch ID
      * @return Academic level response
      */
-    @GetMapping("/{id}/campus/{campusId}")
+    @GetMapping("/{id}/campus-branch/{campusBranchId}")
     @PreAuthorize("hasRole('ADMIN') or hasAuthority('ACADEMIC_LEVEL_READ')")
     @Operation(
-        summary = "Get Academic Level by ID and Campus",
-        description = "Retrieves a specific academic level by its ID within a specific campus"
+        summary = "Get Academic Level by ID and Campus Branch",
+        description = "Retrieves a specific academic level by its ID within a specific campus branch"
     )
     @ApiResponses(value = {
         @io.swagger.v3.oas.annotations.responses.ApiResponse(
@@ -271,13 +271,13 @@ public class AcademicLevelController {
             content = @Content(schema = @Schema(implementation = ApiResponse.class))
         )
     })
-    public ResponseEntity<AcademicLevelResponseDto> getAcademicLevelByIdAndCampus(
+    public ResponseEntity<AcademicLevelResponseDto> getAcademicLevelByIdAndCampusBranch(
             @Parameter(description = "Academic level ID") @PathVariable UUID id,
-            @Parameter(description = "Campus ID") @PathVariable UUID campusId) {
+            @Parameter(description = "Campus branch ID") @PathVariable UUID campusBranchId) {
         
-        log.debug("Getting academic level by ID: {} and campus: {}", id, campusId);
+        log.debug("Getting academic level by ID: {} and campus branch: {}", id, campusBranchId);
         
-        AcademicLevelResponseDto response = academicLevelService.findAcademicLevelByIdAndCampus(id, campusId);
+        AcademicLevelResponseDto response = academicLevelService.findAcademicLevelByIdAndCampusBranch(id, campusBranchId);
         return ResponseEntity.ok(response);
     }
 
@@ -285,7 +285,7 @@ public class AcademicLevelController {
      * Searches academic levels by name or code
      * 
      * @param search Search term
-     * @param campusId Optional campus ID to filter by
+     * @param campusBranchId Optional campus branch ID to filter by
      * @param page Page number (default: 0)
      * @param size Page size (default: 20)
      * @return Page of academic level responses
@@ -294,7 +294,7 @@ public class AcademicLevelController {
     @PreAuthorize("hasRole('ADMIN') or hasAuthority('ACADEMIC_LEVEL_READ')")
     @Operation(
         summary = "Search Academic Levels",
-        description = "Searches academic levels by name or code with optional campus filtering"
+        description = "Searches academic levels by name or code with optional campus branch filtering"
     )
     @ApiResponses(value = {
         @io.swagger.v3.oas.annotations.responses.ApiResponse(
@@ -310,15 +310,56 @@ public class AcademicLevelController {
     })
     public ResponseEntity<Page<AcademicLevelResponseDto>> searchAcademicLevels(
             @Parameter(description = "Search term") @RequestParam String search,
-            @Parameter(description = "Optional campus ID to filter by") @RequestParam(required = false) UUID campusId,
+            @Parameter(description = "Optional campus branch ID to filter by") @RequestParam(required = false) UUID campusBranchId,
             @Parameter(description = "Page number (0-based)") @RequestParam(defaultValue = "0") int page,
             @Parameter(description = "Page size") @RequestParam(defaultValue = "20") int size) {
         
-        log.debug("Searching academic levels with term: '{}' for campus: {} - page: {}, size: {}", 
-                 search, campusId, page, size);
+        log.debug("Searching academic levels with term: '{}' for campus branch: {} - page: {}, size: {}", 
+                 search, campusBranchId, page, size);
         
         Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.ASC, "levelOrder"));
-        Page<AcademicLevelResponseDto> response = academicLevelService.searchAcademicLevels(search, campusId, pageable);
+        Page<AcademicLevelResponseDto> response = academicLevelService.searchAcademicLevels(search, campusBranchId, pageable);
+        return ResponseEntity.ok(response);
+    }
+
+    /**
+     * Searches academic levels by periodo academico
+     * 
+     * @param periodoAcademico Periodo academico to search for
+     * @param campusBranchId Optional campus branch ID to filter by
+     * @param page Page number (default: 0)
+     * @param size Page size (default: 20)
+     * @return Page of academic level responses
+     */
+    @GetMapping("/search/periodo-academico")
+    @PreAuthorize("hasRole('ADMIN') or hasAuthority('ACADEMIC_LEVEL_READ')")
+    @Operation(
+        summary = "Search Academic Levels by Periodo Academico",
+        description = "Searches academic levels by periodo academico with optional campus branch filtering"
+    )
+    @ApiResponses(value = {
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+            responseCode = "200",
+            description = "Search results retrieved successfully",
+            content = @Content(schema = @Schema(implementation = Page.class))
+        ),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+            responseCode = "403",
+            description = "Access denied",
+            content = @Content(schema = @Schema(implementation = ApiResponse.class))
+        )
+    })
+    public ResponseEntity<Page<AcademicLevelResponseDto>> searchAcademicLevelsByPeriodoAcademico(
+            @Parameter(description = "Periodo academico to search for") @RequestParam String periodoAcademico,
+            @Parameter(description = "Optional campus branch ID to filter by") @RequestParam(required = false) UUID campusBranchId,
+            @Parameter(description = "Page number (0-based)") @RequestParam(defaultValue = "0") int page,
+            @Parameter(description = "Page size") @RequestParam(defaultValue = "20") int size) {
+        
+        log.debug("Searching academic levels by periodo academico: '{}' for campus branch: {} - page: {}, size: {}", 
+                 periodoAcademico, campusBranchId, page, size);
+        
+        Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.ASC, "levelOrder"));
+        Page<AcademicLevelResponseDto> response = academicLevelService.searchAcademicLevelsByPeriodoAcademico(periodoAcademico, campusBranchId, pageable);
         return ResponseEntity.ok(response);
     }
 

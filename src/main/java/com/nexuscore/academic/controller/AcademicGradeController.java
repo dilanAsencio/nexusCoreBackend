@@ -26,6 +26,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.UUID;
 
@@ -225,6 +226,125 @@ public class AcademicGradeController {
         
         Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.ASC, "gradeOrder"));
         Page<AcademicGradeResponseDto> response = academicGradeService.searchAcademicGrades(search, academicLevelId, pageable);
+        return ResponseEntity.ok(response);
+    }
+
+    /**
+     * Searches academic grades by price range
+     * 
+     * @param minPrice Minimum price
+     * @param maxPrice Maximum price
+     * @param academicLevelId Optional academic level ID to filter by
+     * @param page Page number (default: 0)
+     * @param size Page size (default: 20)
+     * @return Page of academic grade responses
+     */
+    @GetMapping("/search/price-range")
+    @PreAuthorize("hasRole('ADMIN') or hasAuthority('ACADEMIC_GRADE_READ')")
+    @Operation(
+        summary = "Search Academic Grades by Price Range",
+        description = "Searches academic grades within a price range with optional academic level filtering"
+    )
+    @ApiResponses(value = {
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+            responseCode = "200",
+            description = "Search results retrieved successfully",
+            content = @Content(schema = @Schema(implementation = Page.class))
+        ),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+            responseCode = "403",
+            description = "Access denied",
+            content = @Content(schema = @Schema(implementation = ApiResponse.class))
+        )
+    })
+    public ResponseEntity<Page<AcademicGradeResponseDto>> searchAcademicGradesByPriceRange(
+            @Parameter(description = "Minimum price") @RequestParam BigDecimal minPrice,
+            @Parameter(description = "Maximum price") @RequestParam BigDecimal maxPrice,
+            @Parameter(description = "Optional academic level ID to filter by") @RequestParam(required = false) UUID academicLevelId,
+            @Parameter(description = "Page number (0-based)") @RequestParam(defaultValue = "0") int page,
+            @Parameter(description = "Page size") @RequestParam(defaultValue = "20") int size) {
+        
+        log.debug("Searching academic grades by price range: {} - {} for academic level: {} - page: {}, size: {}", 
+                 minPrice, maxPrice, academicLevelId, page, size);
+        
+        Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.ASC, "valor"));
+        Page<AcademicGradeResponseDto> response = academicGradeService.searchAcademicGradesByPriceRange(minPrice, maxPrice, academicLevelId, pageable);
+        return ResponseEntity.ok(response);
+    }
+
+    /**
+     * Searches academic grades with prices above a certain amount
+     * 
+     * @param minPrice Minimum price
+     * @param page Page number (default: 0)
+     * @param size Page size (default: 20)
+     * @return Page of academic grade responses
+     */
+    @GetMapping("/search/min-price")
+    @PreAuthorize("hasRole('ADMIN') or hasAuthority('ACADEMIC_GRADE_READ')")
+    @Operation(
+        summary = "Search Academic Grades by Minimum Price",
+        description = "Searches academic grades with prices above a certain amount"
+    )
+    @ApiResponses(value = {
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+            responseCode = "200",
+            description = "Search results retrieved successfully",
+            content = @Content(schema = @Schema(implementation = Page.class))
+        ),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+            responseCode = "403",
+            description = "Access denied",
+            content = @Content(schema = @Schema(implementation = ApiResponse.class))
+        )
+    })
+    public ResponseEntity<Page<AcademicGradeResponseDto>> searchAcademicGradesByMinPrice(
+            @Parameter(description = "Minimum price") @RequestParam BigDecimal minPrice,
+            @Parameter(description = "Page number (0-based)") @RequestParam(defaultValue = "0") int page,
+            @Parameter(description = "Page size") @RequestParam(defaultValue = "20") int size) {
+        
+        log.debug("Searching academic grades with minimum price: {} - page: {}, size: {}", minPrice, page, size);
+        
+        Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.ASC, "valor"));
+        Page<AcademicGradeResponseDto> response = academicGradeService.searchAcademicGradesByMinPrice(minPrice, pageable);
+        return ResponseEntity.ok(response);
+    }
+
+    /**
+     * Searches academic grades with prices below a certain amount
+     * 
+     * @param maxPrice Maximum price
+     * @param page Page number (default: 0)
+     * @param size Page size (default: 20)
+     * @return Page of academic grade responses
+     */
+    @GetMapping("/search/max-price")
+    @PreAuthorize("hasRole('ADMIN') or hasAuthority('ACADEMIC_GRADE_READ')")
+    @Operation(
+        summary = "Search Academic Grades by Maximum Price",
+        description = "Searches academic grades with prices below a certain amount"
+    )
+    @ApiResponses(value = {
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+            responseCode = "200",
+            description = "Search results retrieved successfully",
+            content = @Content(schema = @Schema(implementation = Page.class))
+        ),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+            responseCode = "403",
+            description = "Access denied",
+            content = @Content(schema = @Schema(implementation = ApiResponse.class))
+        )
+    })
+    public ResponseEntity<Page<AcademicGradeResponseDto>> searchAcademicGradesByMaxPrice(
+            @Parameter(description = "Maximum price") @RequestParam BigDecimal maxPrice,
+            @Parameter(description = "Page number (0-based)") @RequestParam(defaultValue = "0") int page,
+            @Parameter(description = "Page size") @RequestParam(defaultValue = "20") int size) {
+        
+        log.debug("Searching academic grades with maximum price: {} - page: {}, size: {}", maxPrice, page, size);
+        
+        Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.ASC, "valor"));
+        Page<AcademicGradeResponseDto> response = academicGradeService.searchAcademicGradesByMaxPrice(maxPrice, pageable);
         return ResponseEntity.ok(response);
     }
 

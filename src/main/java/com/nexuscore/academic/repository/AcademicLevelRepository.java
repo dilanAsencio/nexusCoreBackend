@@ -17,7 +17,7 @@ import java.util.UUID;
  * Repository for academic level management
  * 
  * Provides CRUD operations and specialized queries for academic levels,
- * with support for multi-tenant isolation and campus-specific filtering.
+ * with support for multi-tenant isolation and campus branch-specific filtering.
  * 
  * @author NexusCore Development Team
  * @version 1.0
@@ -40,14 +40,14 @@ public interface AcademicLevelRepository extends JpaRepository<AcademicLevel, UU
     Optional<AcademicLevel> findByIdAndTenantId(UUID id, UUID tenantId);
 
     /**
-     * Finds academic level by ID and campus within tenant scope
+     * Finds academic level by ID and campus branch within tenant scope
      * 
      * @param id Academic level ID
-     * @param campusId Campus ID
+     * @param campusBranchId Campus branch ID
      * @param tenantId Tenant ID
      * @return Optional academic level
      */
-    Optional<AcademicLevel> findByIdAndCampusIdAndTenantId(UUID id, UUID campusId, UUID tenantId);
+    Optional<AcademicLevel> findByIdAndCampusBranchIdAndTenantId(UUID id, UUID campusBranchId, UUID tenantId);
 
     // ==========================================
     // TENANT-SCOPED QUERIES
@@ -80,105 +80,105 @@ public interface AcademicLevelRepository extends JpaRepository<AcademicLevel, UU
     List<AcademicLevel> findByTenantIdAndIsActiveTrueOrderByLevelOrder(UUID tenantId);
 
     // ==========================================
-    // CAMPUS-SCOPED QUERIES
+    // CAMPUS BRANCH-SCOPED QUERIES
     // ==========================================
 
     /**
-     * Finds all active academic levels for a specific campus
+     * Finds all active academic levels for a specific campus branch
      * 
-     * @param campusId Campus ID
+     * @param campusBranchId Campus branch ID
      * @param tenantId Tenant ID
      * @param pageable Pagination parameters
      * @return Page of academic levels
      */
-    Page<AcademicLevel> findByCampusIdAndTenantIdAndIsActiveTrue(UUID campusId, UUID tenantId, Pageable pageable);
+    Page<AcademicLevel> findByCampusBranchIdAndTenantIdAndIsActiveTrue(UUID campusBranchId, UUID tenantId, Pageable pageable);
 
     /**
-     * Finds all academic levels for a specific campus (including inactive)
+     * Finds all academic levels for a specific campus branch (including inactive)
      * 
-     * @param campusId Campus ID
+     * @param campusBranchId Campus branch ID
      * @param tenantId Tenant ID
      * @param pageable Pagination parameters
      * @return Page of academic levels
      */
-    Page<AcademicLevel> findByCampusIdAndTenantId(UUID campusId, UUID tenantId, Pageable pageable);
+    Page<AcademicLevel> findByCampusBranchIdAndTenantId(UUID campusBranchId, UUID tenantId, Pageable pageable);
 
     /**
-     * Finds all active academic levels for a campus ordered by level order
+     * Finds all active academic levels for a campus branch ordered by level order
      * 
-     * @param campusId Campus ID
+     * @param campusBranchId Campus branch ID
      * @param tenantId Tenant ID
      * @return List of academic levels
      */
-    List<AcademicLevel> findByCampusIdAndTenantIdAndIsActiveTrueOrderByLevelOrder(UUID campusId, UUID tenantId);
+    List<AcademicLevel> findByCampusBranchIdAndTenantIdAndIsActiveTrueOrderByLevelOrder(UUID campusBranchId, UUID tenantId);
 
     // ==========================================
     // VALIDATION QUERIES
     // ==========================================
 
     /**
-     * Checks if a code exists for a campus within tenant
+     * Checks if a code exists for a campus branch within tenant
      * 
      * @param code Academic level code
-     * @param campusId Campus ID
+     * @param campusBranchId Campus branch ID
      * @param tenantId Tenant ID
      * @return true if code exists
      */
-    boolean existsByCodeAndCampusIdAndTenantId(String code, UUID campusId, UUID tenantId);
+    boolean existsByCodeAndCampusBranchIdAndTenantId(String code, UUID campusBranchId, UUID tenantId);
 
     /**
-     * Checks if a code exists for a campus within tenant excluding specific level
+     * Checks if a code exists for a campus branch within tenant excluding specific level
      * 
      * @param code Academic level code
-     * @param campusId Campus ID
+     * @param campusBranchId Campus branch ID
      * @param tenantId Tenant ID
      * @param levelId Academic level ID to exclude
      * @return true if code exists for another level
      */
-    boolean existsByCodeAndCampusIdAndTenantIdAndIdNot(String code, UUID campusId, UUID tenantId, UUID levelId);
+    boolean existsByCodeAndCampusBranchIdAndTenantIdAndIdNot(String code, UUID campusBranchId, UUID tenantId, UUID levelId);
 
     /**
-     * Checks if a level order exists for a campus within tenant
+     * Checks if a level order exists for a campus branch within tenant
      * 
      * @param levelOrder Level order number
-     * @param campusId Campus ID
+     * @param campusBranchId Campus branch ID
      * @param tenantId Tenant ID
      * @return true if level order exists
      */
-    boolean existsByLevelOrderAndCampusIdAndTenantId(Integer levelOrder, UUID campusId, UUID tenantId);
+    boolean existsByLevelOrderAndCampusBranchIdAndTenantId(Integer levelOrder, UUID campusBranchId, UUID tenantId);
 
     /**
-     * Checks if a level order exists for a campus within tenant excluding specific level
+     * Checks if a level order exists for a campus branch within tenant excluding specific level
      * 
      * @param levelOrder Level order number
-     * @param campusId Campus ID
+     * @param campusBranchId Campus branch ID
      * @param tenantId Tenant ID
      * @param levelId Academic level ID to exclude
      * @return true if level order exists for another level
      */
-    boolean existsByLevelOrderAndCampusIdAndTenantIdAndIdNot(Integer levelOrder, UUID campusId, UUID tenantId, UUID levelId);
+    boolean existsByLevelOrderAndCampusBranchIdAndTenantIdAndIdNot(Integer levelOrder, UUID campusBranchId, UUID tenantId, UUID levelId);
 
     // ==========================================
     // SEARCH AND FILTER QUERIES
     // ==========================================
 
     /**
-     * Searches academic levels by name or code within campus and tenant
+     * Searches academic levels by name or code within campus branch and tenant
      * 
-     * @param campusId Campus ID
+     * @param campusBranchId Campus branch ID
      * @param tenantId Tenant ID
      * @param search Search term for name or code
      * @param pageable Pagination parameters
      * @return Page of matching academic levels
      */
-    @Query("SELECT al FROM AcademicLevel al WHERE al.campusId = :campusId AND al.tenantId = :tenantId " +
+    @Query("SELECT al FROM AcademicLevel al WHERE al.campusBranchId = :campusBranchId AND al.tenantId = :tenantId " +
            "AND al.isActive = true AND (LOWER(al.name) LIKE LOWER(CONCAT('%', :search, '%')) " +
            "OR LOWER(al.code) LIKE LOWER(CONCAT('%', :search, '%'))) " +
            "ORDER BY al.levelOrder")
-    Page<AcademicLevel> searchByCampusAndTenant(@Param("campusId") UUID campusId,
-                                               @Param("tenantId") UUID tenantId,
-                                               @Param("search") String search,
-                                               Pageable pageable);
+    Page<AcademicLevel> searchByCampusBranchAndTenant(@Param("campusBranchId") UUID campusBranchId,
+                                                     @Param("tenantId") UUID tenantId,
+                                                     @Param("search") String search,
+                                                     Pageable pageable);
 
     /**
      * Searches academic levels by name or code within tenant
@@ -201,13 +201,13 @@ public interface AcademicLevelRepository extends JpaRepository<AcademicLevel, UU
     // ==========================================
 
     /**
-     * Counts active academic levels for a campus
+     * Counts active academic levels for a campus branch
      * 
-     * @param campusId Campus ID
+     * @param campusBranchId Campus branch ID
      * @param tenantId Tenant ID
      * @return Count of active academic levels
      */
-    Long countByCampusIdAndTenantIdAndIsActiveTrue(UUID campusId, UUID tenantId);
+    Long countByCampusBranchIdAndTenantIdAndIsActiveTrue(UUID campusBranchId, UUID tenantId);
 
     /**
      * Counts active academic levels for a tenant
@@ -222,26 +222,26 @@ public interface AcademicLevelRepository extends JpaRepository<AcademicLevel, UU
     // ==========================================
 
     /**
-     * Finds the next available level order for a campus
+     * Finds the next available level order for a campus branch
      * 
-     * @param campusId Campus ID
+     * @param campusBranchId Campus branch ID
      * @param tenantId Tenant ID
      * @return Next available level order
      */
     @Query("SELECT COALESCE(MAX(al.levelOrder), 0) + 1 FROM AcademicLevel al " +
-           "WHERE al.campusId = :campusId AND al.tenantId = :tenantId")
-    Integer findNextLevelOrder(@Param("campusId") UUID campusId, @Param("tenantId") UUID tenantId);
+           "WHERE al.campusBranchId = :campusBranchId AND al.tenantId = :tenantId")
+    Integer findNextLevelOrder(@Param("campusBranchId") UUID campusBranchId, @Param("tenantId") UUID tenantId);
 
     /**
-     * Finds academic levels by status within campus and tenant
+     * Finds academic levels by status within campus branch and tenant
      * 
-     * @param campusId Campus ID
+     * @param campusBranchId Campus branch ID
      * @param tenantId Tenant ID
      * @param status Status to filter by
      * @param pageable Pagination parameters
      * @return Page of academic levels
      */
-    Page<AcademicLevel> findByCampusIdAndTenantIdAndStatus(UUID campusId, UUID tenantId, String status, Pageable pageable);
+    Page<AcademicLevel> findByCampusBranchIdAndTenantIdAndStatus(UUID campusBranchId, UUID tenantId, String status, Pageable pageable);
 
     // ==========================================
     // ADDITIONAL QUERIES FOR UPDATE/DELETE OPERATIONS
@@ -329,4 +329,72 @@ public interface AcademicLevelRepository extends JpaRepository<AcademicLevel, UU
      */
     @Query("SELECT 0 FROM AcademicLevel al WHERE al.id = :levelId")
     Long countStudentsByLevelId(@Param("levelId") UUID levelId);
+
+    // ==========================================
+    // CUSTOM FIELD SEARCH QUERIES
+    // ==========================================
+
+    /**
+     * Searches academic levels by custom field value using JSON path
+     * 
+     * @param tenantId Tenant ID
+     * @param jsonPath JSON path to the custom field (e.g., "$.periodo_academico")
+     * @param value Value to search for
+     * @param pageable Pagination parameters
+     * @return Page of academic levels matching the custom field criteria
+     */
+    @Query("SELECT al FROM AcademicLevel al WHERE al.tenantId = :tenantId " +
+           "AND al.isActive = true " +
+           "AND JSON_EXTRACT(al.customFields, :jsonPath) = :value " +
+           "ORDER BY al.levelOrder")
+    Page<AcademicLevel> findByCustomField(@Param("tenantId") UUID tenantId, 
+                                         @Param("jsonPath") String jsonPath, 
+                                         @Param("value") String value, 
+                                         Pageable pageable);
+
+    /**
+     * Searches academic levels by custom field value within a campus branch
+     * 
+     * @param campusBranchId Campus branch ID
+     * @param tenantId Tenant ID
+     * @param jsonPath JSON path to the custom field (e.g., "$.periodo_academico")
+     * @param value Value to search for
+     * @param pageable Pagination parameters
+     * @return Page of academic levels matching the custom field criteria
+     */
+    @Query("SELECT al FROM AcademicLevel al WHERE al.campusBranchId = :campusBranchId " +
+           "AND al.tenantId = :tenantId " +
+           "AND al.isActive = true " +
+           "AND JSON_EXTRACT(al.customFields, :jsonPath) = :value " +
+           "ORDER BY al.levelOrder")
+    Page<AcademicLevel> findByCustomFieldAndCampusBranch(@Param("campusBranchId") UUID campusBranchId,
+                                                        @Param("tenantId") UUID tenantId, 
+                                                        @Param("jsonPath") String jsonPath, 
+                                                        @Param("value") String value, 
+                                                        Pageable pageable);
+
+    // ==========================================
+    // PERIODO ACADEMICO QUERIES
+    // ==========================================
+
+    /**
+     * Finds academic levels by periodo academico
+     * 
+     * @param periodoAcademico Periodo academico to search for
+     * @param tenantId Tenant ID
+     * @param pageable Pagination parameters
+     * @return Page of academic levels
+     */
+    Page<AcademicLevel> findByPeriodoAcademicoAndTenantIdAndIsActiveTrue(String periodoAcademico, UUID tenantId, Pageable pageable);
+
+    /**
+     * Finds academic levels by periodo academico within a campus branch
+     * 
+     * @param periodoAcademico Periodo academico to search for
+     * @param campusBranchId Campus branch ID
+     * @param tenantId Tenant ID
+     * @param pageable Pagination parameters
+     * @return Page of academic levels
+     */
+    Page<AcademicLevel> findByPeriodoAcademicoAndCampusBranchIdAndTenantIdAndIsActiveTrue(String periodoAcademico, UUID campusBranchId, UUID tenantId, Pageable pageable);
 }

@@ -6,6 +6,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.time.LocalDateTime;
+import java.util.Map;
 import java.util.UUID;
 
 /**
@@ -26,17 +27,19 @@ public class AcademicLevelResponseDto {
 
     private UUID id;
     private UUID tenantId;
-    private UUID campusId;
+    private UUID campusBranchId;
     private String name;
     private String description;
     private String code;
     private Integer levelOrder;
+    private String periodoAcademico;
     private String status;
     private Boolean isActive;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
     private UUID createdBy;
     private UUID updatedBy;
+    private Map<String, Object> customFields;
 
     /**
      * Gets a display name for the academic level

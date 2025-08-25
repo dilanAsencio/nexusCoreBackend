@@ -12,6 +12,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.math.BigDecimal;
 
 /**
  * Repository for academic grade management
@@ -418,4 +419,122 @@ public interface AcademicGradeRepository extends JpaRepository<AcademicGrade, UU
      */
     @Query("SELECT ag FROM AcademicGrade ag WHERE ag.tenantId = :tenantId AND ag.isActive = true ORDER BY ag.currentEnrollment DESC LIMIT :limit")
     List<AcademicGrade> findTopGradesByEnrollmentByTenantId(@Param("tenantId") UUID tenantId, @Param("limit") int limit);
+
+    // ==========================================
+    // CUSTOM FIELD SEARCH QUERIES
+    // ==========================================
+
+    /**
+     * Searches academic grades by custom field value using JSON path
+     * 
+     * @param tenantId Tenant ID
+     * @param jsonPath JSON path to the custom field (e.g., "$.periodo_academico")
+     * @param value Value to search for
+     * @param pageable Pagination parameters
+     * @return Page of academic grades matching the custom field criteria
+     */
+    @Query("SELECT ag FROM AcademicGrade ag WHERE ag.tenantId = :tenantId " +
+           "AND ag.isActive = true " +
+           "AND JSON_EXTRACT(ag.customFields, :jsonPath) = :value " +
+           "ORDER BY ag.gradeOrder")
+    Page<AcademicGrade> findByCustomField(@Param("tenantId") UUID tenantId, 
+                                         @Param("jsonPath") String jsonPath, 
+                                         @Param("value") String value, 
+                                         Pageable pageable);
+
+    /**
+     * Searches academic grades by custom field value within an academic level
+     * 
+     * @param academicLevelId Academic level ID
+     * @param tenantId Tenant ID
+     * @param jsonPath JSON path to the custom field (e.g., "$.periodo_academico")
+     * @param value Value to search for
+     * @param pageable Pagination parameters
+     * @return Page of academic grades matching the custom field criteria
+     */
+    @Query("SELECT ag FROM AcademicGrade ag WHERE ag.academicLevelId = :academicLevelId " +
+           "AND ag.tenantId = :tenantId " +
+           "AND ag.isActive = true " +
+           "AND JSON_EXTRACT(ag.customFields, :jsonPath) = :value " +
+           "ORDER BY ag.gradeOrder")
+    Page<AcademicGrade> findByCustomFieldAndLevel(@Param("academicLevelId") UUID academicLevelId,
+                                                 @Param("tenantId") UUID tenantId, 
+                                                 @Param("jsonPath") String jsonPath, 
+                                                 @Param("value") String value, 
+                                                 Pageable pageable);
+
+    // ==========================================
+    // VALOR-SPECIFIC QUERIES
+    // ==========================================
+
+    /**
+     * Finds academic grades by price range
+     * 
+     * @param minPrice Minimum price
+     * @param maxPrice Maximum price
+     * @param tenantId Tenant ID
+     * @param pageable Pagination parameters
+     * @return Page of academic grades
+     */
+    @Query("SELECT ag FROM AcademicGrade ag WHERE ag.tenantId = :tenantId " +
+           "AND ag.isActive = true " +
+           "AND ag.valor >= :minPrice AND ag.valor <= :maxPrice " +
+           "ORDER BY ag.valor")
+    Page<AcademicGrade> findByPriceRange(@Param("minPrice") BigDecimal minPrice,
+                                       @Param("maxPrice") BigDecimal maxPrice,
+                                       @Param("tenantId") UUID tenantId, 
+                                       Pageable pageable);
+
+    /**
+     * Finds academic grades by price range within an academic level
+     * 
+     * @param minPrice Minimum price
+     * @param maxPrice Maximum price
+     * @param academicLevelId Academic level ID
+     * @param tenantId Tenant ID
+     * @param pageable Pagination parameters
+     * @return Page of academic grades
+     */
+    @Query("SELECT ag FROM AcademicGrade ag WHERE ag.academicLevelId = :academicLevelId " +
+           "AND ag.tenantId = :tenantId " +
+           "AND ag.isActive = true " +
+           "AND ag.valor >= :minPrice AND ag.valor <= :maxPrice " +
+           "ORDER BY ag.valor")
+    Page<AcademicGrade> findByPriceRangeAndLevel(@Param("minPrice") BigDecimal minPrice,
+                                               @Param("maxPrice") BigDecimal maxPrice,
+                                               @Param("academicLevelId") UUID academicLevelId,
+                                               @Param("tenantId") UUID tenantId, 
+                                               Pageable pageable);
+
+    /**
+     * Finds academic grades with prices above a certain amount
+     * 
+     * @param minPrice Minimum price
+     * @param tenantId Tenant ID
+     * @param pageable Pagination parameters
+     * @return Page of academic grades
+     */
+    @Query("SELECT ag FROM AcademicGrade ag WHERE ag.tenantId = :tenantId " +
+           "AND ag.isActive = true " +
+           "AND ag.valor >= :minPrice " +
+           "ORDER BY ag.valor")
+    Page<AcademicGrade> findByMinPrice(@Param("minPrice") BigDecimal minPrice,
+                                     @Param("tenantId") UUID tenantId, 
+                                     Pageable pageable);
+
+    /**
+     * Finds academic grades with prices below a certain amount
+     * 
+     * @param maxPrice Maximum price
+     * @param tenantId Tenant ID
+     * @param pageable Pagination parameters
+     * @return Page of academic grades
+     */
+    @Query("SELECT ag FROM AcademicGrade ag WHERE ag.tenantId = :tenantId " +
+           "AND ag.isActive = true " +
+           "AND ag.valor <= :maxPrice " +
+           "ORDER BY ag.valor")
+    Page<AcademicGrade> findByMaxPrice(@Param("maxPrice") BigDecimal maxPrice,
+                                     @Param("tenantId") UUID tenantId, 
+                                     Pageable pageable);
 }

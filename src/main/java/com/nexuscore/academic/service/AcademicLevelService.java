@@ -11,6 +11,7 @@ import com.nexuscore.academic.model.AcademicLevel;
 import com.nexuscore.academic.repository.AcademicLevelRepository;
 import com.nexuscore.common.exception.BusinessException;
 import com.nexuscore.common.exception.ResourceNotFoundException;
+import com.nexuscore.common.service.CustomAttributeService;
 import com.nexuscore.common.util.TenantContext;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -21,6 +22,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -44,6 +46,7 @@ import java.util.HashMap;
 public class AcademicLevelService {
 
     private final AcademicLevelRepository academicLevelRepository;
+    private final CustomAttributeService customAttributeService;
 
     /**
      * Creates a new academic level
@@ -62,22 +65,29 @@ public class AcademicLevelService {
 
         validateCreateDto(createDto, tenantId);
 
+        // Validate custom fields if provided
+        if (createDto.getCustomFields() != null && !createDto.getCustomFields().isEmpty()) {
+            customAttributeService.validateCustomFields("academic_level", createDto.getCustomFields(), tenantId);
+        }
+
         Integer levelOrder = createDto.getLevelOrder();
         if (levelOrder == null) {
-            levelOrder = academicLevelRepository.findNextLevelOrder(createDto.getCampusId(), tenantId);
+            levelOrder = academicLevelRepository.findNextLevelOrder(createDto.getCampusBranchId(), tenantId);
         }
 
         UUID currentUserId = getCurrentUserId();
 
         AcademicLevel academicLevel = AcademicLevel.builder()
                 .tenantId(tenantId)
-                .campusId(createDto.getCampusId())
+                .campusBranchId(createDto.getCampusBranchId())
                 .name(createDto.getSanitizedName())
                 .description(createDto.getSanitizedDescription())
                 .code(createDto.getSanitizedCode())
                 .levelOrder(levelOrder)
+                .periodoAcademico(createDto.getSanitizedPeriodoAcademico())
                 .status(createDto.getStatus() != null ? createDto.getStatus() : "active")
                 .isActive(true)
+                .customFields(createDto.getCustomFields())
                 .createdBy(currentUserId)
                 .updatedBy(currentUserId)
                 .build();
@@ -108,22 +118,22 @@ public class AcademicLevelService {
     }
 
     /**
-     * Finds all academic levels for a specific campus
+     * Finds all academic levels for a specific campus branch
      * 
-     * @param campusId Campus ID
+     * @param campusBranchId Campus branch ID
      * @param pageable Pagination parameters
      * @return Page of academic level responses
      */
     @Transactional(readOnly = true)
-    public Page<AcademicLevelResponseDto> findAcademicLevelsByCampus(UUID campusId, Pageable pageable) {
+    public Page<AcademicLevelResponseDto> findAcademicLevelsByCampusBranch(UUID campusBranchId, Pageable pageable) {
         UUID tenantId = TenantContext.getTenantId();
         if (tenantId == null) {
             throw new BusinessException("No se pudo resolver el tenant desde la request");
         }
 
-        log.debug("Finding academic levels for campus: {} in tenant: {}", campusId, tenantId);
+        log.debug("Finding academic levels for campus branch: {} in tenant: {}", campusBranchId, tenantId);
         
-        Page<AcademicLevel> academicLevels = academicLevelRepository.findByCampusIdAndTenantIdAndIsActiveTrue(campusId, tenantId, pageable);
+        Page<AcademicLevel> academicLevels = academicLevelRepository.findByCampusBranchIdAndTenantIdAndIsActiveTrue(campusBranchId, tenantId, pageable);
         return academicLevels.map(this::mapToResponseDto);
     }
 
@@ -150,44 +160,44 @@ public class AcademicLevelService {
     }
 
     /**
-     * Finds an academic level by ID and campus
+     * Finds an academic level by ID and campus branch
      * 
      * @param id Academic level ID
-     * @param campusId Campus ID
+     * @param campusBranchId Campus branch ID
      * @return Academic level response
      * @throws ResourceNotFoundException if not found
      */
     @Transactional(readOnly = true)
-    public AcademicLevelResponseDto findAcademicLevelByIdAndCampus(UUID id, UUID campusId) {
+    public AcademicLevelResponseDto findAcademicLevelByIdAndCampusBranch(UUID id, UUID campusBranchId) {
         UUID tenantId = TenantContext.getTenantId();
         if (tenantId == null) {
             throw new BusinessException("No se pudo resolver el tenant desde la request");
         }
 
-        log.debug("Finding academic level by ID: {} and campus: {} in tenant: {}", id, campusId, tenantId);
+        log.debug("Finding academic level by ID: {} and campus branch: {} in tenant: {}", id, campusBranchId, tenantId);
         
-        AcademicLevel academicLevel = academicLevelRepository.findByIdAndCampusIdAndTenantId(id, campusId, tenantId)
-                .orElseThrow(() -> new ResourceNotFoundException("Nivel académico no encontrado con ID: " + id + " en el campus: " + campusId));
+        AcademicLevel academicLevel = academicLevelRepository.findByIdAndCampusBranchIdAndTenantId(id, campusBranchId, tenantId)
+                .orElseThrow(() -> new ResourceNotFoundException("Nivel académico no encontrado con ID: " + id + " en la sede del campus: " + campusBranchId));
 
         return mapToResponseDto(academicLevel);
     }
 
     /**
-     * Finds all active academic levels for a campus as a list
+     * Finds all active academic levels for a campus branch as a list
      * 
-     * @param campusId Campus ID
+     * @param campusBranchId Campus branch ID
      * @return List of academic level responses
      */
     @Transactional(readOnly = true)
-    public List<AcademicLevelResponseDto> findActiveAcademicLevelsByCampus(UUID campusId) {
+    public List<AcademicLevelResponseDto> findActiveAcademicLevelsByCampusBranch(UUID campusBranchId) {
         UUID tenantId = TenantContext.getTenantId();
         if (tenantId == null) {
             throw new BusinessException("No se pudo resolver el tenant desde la request");
         }
 
-        log.debug("Finding active academic levels for campus: {} in tenant: {}", campusId, tenantId);
+        log.debug("Finding active academic levels for campus branch: {} in tenant: {}", campusBranchId, tenantId);
         
-        List<AcademicLevel> academicLevels = academicLevelRepository.findByCampusIdAndTenantIdAndIsActiveTrueOrderByLevelOrder(campusId, tenantId);
+        List<AcademicLevel> academicLevels = academicLevelRepository.findByCampusBranchIdAndTenantIdAndIsActiveTrueOrderByLevelOrder(campusBranchId, tenantId);
         return academicLevels.stream()
                 .map(this::mapToResponseDto)
                 .collect(Collectors.toList());
@@ -197,24 +207,51 @@ public class AcademicLevelService {
      * Searches academic levels by name or code
      * 
      * @param search Search term
-     * @param campusId Optional campus ID to filter by
+     * @param campusBranchId Optional campus branch ID to filter by
      * @param pageable Pagination parameters
      * @return Page of academic level responses
      */
     @Transactional(readOnly = true)
-    public Page<AcademicLevelResponseDto> searchAcademicLevels(String search, UUID campusId, Pageable pageable) {
+    public Page<AcademicLevelResponseDto> searchAcademicLevels(String search, UUID campusBranchId, Pageable pageable) {
         UUID tenantId = TenantContext.getTenantId();
         if (tenantId == null) {
             throw new BusinessException("No se pudo resolver el tenant desde la request");
         }
 
-        log.debug("Searching academic levels with term: '{}' for campus: {} in tenant: {}", search, campusId, tenantId);
+        log.debug("Searching academic levels with term: '{}' for campus branch: {} in tenant: {}", search, campusBranchId, tenantId);
         
         Page<AcademicLevel> academicLevels;
-        if (campusId != null) {
-            academicLevels = academicLevelRepository.searchByCampusAndTenant(campusId, tenantId, search, pageable);
+        if (campusBranchId != null) {
+            academicLevels = academicLevelRepository.searchByCampusBranchAndTenant(campusBranchId, tenantId, search, pageable);
         } else {
             academicLevels = academicLevelRepository.searchByTenant(tenantId, search, pageable);
+        }
+
+        return academicLevels.map(this::mapToResponseDto);
+    }
+
+    /**
+     * Searches academic levels by periodo academico
+     * 
+     * @param periodoAcademico Periodo academico to search for
+     * @param campusBranchId Optional campus branch ID to filter by
+     * @param pageable Pagination parameters
+     * @return Page of academic level responses
+     */
+    @Transactional(readOnly = true)
+    public Page<AcademicLevelResponseDto> searchAcademicLevelsByPeriodoAcademico(String periodoAcademico, UUID campusBranchId, Pageable pageable) {
+        UUID tenantId = TenantContext.getTenantId();
+        if (tenantId == null) {
+            throw new BusinessException("No se pudo resolver el tenant desde la request");
+        }
+
+        log.debug("Searching academic levels by periodo academico: '{}' for campus branch: {} in tenant: {}", periodoAcademico, campusBranchId, tenantId);
+        
+        Page<AcademicLevel> academicLevels;
+        if (campusBranchId != null) {
+            academicLevels = academicLevelRepository.findByPeriodoAcademicoAndCampusBranchIdAndTenantIdAndIsActiveTrue(periodoAcademico, campusBranchId, tenantId, pageable);
+        } else {
+            academicLevels = academicLevelRepository.findByPeriodoAcademicoAndTenantIdAndIsActiveTrue(periodoAcademico, tenantId, pageable);
         }
 
         return academicLevels.map(this::mapToResponseDto);
@@ -241,6 +278,12 @@ public class AcademicLevelService {
                 .orElseThrow(() -> new AcademicLevelNotFoundException(id));
 
         validateUpdateDto(updateDto, tenantId, id);
+
+        // Validate custom fields if provided
+        if (updateDto.getCustomFields() != null) {
+            customAttributeService.validateCustomFields("academic_level", updateDto.getCustomFields(), tenantId);
+        }
+
         updateAcademicLevelFields(academicLevel, updateDto);
         
         academicLevel.setUpdatedAt(LocalDateTime.now());
@@ -278,6 +321,34 @@ public class AcademicLevelService {
 
         academicLevelRepository.save(academicLevel);
         log.info("Academic level soft deleted successfully: {}", id);
+    }
+
+    /**
+     * Searches academic levels by custom field value
+     * 
+     * @param jsonPath JSON path to the custom field (e.g., "$.periodo_academico")
+     * @param value Value to search for
+     * @param campusBranchId Optional campus branch ID to filter by
+     * @param pageable Pagination parameters
+     * @return Page of academic level responses
+     */
+    @Transactional(readOnly = true)
+    public Page<AcademicLevelResponseDto> searchByCustomField(String jsonPath, String value, UUID campusBranchId, Pageable pageable) {
+        UUID tenantId = TenantContext.getTenantId();
+        if (tenantId == null) {
+            throw new BusinessException("No se pudo resolver el tenant desde la request");
+        }
+
+        log.debug("Searching academic levels by custom field: {} = {} for campus branch: {} in tenant: {}", jsonPath, value, campusBranchId, tenantId);
+        
+        Page<AcademicLevel> academicLevels;
+        if (campusBranchId != null) {
+            academicLevels = academicLevelRepository.findByCustomFieldAndCampusBranch(campusBranchId, tenantId, jsonPath, value, pageable);
+        } else {
+            academicLevels = academicLevelRepository.findByCustomField(tenantId, jsonPath, value, pageable);
+        }
+
+        return academicLevels.map(this::mapToResponseDto);
     }
 
     /**
@@ -390,10 +461,6 @@ public class AcademicLevelService {
                 throw new DuplicateAcademicLevelException(updateDto.getGradeOrder(), tenantId);
             }
         }
-
-        if (!updateDto.isValidAgeRange()) {
-            throw new BusinessException("Minimum age cannot be greater than maximum age");
-        }
     }
 
     /**
@@ -412,11 +479,17 @@ public class AcademicLevelService {
         if (updateDto.getDescription() != null) {
             academicLevel.setDescription(updateDto.getDescription());
         }
+        if (updateDto.getPeriodoAcademico() != null) {
+            academicLevel.setPeriodoAcademico(updateDto.getPeriodoAcademico());
+        }
         if (updateDto.getGradeOrder() != null) {
             academicLevel.setLevelOrder(updateDto.getGradeOrder());
         }
         if (updateDto.getIsActive() != null) {
             academicLevel.setIsActive(updateDto.getIsActive());
+        }
+        if (updateDto.getCustomFields() != null) {
+            academicLevel.setCustomFields(updateDto.getCustomFields());
         }
     }
 
@@ -426,55 +499,95 @@ public class AcademicLevelService {
      * @return Form schema object
      */
     public Object getFormSchema() {
-        return Map.of(
-            "fields", List.of(
-                Map.of(
-                    "name", "campusId",
-                    "label", "Campus",
-                    "type", "select",
-                    "required", true,
-                    "placeholder", "Seleccione un campus"
-                ),
-                Map.of(
-                    "name", "name",
-                    "label", "Nombre del Nivel",
-                    "type", "text",
-                    "required", true,
-                    "placeholder", "Ej: Primaria, Secundaria, Preescolar"
-                ),
-                Map.of(
-                    "name", "description",
-                    "label", "Descripción",
-                    "type", "textarea",
-                    "required", false,
-                    "placeholder", "Descripción opcional del nivel académico"
-                ),
-                Map.of(
-                    "name", "code",
-                    "label", "Código",
-                    "type", "text",
-                    "required", true,
-                    "placeholder", "Ej: PRIM, SEC, PRE"
-                ),
-                Map.of(
-                    "name", "levelOrder",
-                    "label", "Orden del Nivel",
-                    "type", "number",
-                    "required", false,
-                    "placeholder", "Orden de aparición (se auto-asigna si no se especifica)"
-                ),
-                Map.of(
-                    "name", "status",
-                    "label", "Estado",
-                    "type", "select",
-                    "required", false,
-                    "options", List.of(
-                        Map.of("value", "active", "label", "Activo"),
-                        Map.of("value", "inactive", "label", "Inactivo"),
-                        Map.of("value", "draft", "label", "Borrador")
-                    )
-                )
+        UUID tenantId = TenantContext.getTenantId();
+        if (tenantId == null) {
+            throw new BusinessException("No se pudo resolver el tenant desde la request");
+        }
+
+        // Get dynamic custom fields from CustomAttributeService
+        List<Map<String, Object>> customAttributes = customAttributeService.getCustomAttributesForEntity("academic_level", tenantId);
+        
+        List<Map<String, Object>> fields = new ArrayList<>(List.of(
+            Map.of(
+                "name", "campusBranchId",
+                "label", "Sede del Campus",
+                "type", "select",
+                "required", true,
+                "placeholder", "Seleccione una sede del campus"
             ),
+            Map.of(
+                "name", "name",
+                "label", "Nombre del Nivel",
+                "type", "text",
+                "required", true,
+                "placeholder", "Ej: Primaria, Secundaria, Preescolar"
+            ),
+            Map.of(
+                "name", "description",
+                "label", "Descripción",
+                "type", "textarea",
+                "required", false,
+                "placeholder", "Descripción opcional del nivel académico"
+            ),
+            Map.of(
+                "name", "code",
+                "label", "Código",
+                "type", "text",
+                "required", true,
+                "placeholder", "Ej: PRIM, SEC, PRE"
+            ),
+            Map.of(
+                "name", "levelOrder",
+                "label", "Orden del Nivel",
+                "type", "number",
+                "required", false,
+                "placeholder", "Orden de aparición (se auto-asigna si no se especifica)"
+            ),
+            Map.of(
+                "name", "periodoAcademico",
+                "label", "Período Académico",
+                "type", "text",
+                "required", false,
+                "placeholder", "Ej: 2024-2025, Primer Semestre"
+            ),
+            Map.of(
+                "name", "status",
+                "label", "Estado",
+                "type", "select",
+                "required", false,
+                "options", List.of(
+                    Map.of("value", "active", "label", "Activo"),
+                    Map.of("value", "inactive", "label", "Inactivo"),
+                    Map.of("value", "draft", "label", "Borrador")
+                )
+            )
+        ));
+
+        for (Map<String, Object> customAttr : customAttributes) {
+            String fieldName = "customFields." + customAttr.get("name");
+            String label = (String) customAttr.get("label");
+            String type = (String) customAttr.get("type");
+            Boolean required = (Boolean) customAttr.get("required");
+            
+            Map<String, Object> field = new HashMap<>();
+            field.put("name", fieldName);
+            field.put("label", label);
+            field.put("type", type);
+            field.put("required", required != null ? required : false);
+            
+            if (customAttr.containsKey("validation")) {
+                field.put("validation", customAttr.get("validation"));
+            }
+            
+            if ("select".equals(type) && customAttr.containsKey("options")) {
+                field.put("options", customAttr.get("options"));
+            }
+            
+            fields.add(field);
+        }
+
+        return Map.of(
+            "fields", fields,
             "validation", Map.of(
                 "name", Map.of(
                     "minLength", 2,
@@ -489,6 +602,10 @@ public class AcademicLevelService {
                 "levelOrder", Map.of(
                     "min", 1,
                     "type", "number"
+                ),
+                "periodoAcademico", Map.of(
+                    "maxLength", 100,
+                    "type", "text"
                 )
             )
         );
@@ -509,13 +626,13 @@ public class AcademicLevelService {
         if (!createDto.isValid()) {
             throw new BusinessException("Los datos del nivel académico no son válidos");
         }
-        if (academicLevelRepository.existsByCodeAndCampusIdAndTenantId(
-                createDto.getSanitizedCode(), createDto.getCampusId(), tenantId)) {
+        if (academicLevelRepository.existsByCodeAndCampusBranchIdAndTenantId(
+                createDto.getSanitizedCode(), createDto.getCampusBranchId(), tenantId)) {
             throw new BusinessException("Ya existe un nivel académico con el código: " + createDto.getSanitizedCode());
         }
         if (createDto.getLevelOrder() != null && 
-            academicLevelRepository.existsByLevelOrderAndCampusIdAndTenantId(
-                createDto.getLevelOrder(), createDto.getCampusId(), tenantId)) {
+            academicLevelRepository.existsByLevelOrderAndCampusBranchIdAndTenantId(
+                createDto.getLevelOrder(), createDto.getCampusBranchId(), tenantId)) {
             throw new BusinessException("Ya existe un nivel académico con el orden: " + createDto.getLevelOrder());
         }
     }
@@ -530,13 +647,15 @@ public class AcademicLevelService {
         return AcademicLevelResponseDto.builder()
                 .id(academicLevel.getId())
                 .tenantId(academicLevel.getTenantId())
-                .campusId(academicLevel.getCampusId())
+                .campusBranchId(academicLevel.getCampusBranchId())
                 .name(academicLevel.getName())
                 .description(academicLevel.getDescription())
                 .code(academicLevel.getCode())
                 .levelOrder(academicLevel.getLevelOrder())
+                .periodoAcademico(academicLevel.getPeriodoAcademico())
                 .status(academicLevel.getStatus())
                 .isActive(academicLevel.getIsActive())
+                .customFields(academicLevel.getCustomFields())
                 .createdAt(academicLevel.getCreatedAt())
                 .updatedAt(academicLevel.getUpdatedAt())
                 .createdBy(academicLevel.getCreatedBy())

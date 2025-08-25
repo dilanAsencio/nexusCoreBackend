@@ -5,7 +5,9 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.Map;
 import java.util.UUID;
 
 /**
@@ -31,6 +33,7 @@ public class AcademicGradeResponseDto {
     private String description;
     private String code;
     private Integer gradeOrder;
+    private BigDecimal valor;
     private Integer maxCapacity;
     private Integer currentEnrollment;
     private Integer availableCapacity;
@@ -44,6 +47,7 @@ public class AcademicGradeResponseDto {
     private LocalDateTime updatedAt;
     private UUID createdBy;
     private UUID updatedBy;
+    private Map<String, Object> customFields;
 
     /**
      * Gets the display name for the academic grade
@@ -52,6 +56,30 @@ public class AcademicGradeResponseDto {
      */
     public String getDisplayName() {
         return String.format("%s (%s)", name, code);
+    }
+
+    /**
+     * Gets the display name including the price
+     * 
+     * @return Formatted display name with price
+     */
+    public String getDisplayNameWithPrice() {
+        if (valor != null) {
+            return String.format("%s (%s) - Precio: $%.2f", name, code, valor);
+        }
+        return getDisplayName();
+    }
+
+    /**
+     * Gets the formatted price as string
+     * 
+     * @return Formatted price string or null if no price
+     */
+    public String getFormattedPrice() {
+        if (valor != null) {
+            return String.format("$%.2f", valor);
+        }
+        return null;
     }
 
     /**

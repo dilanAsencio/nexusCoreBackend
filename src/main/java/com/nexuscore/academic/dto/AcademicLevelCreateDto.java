@@ -9,6 +9,7 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.util.Map;
 import java.util.UUID;
 
 /**
@@ -26,8 +27,8 @@ import java.util.UUID;
 @Builder
 public class AcademicLevelCreateDto {
 
-    @NotNull(message = "El ID del campus es obligatorio")
-    private UUID campusId;
+    @NotNull(message = "El ID de la sede del campus es obligatorio")
+    private UUID campusBranchId;
 
     @NotBlank(message = "El nombre del nivel académico es obligatorio")
     @Size(min = 2, max = 100, message = "El nombre debe tener entre 2 y 100 caracteres")
@@ -44,8 +45,17 @@ public class AcademicLevelCreateDto {
     @Positive(message = "El orden del nivel debe ser un número positivo")
     private Integer levelOrder;
 
+    @Size(max = 100, message = "El período académico no puede exceder 100 caracteres")
+    private String periodoAcademico;
+
     @Size(max = 50, message = "El estado no puede exceder 50 caracteres")
     private String status;
+
+    /**
+     * Custom fields specific to the tenant stored as JSON.
+     * Allows flexibility for each institution to add its own fields.
+     */
+    private Map<String, Object> customFields;
 
     /**
      * Validates the DTO data
@@ -53,7 +63,7 @@ public class AcademicLevelCreateDto {
      * @return true if the DTO is valid
      */
     public boolean isValid() {
-        return campusId != null &&
+        return campusBranchId != null &&
                name != null && !name.trim().isEmpty() &&
                code != null && !code.trim().isEmpty() &&
                levelOrder != null && levelOrder > 0;
@@ -84,5 +94,14 @@ public class AcademicLevelCreateDto {
      */
     public String getSanitizedDescription() {
         return description != null ? description.trim() : null;
+    }
+
+    /**
+     * Gets a sanitized version of the periodo academico
+     * 
+     * @return Trimmed periodo academico or null
+     */
+    public String getSanitizedPeriodoAcademico() {
+        return periodoAcademico != null ? periodoAcademico.trim() : null;
     }
 }

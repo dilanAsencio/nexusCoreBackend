@@ -6,11 +6,16 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import org.hibernate.annotations.GenericGenerator;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.annotation.LastModifiedDate;
 import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.UUID;
 
 /**
@@ -32,7 +37,8 @@ import java.util.UUID;
            @Index(name = "idx_academic_grade_level", columnList = "academic_level_id"),
            @Index(name = "idx_academic_grade_active", columnList = "is_active"),
            @Index(name = "idx_academic_grade_status", columnList = "status"),
-           @Index(name = "idx_academic_grade_enrollment", columnList = "enrollment_open")
+           @Index(name = "idx_academic_grade_enrollment", columnList = "enrollment_open"),
+           @Index(name = "idx_academic_grade_valor", columnList = "valor")
        })
 @EntityListeners(AuditingEntityListener.class)
 @Data
@@ -64,6 +70,9 @@ public class AcademicGrade {
 
     @Column(name = "grade_order", nullable = false)
     private Integer gradeOrder;
+
+    @Column(name = "valor", precision = 10, scale = 2)
+    private BigDecimal valor;
 
     @Column(name = "max_capacity", nullable = false)
     @Builder.Default
@@ -100,6 +109,15 @@ public class AcademicGrade {
     private UUID updatedBy;
 
     /**
+     * Custom fields specific to the tenant stored as JSONB.
+     * Allows flexibility for each institution to add its own fields.
+     */
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "custom_fields", columnDefinition = "jsonb")
+    @Builder.Default
+    private Map<String, Object> customFields = new HashMap<>();
+
+    /**
      * Validates that the academic grade has required fields
      * 
      * @return true if the grade is valid
@@ -120,6 +138,53 @@ public class AcademicGrade {
      */
     public String getDisplayName() {
         return String.format("%s (%s)", name, code);
+    }
+
+    /**
+     * Gets a display name including the price
+     * 
+     * @return Formatted display name with price
+     */
+    public String getDisplayNameWithPrice() {
+        if (valor != null) {
+            return String.format("%s (%s) - Precio: $%.2f", name, code, valor);
+        }
+        return getDisplayName();
+    }
+
+    /**
+     * Gets the formatted price as string
+     * 
+     * @return Formatted price string or null if no price
+     */
+    public String getFormattedPrice() {
+        if (valor != null) {
+            return String.format("$%.2f", valor);
+        }
+        return null;
+    }
+
+    /**
+     * Checks if the grade has a price set
+     * 
+     * @return true if price is set
+     */
+    public boolean hasPrice() {
+        return valor != null && valor.compareTo(BigDecimal.ZERO) > 0;
+    }
+
+    /**
+     * Checks if the price is within a specific range
+     * 
+     * @param minPrice Minimum price
+     * @param maxPrice Maximum price
+     * @return true if price is within range
+     */
+    public boolean isPriceInRange(BigDecimal minPrice, BigDecimal maxPrice) {
+        if (valor == null) {
+            return false;
+        }
+        return valor.compareTo(minPrice) >= 0 && valor.compareTo(maxPrice) <= 0;
     }
 
     /**

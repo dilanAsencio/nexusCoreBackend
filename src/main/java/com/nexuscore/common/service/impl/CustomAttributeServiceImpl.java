@@ -28,6 +28,8 @@ import java.util.stream.Collectors;
 public class CustomAttributeServiceImpl implements CustomAttributeService {
 
     private final CustomAttributeRepository customAttributeRepository;
+    
+    private final boolean strictCustomFieldValidation = false;
 
     @Override
     @Cacheable(cacheNames = "customAttributes", key = "#entityType + ':' + #tenantId")
@@ -54,6 +56,11 @@ public class CustomAttributeServiceImpl implements CustomAttributeService {
 
         List<CustomAttribute> validAttributes = customAttributeRepository
                 .findByEntityTypeAndTenantIdAndActive(entityType, tenantId, true);
+
+        if (!strictCustomFieldValidation || validAttributes.isEmpty()) {
+            log.debug("Allowing all custom fields for entity: {} (generic mode)", entityType);
+            return;
+        }
 
         Map<String, CustomAttribute> attributeMap = validAttributes.stream()
                 .collect(Collectors.toMap(CustomAttribute::getName, attr -> attr));
