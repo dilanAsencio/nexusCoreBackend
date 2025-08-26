@@ -1,0 +1,84 @@
+package com.nexuscore.academic.dto;
+
+import com.fasterxml.jackson.annotation.JsonProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.constraints.*;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+import java.util.List;
+
+@Data
+@Builder
+@NoArgsConstructor
+@AllArgsConstructor
+@Schema(description = "DTO for updating an existing campus branch")
+public class BranchUpdateDto {
+
+    @Size(min = 2, max = 255, message = "Branch name must be between 2 and 255 characters")
+    @Schema(description = "Branch name", example = "Sede Principal")
+    private String name;
+
+    @Size(max = 20, message = "Street type must not exceed 20 characters")
+    @Schema(description = "Street type", example = "Carrera")
+    @JsonProperty("street_type")
+    private String streetType;
+
+    @Size(max = 255, message = "Street name must not exceed 255 characters")
+    @Schema(description = "Street name", example = "15")
+    @JsonProperty("street_name")
+    private String streetName;
+
+    @Size(max = 20, message = "Primary number must not exceed 20 characters")
+    @Schema(description = "Primary address number", example = "85")
+    @JsonProperty("number_primary")
+    private String numberPrimary;
+
+    @Size(max = 50, message = "Primary complement must not exceed 50 characters")
+    @Schema(description = "Primary address complement", example = "A")
+    @JsonProperty("complement_primary")
+    private String complementPrimary;
+
+    @Size(max = 20, message = "Secondary number must not exceed 20 characters")
+    @Schema(description = "Secondary address number", example = "20")
+    @JsonProperty("number_secondary")
+    private String numberSecondary;
+
+    @Size(max = 50, message = "Secondary complement must not exceed 50 characters")
+    @Schema(description = "Secondary address complement", example = "Piso 3")
+    @JsonProperty("complement_secondary")
+    private String complementSecondary;
+
+    @Size(min = 2, max = 100, message = "Department must be between 2 and 100 characters")
+    @Schema(description = "Department/State", example = "Cundinamarca")
+    private String department;
+
+    @Size(min = 2, max = 100, message = "City must be between 2 and 100 characters")
+    @Schema(description = "City", example = "Bogotá D.C.")
+    private String city;
+
+    @Size(max = 100, message = "Neighborhood must not exceed 100 characters")
+    @Schema(description = "Neighborhood", example = "Chapinero")
+    private String neighborhood;
+
+    @Schema(description = "Array of photo URLs for the branch", example = "[\"https://example.com/photo1.jpg\", \"https://example.com/photo2.jpg\"]")
+    private List<String> photos;
+
+    @Schema(description = "Branch has green zones", example = "true")
+    @JsonProperty("has_green_zones")
+    private Boolean hasGreenZones;
+
+    @Schema(description = "Branch has laboratory facilities", example = "true")
+    @JsonProperty("has_laboratory")
+    private Boolean hasLaboratory;
+
+    @Schema(description = "Branch has sports facilities", example = "false")
+    @JsonProperty("has_sports_zones")
+    private Boolean hasSportsZones;
+
+    @Schema(description = "Active status", example = "true")
+    @JsonProperty("is_active")
+    private Boolean isActive;
+}

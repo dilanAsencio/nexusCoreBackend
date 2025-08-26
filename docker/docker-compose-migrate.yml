@@ -1,0 +1,20 @@
+version: '3.8'
+
+services:
+  app:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    container_name: nexuscore-migration
+    environment:
+      - SPRING_PROFILES_ACTIVE=migrate
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://100.84.195.107:5432/nexuscore
+      - SPRING_DATASOURCE_USERNAME=nexuscore_user
+      - SPRING_DATASOURCE_PASSWORD=nexuscore_password
+    networks:
+      - nexuscore-network
+    restart: "no" # Don't restart after migration
+
+networks:
+  nexuscore-network:
+    driver: bridge

@@ -1,0 +1,43 @@
+version: '3.8'
+
+services:
+  app:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    container_name: nexuscore-backend-remote
+    environment:
+      - SPRING_PROFILES_ACTIVE=remote
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://100.84.195.107:5432/nexuscore
+      - SPRING_DATASOURCE_USERNAME=nexuscore_user
+      - SPRING_DATASOURCE_PASSWORD=nexuscore_password
+      - SPRING_REDIS_HOST=redis
+      - SPRING_REDIS_PORT=6379
+    ports:
+      - "8080:8080"
+    networks:
+      - nexuscore-network
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    container_name: nexuscore-redis-remote
+    ports:
+      - "6379:6379"
+    networks:
+      - nexuscore-network
+    restart: unless-stopped
+
+  mailhog:
+    image: mailhog/mailhog:latest
+    container_name: nexuscore-mailhog-remote
+    ports:
+      - "1025:1025"
+      - "8025:8025"
+    restart: unless-stopped
+    networks:
+      - nexuscore-network
+
+networks:
+  nexuscore-network:
+    driver: bridge
