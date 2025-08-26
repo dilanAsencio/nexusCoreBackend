@@ -169,3 +169,11 @@ springdoc:
   show-actuator: true
   paths-to-match: /api/**
   packages-to-scan: com.nexuscore
+
+# MP (MercadoPago) token configuration
+mp:
+  token:
+    colombia: ACCESS_TOKEN_COLOMBIA
+    brasil: ACCESS_TOKEN_BRASIL
+    mexico: ACCESS_TOKEN_MEXICO
+    argentina: ACCESS_TOKEN_ARGENTINA

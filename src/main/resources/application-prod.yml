@@ -170,3 +170,11 @@ cache:
     ttl: 1800  # 30 minutes
   roles:
     ttl: 1800  # 30 minutes
+
+# MP (MercadoPago) token configuration
+mp:
+  token:
+    colombia: ACCESS_TOKEN_COLOMBIA
+    brasil: ACCESS_TOKEN_BRASIL
+    mexico: ACCESS_TOKEN_MEXICO
+    argentina: ACCESS_TOKEN_ARGENTINA
