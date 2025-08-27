@@ -8,9 +8,9 @@ spring:
 
   # Database configuration for development - Remote PostgreSQL
   datasource:
-    url: jdbc:postgresql://100.84.195.107:5432/nexuscore
-    username: ${SPRING_DATASOURCE_USERNAME:nexuscore_user}
-    password: ${SPRING_DATASOURCE_PASSWORD:nexuscore_password}
+    url: jdbc:postgresql://${DB_HOST:100.84.195.107}:${DB_PORT:5432}/${DB_NAME:nexuscore}
+    username: ${DB_USERNAME:nexuscore_user}
+    password: ${DB_PASSWORD:nexuscore_password}
     hikari:
       maximum-pool-size: 5
       minimum-idle: 1
@@ -69,7 +69,7 @@ spring:
 
 # JWT configuration for development
 jwt:
-  secret: zkc41jHKjYMUGE7yv1L4zV29y8zMdtbLUcAhHbEDnroy869Qf3S4AHMX40+L9pAJ1zUo6vi31fvJqpNK8wum1w==
+  secret: ${JWT_SECRET:zkc41jHKjYMUGE7yv1L4zV29y8zMdtbLUcAhHbEDnroy869Qf3S4AHMX40+L9pAJ1zUo6vi31fvJqpNK8wum1w==}
   expiration: 86400000 # 24 hours
   refresh-expiration: 604800000 # 7 days
 
@@ -127,10 +127,7 @@ management:
 
 # CORS configuration for development
 cors:
-  allowed-origins:
-    - "http://localhost:3000" # Frontend Next.js
-    - "http://localhost:3001" # Possible second instance
-    - "http://localhost:8080" # Swagger UI
+  allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:3000,http://localhost:3001,http://localhost:8080}
   allowed-methods:
     - GET
     - POST
@@ -173,7 +170,7 @@ springdoc:
 # MP (MercadoPago) token configuration
 mp:
   token:
-    colombia: ACCESS_TOKEN_COLOMBIA
-    brasil: ACCESS_TOKEN_BRASIL
-    mexico: ACCESS_TOKEN_MEXICO
-    argentina: ACCESS_TOKEN_ARGENTINA
+    colombia: ${MP_TOKEN_COLOMBIA:ACCESS_TOKEN_COLOMBIA}
+    brasil: ${MP_TOKEN_BRASIL:ACCESS_TOKEN_BRASIL}
+    mexico: ${MP_TOKEN_MEXICO:ACCESS_TOKEN_MEXICO}
+    argentina: ${MP_TOKEN_ARGENTINA:ACCESS_TOKEN_ARGENTINA}

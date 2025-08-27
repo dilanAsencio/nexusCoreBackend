@@ -54,7 +54,8 @@ import java.util.Optional;
     "com.nexuscore.access.repository",
     "com.nexuscore.combo_card.repository",
     "com.nexuscore.logistics.repository",
-    "com.nexuscore.schedules.repository"
+    "com.nexuscore.schedules.repository",
+    "com.nexuscore.payment.repository"
 })
 @EnableJpaAuditing(auditorAwareRef = "auditorProvider")
 @EnableTransactionManagement
