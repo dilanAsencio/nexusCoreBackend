@@ -100,6 +100,7 @@ logs/
 .env
 .env.local
 .env.*.local
+env.*
 secrets.yml
 keystore.p12
 *.pem

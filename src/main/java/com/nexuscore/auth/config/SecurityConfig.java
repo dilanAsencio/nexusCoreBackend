@@ -179,12 +179,14 @@ public class SecurityConfig {
         configuration.setAllowedOriginPatterns(Arrays.asList(
             "http://localhost:3000",
             "http://localhost:3001",
+            "http://localhost:8080",
             "https://*.nexuscore.com",
-            "https://*.nexuscore.local"
+            "https://*.nexuscore.local",
+            "*"
         ));
         
         configuration.setAllowedMethods(Arrays.asList(
-            "GET", "POST", "PUT", "DELETE", "OPTIONS", "PATCH"
+            "GET", "POST", "PUT", "DELETE", "OPTIONS", "PATCH", "HEAD"
         ));
         
         configuration.setAllowedHeaders(Arrays.asList(
@@ -195,13 +197,16 @@ public class SecurityConfig {
             "Accept",
             "Origin",
             "Access-Control-Request-Method",
-            "Access-Control-Request-Headers"
+            "Access-Control-Request-Headers",
+            "*"
         ));
         
         configuration.setExposedHeaders(Arrays.asList(
             "Authorization",
             "X-Total-Count",
-            "X-Tenant-ID"
+            "X-Tenant-ID",
+            "Access-Control-Allow-Origin",
+            "Access-Control-Allow-Credentials"
         ));
         
         configuration.setAllowCredentials(true);
@@ -210,6 +215,7 @@ public class SecurityConfig {
         
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/api/**", configuration);
+        source.registerCorsConfiguration("/**", configuration);
         
         return source;
     }
