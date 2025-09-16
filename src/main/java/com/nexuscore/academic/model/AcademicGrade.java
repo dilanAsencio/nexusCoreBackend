@@ -38,7 +38,7 @@ import java.util.UUID;
            @Index(name = "idx_academic_grade_active", columnList = "is_active"),
            @Index(name = "idx_academic_grade_status", columnList = "status"),
            @Index(name = "idx_academic_grade_enrollment", columnList = "enrollment_open"),
-           @Index(name = "idx_academic_grade_valor", columnList = "valor")
+           @Index(name = "idx_academic_grade_valor", columnList = "value")
        })
 @EntityListeners(AuditingEntityListener.class)
 @Data
@@ -71,7 +71,7 @@ public class AcademicGrade {
     @Column(name = "grade_order", nullable = false)
     private Integer gradeOrder;
 
-    @Column(name = "valor", precision = 10, scale = 2)
+    @Column(name = "value", precision = 10, scale = 2)
     private BigDecimal valor;
 
     @Column(name = "max_capacity", nullable = false)

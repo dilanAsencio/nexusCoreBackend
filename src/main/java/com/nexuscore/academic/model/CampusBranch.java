@@ -47,6 +47,11 @@ public class CampusBranch {
     @NotNull(message = "Campus ID is required")
     private UUID campusId;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "campus_id", insertable = false, updatable = false)
+    @JsonIgnore
+    private Campus campus;
+
     @Column(name = "name", nullable = false)
     @NotBlank(message = "Branch name is required")
     @Size(min = 2, max = 255, message = "Branch name must be between 2 and 255 characters")

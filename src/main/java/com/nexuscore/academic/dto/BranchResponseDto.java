@@ -107,6 +107,22 @@ public class BranchResponseDto {
     @JsonProperty("features")
     private List<String> features;
 
+    @Schema(description = "Branch has academic levels configured", example = "true")
+    @JsonProperty("has_academic_levels")
+    private Boolean hasAcademicLevels;
+
+    @Schema(description = "Branch has academic grades configured", example = "true") 
+    @JsonProperty("has_academic_grades")
+    private Boolean hasAcademicGrades;
+
+    @Schema(description = "Academic level count", example = "3")
+    @JsonProperty("academic_level_count") 
+    private Integer academicLevelCount;
+
+    @Schema(description = "Academic grade count", example = "12")
+    @JsonProperty("academic_grade_count")
+    private Integer academicGradeCount;
+
     @Data
     @Builder
     @NoArgsConstructor

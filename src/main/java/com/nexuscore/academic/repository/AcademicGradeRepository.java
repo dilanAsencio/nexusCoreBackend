@@ -249,6 +249,20 @@ public interface AcademicGradeRepository extends JpaRepository<AcademicGrade, UU
     Long countByTenantIdAndIsActiveTrue(UUID tenantId);
 
     /**
+     * Counts active academic grades for a campus branch via academic level
+     * 
+     * @param campusBranchId Campus branch ID
+     * @param tenantId Tenant ID  
+     * @return Count of active academic grades
+     */
+    @Query("SELECT COUNT(ag) FROM AcademicGrade ag " +
+           "JOIN AcademicLevel al ON ag.academicLevelId = al.id " +
+           "WHERE al.campusBranchId = :campusBranchId " +
+           "AND ag.tenantId = :tenantId AND ag.isActive = true")
+    Long countByCampusBranchIdAndTenantId(@Param("campusBranchId") UUID campusBranchId, 
+                                         @Param("tenantId") UUID tenantId);
+
+    /**
      * Counts academic grades with enrollment open
      * 
      * @param academicLevelId Academic level ID

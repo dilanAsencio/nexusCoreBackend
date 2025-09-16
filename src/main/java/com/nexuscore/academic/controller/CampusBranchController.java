@@ -308,7 +308,7 @@ public class CampusBranchController {
             @Parameter(description = "Filter by city") @RequestParam(required = false) String city,
             @Parameter(description = "Filter by department") @RequestParam(required = false) String department,
             @Parameter(description = "Filter by campus name") @RequestParam(required = false) String campusName,
-            @Parameter(description = "Filter by active status") @RequestParam(required = false) Boolean isActive,
+            @Parameter(description = "Filter by active status") @RequestParam(required = false, defaultValue = "true") Boolean isActive,
             @Parameter(description = "Search text") @RequestParam(required = false) String search,
             Authentication auth) {
         

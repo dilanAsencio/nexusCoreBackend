@@ -7,6 +7,8 @@ import com.nexuscore.academic.model.Campus;
 import com.nexuscore.academic.model.CampusBranch;
 import com.nexuscore.academic.repository.CampusRepository;
 import com.nexuscore.academic.repository.CampusBranchRepository;
+import com.nexuscore.academic.repository.AcademicLevelRepository;
+import com.nexuscore.academic.repository.AcademicGradeRepository;
 import com.nexuscore.common.exception.BusinessException;
 import com.nexuscore.common.exception.ResourceNotFoundException;
 import com.nexuscore.common.service.TenantContextService;
@@ -38,6 +40,8 @@ public class CampusBranchService {
     private final CampusRepository campusRepository;
     private final TenantContextService tenantContextService;
     private final CustomAttributeService customAttributeService;
+    private final AcademicLevelRepository academicLevelRepository;
+    private final AcademicGradeRepository academicGradeRepository;
 
     @Transactional
     public BranchResponseDto createBranch(UUID campusId, BranchCreateDto createDto) {
@@ -409,6 +413,10 @@ public class CampusBranchService {
         
         List<String> features = buildFeaturesList(branch);
         
+        UUID tenantId = tenantContextService.getCurrentTenantId();
+        Long levelCount = academicLevelRepository.countByCampusBranchIdAndTenantIdAndIsActiveTrue(branch.getId(), tenantId);
+        Long gradeCount = academicGradeRepository.countByCampusBranchIdAndTenantId(branch.getId(), tenantId);
+
         BranchResponseDto.CampusBasicInfoDto campusInfo = null;
         if (campus != null) {
             campusInfo = BranchResponseDto.CampusBasicInfoDto.builder()
@@ -443,6 +451,10 @@ public class CampusBranchService {
                 .fullAddress(fullAddress)
                 .photoCount(branch.getPhotos() != null ? branch.getPhotos().size() : 0)
                 .features(features)
+                .hasAcademicLevels(levelCount > 0)
+                .academicLevelCount(levelCount.intValue())
+                .hasAcademicGrades(gradeCount > 0)
+                .academicGradeCount(gradeCount.intValue())
                 .build();
     }
 
