@@ -142,7 +142,8 @@ public class OpenApiConfig {
                                 .url("https://api.nexuscore.com")
                                 .description("Production server");
 
-                return List.of(localDemoWitouthDashServer, localDemo, developmentServer, stagingServer, productionServer);
+                return List.of(localDemoWitouthDashServer, localDemo, developmentServer, stagingServer,
+                                productionServer);
         }
 
         /**
@@ -179,7 +180,7 @@ public class OpenApiConfig {
                                 .type(SecurityScheme.Type.APIKEY)
                                 .in(SecurityScheme.In.HEADER)
                                 .name("X-Tenant-ID")
-                                .description("Tenant identifier for multi-tenant operations");
+                                .description("Tenant identifier for multi-tenant operations. Use tenant UUID or subdomain like 'democolegio'");
         }
 
         /**

@@ -5,6 +5,7 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import com.fasterxml.jackson.annotation.JsonValue;
 import org.hibernate.annotations.GenericGenerator;
 import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.annotation.LastModifiedDate;
@@ -59,7 +60,7 @@ public class TenantEntity {
     @Enumerated(EnumType.STRING)
     @Column(name = "plan_type", nullable = false, length = 20)
     @Builder.Default
-    private PlanType planType = PlanType.BRONZE;
+    private PlanType planType = PlanType.bronce;
 
     @Column(name = "max_users")
     private Integer maxUsers;
@@ -89,16 +90,16 @@ public class TenantEntity {
      * maximum number of allowed users, and a description.
      * 
      * Plans available:
-     * - BRONZE: Basic plan for small institutions (1,000 users max)
-     * - SILVER: Standard plan for medium institutions (10,000 users max)
-     * - GOLD: Premium plan for large institutions (unlimited users)
+     * - bronce: Basic plan for small institutions (1,000 users max)
+     * - plata: Standard plan for medium institutions (10,000 users max)
+     * - oro: Premium plan for large institutions (unlimited users)
      * 
      * @since 1.0
      */
     public enum PlanType {
-        BRONZE("Bronze", 1000, "Plan básico para instituciones pequeñas"),
-        SILVER("Silver", 10000, "Plan estándar para instituciones medianas"),
-        GOLD("Gold", Integer.MAX_VALUE, "Plan premium para instituciones grandes");
+        bronce("bronce", 1000, "Plan básico para instituciones pequeñas"),
+        plata("plata", 10000, "Plan estándar para instituciones medianas"),
+        oro("oro", Integer.MAX_VALUE, "Plan premium para instituciones grandes");
 
         private final String displayName;
         private final int maxUsers;
@@ -110,6 +111,7 @@ public class TenantEntity {
             this.description = description;
         }
 
+        @JsonValue
         public String getDisplayName() {
             return displayName;
         }
