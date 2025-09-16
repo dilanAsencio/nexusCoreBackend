@@ -8,7 +8,7 @@ spring:
 
   # Database configuration for development - Remote PostgreSQL
   datasource:
-    url: jdbc:postgresql://${DB_HOST:100.84.195.107}:${DB_PORT:5432}/${DB_NAME:nexuscore}
+    url: jdbc:postgresql://${DB_HOST:100.125.137.18}:${DB_PORT:5432}/${DB_NAME:nexuscore}
     username: ${DB_USERNAME:nexuscore_user}
     password: ${DB_PASSWORD:nexuscore_password}
     hikari:

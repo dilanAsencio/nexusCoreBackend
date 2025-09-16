@@ -8,7 +8,7 @@ services:
     container_name: nexuscore-backend-remote
     environment:
       - SPRING_PROFILES_ACTIVE=remote
-      - SPRING_DATASOURCE_URL=jdbc:postgresql://100.84.195.107:5432/nexuscore
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://100.125.137.18:5432/nexuscore
       - SPRING_DATASOURCE_USERNAME=nexuscore_user
       - SPRING_DATASOURCE_PASSWORD=nexuscore_password
       - SPRING_REDIS_HOST=redis

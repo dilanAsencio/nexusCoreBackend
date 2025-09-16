@@ -27,7 +27,7 @@ Este proyecto está configurado para trabajar con diferentes entornos según la 
 ## Perfiles Spring
 
 ### 🚀 Perfil `remote` (Rama develop)
-- **Base de datos**: Remota (100.84.195.107:5432) vía Tailscale
+- **Base de datos**: Remota (100.125.137.18:5432) vía Tailscale
 - **Backend**: Expuesto a través de Tailscale para el equipo
 - **Uso**: Para desarrollo colaborativo con base de datos compartida
 
@@ -113,7 +113,7 @@ const API_BASE_URL = 'http://localhost:8080/api';
 ### Archivo `env.remote` (para develop)
 ```bash
 SPRING_PROFILES_ACTIVE=remote
-DB_HOST=100.84.195.107      # Remote database via Tailscale
+DB_HOST=100.125.137.18      # Remote database via Tailscale
 DB_PORT=5432
 DB_NAME=nexuscore
 DB_USERNAME=nexuscore_user
@@ -199,7 +199,7 @@ ping [TAILSCALE_IP]
 ### Problemas con base de datos:
 ```bash
 # Verificar conexión remota
-telnet 100.84.195.107 5432
+telnet 100.125.137.18 5432
 
 # Verificar conexión local
 telnet localhost 5432
