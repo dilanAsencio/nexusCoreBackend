@@ -2,6 +2,8 @@ package com.nexuscore.common.exception;
 
 import com.nexuscore.auth.exception.AccountLockedException;
 import com.nexuscore.auth.exception.InvalidCredentialsException;
+import com.nexuscore.publiccontent.exception.PublicApiException;
+import com.nexuscore.publiccontent.exception.SchemaNotFoundException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -23,6 +25,22 @@ public class GlobalExceptionHandler {
                 .body(ApiResponse.error(
                         ex.getMessage(),
                         "INVALID_CREDENTIALS"));
+    }
+
+    @ExceptionHandler(SchemaNotFoundException.class)
+    public ResponseEntity<ApiResponse<Void>> handleSchemaNotFound(SchemaNotFoundException ex) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body(ApiResponse.error(
+                        ex.getMessage(),
+                        "SCHEMA_NOT_FOUND"));
+    }
+
+    @ExceptionHandler(PublicApiException.class)
+    public ResponseEntity<ApiResponse<Void>> handlePublicApiException(PublicApiException ex) {
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                .body(ApiResponse.error(
+                        ex.getMessage(),
+                        "PUBLIC_API_ERROR"));
     }
 
     // (Opcional) catcher genérico

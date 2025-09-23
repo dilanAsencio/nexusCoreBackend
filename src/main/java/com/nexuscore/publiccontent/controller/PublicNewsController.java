@@ -4,7 +4,6 @@ import com.nexuscore.common.exception.ApiResponse;
 import com.nexuscore.publiccontent.dto.NewsArticleDetailDto;
 import com.nexuscore.publiccontent.dto.NewsArticleResponseDto;
 import com.nexuscore.publiccontent.dto.NewsSearchRequestDto;
-import com.nexuscore.publiccontent.model.NewsArticle;
 import com.nexuscore.publiccontent.service.NewsService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -15,6 +14,9 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -23,7 +25,7 @@ import org.springframework.web.bind.annotation.*;
 import java.time.Duration;
 import java.util.List;
 import java.util.Optional;
-import java.util.stream.Collectors;
+import java.util.UUID;
 
 /**
  * Public REST controller for news articles.
@@ -82,8 +84,8 @@ public class PublicNewsController {
             size = 100;
         }
         
-        Page<NewsArticle> articles = newsService.getPublishedArticles(page, size);
-        Page<NewsArticleResponseDto> responseDto = articles.map(this::mapToResponseDto);
+        Pageable pageable = PageRequest.of(page, size, Sort.by("publishedAt").descending());
+        Page<NewsArticleResponseDto> responseDto = newsService.getPublished(pageable);
         
         ApiResponse<Page<NewsArticleResponseDto>> response = ApiResponse.<Page<NewsArticleResponseDto>>builder()
                 .success(true)
@@ -118,10 +120,7 @@ public class PublicNewsController {
             limit = 20;
         }
         
-        List<NewsArticle> articles = newsService.getFeaturedArticles(limit);
-        List<NewsArticleResponseDto> responseDto = articles.stream()
-                .map(this::mapToResponseDto)
-                .collect(Collectors.toList());
+        List<NewsArticleResponseDto> responseDto = newsService.getFeatured(limit);
         
         ApiResponse<List<NewsArticleResponseDto>> response = ApiResponse.<List<NewsArticleResponseDto>>builder()
                 .success(true)
@@ -156,10 +155,7 @@ public class PublicNewsController {
             limit = 50;
         }
         
-        List<NewsArticle> articles = newsService.getRecentArticles(limit);
-        List<NewsArticleResponseDto> responseDto = articles.stream()
-                .map(this::mapToResponseDto)
-                .collect(Collectors.toList());
+        List<NewsArticleResponseDto> responseDto = newsService.getRecent(limit);
         
         ApiResponse<List<NewsArticleResponseDto>> response = ApiResponse.<List<NewsArticleResponseDto>>builder()
                 .success(true)
@@ -194,10 +190,7 @@ public class PublicNewsController {
             limit = 50;
         }
         
-        List<NewsArticle> articles = newsService.getMostViewedArticles(limit);
-        List<NewsArticleResponseDto> responseDto = articles.stream()
-                .map(this::mapToResponseDto)
-                .collect(Collectors.toList());
+        List<NewsArticleResponseDto> responseDto = newsService.getPopular(limit);
         
         ApiResponse<List<NewsArticleResponseDto>> response = ApiResponse.<List<NewsArticleResponseDto>>builder()
                 .success(true)
@@ -237,7 +230,7 @@ public class PublicNewsController {
         
         log.debug("Getting news article by slug: {}", slug);
         
-        Optional<NewsArticle> articleOpt = newsService.getPublishedArticleBySlug(slug);
+        Optional<NewsArticleResponseDto> articleOpt = newsService.findBySlug(slug);
         
         if (articleOpt.isEmpty()) {
             ApiResponse<NewsArticleDetailDto> response = ApiResponse.<NewsArticleDetailDto>builder()
@@ -247,11 +240,11 @@ public class PublicNewsController {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body(response);
         }
         
-        NewsArticle article = articleOpt.get();
-        NewsArticleDetailDto responseDto = mapToDetailDto(article);
+        NewsArticleResponseDto article = articleOpt.get();
+        NewsArticleDetailDto responseDto = mapResponseToDetail(article);
         
         // Increment view count asynchronously
-        newsService.incrementViewCount(article.getId());
+        newsService.incrementViewCount(UUID.fromString(article.getId().toString()));
         
         ApiResponse<NewsArticleDetailDto> response = ApiResponse.<NewsArticleDetailDto>builder()
                 .success(true)
@@ -280,32 +273,28 @@ public class PublicNewsController {
         
         log.debug("Searching news articles with criteria: {}", searchRequest);
         
-        Page<NewsArticle> articles;
-        
         // Apply search filters
+        Page<NewsArticleResponseDto> responseDto;
         if (searchRequest.getSearch() != null && !searchRequest.getSearch().trim().isEmpty()) {
-            articles = newsService.searchPublishedArticles(
+            responseDto = newsService.search(
                     searchRequest.getSearch(), 
-                    searchRequest.getPage(), 
-                    searchRequest.getSize()
+                    PageRequest.of(searchRequest.getPage(), searchRequest.getSize())
             );
         } else if (searchRequest.getAuthor() != null && !searchRequest.getAuthor().trim().isEmpty()) {
-            articles = newsService.getArticlesByAuthor(
+            responseDto = newsService.getByAuthor(
                     searchRequest.getAuthor(), 
-                    searchRequest.getPage(), 
-                    searchRequest.getSize()
+                    PageRequest.of(searchRequest.getPage(), searchRequest.getSize())
             );
         } else if (searchRequest.getTag() != null && !searchRequest.getTag().trim().isEmpty()) {
-            articles = newsService.getArticlesByTag(
+            responseDto = newsService.getByTag(
                     searchRequest.getTag(), 
-                    searchRequest.getPage(), 
-                    searchRequest.getSize()
+                    PageRequest.of(searchRequest.getPage(), searchRequest.getSize())
             );
         } else {
-            articles = newsService.getPublishedArticles(searchRequest.getPage(), searchRequest.getSize());
+            responseDto = newsService.getPublished(
+                    PageRequest.of(searchRequest.getPage(), searchRequest.getSize())
+            );
         }
-        
-        Page<NewsArticleResponseDto> responseDto = articles.map(this::mapToResponseDto);
         
         ApiResponse<Page<NewsArticleResponseDto>> response = ApiResponse.<Page<NewsArticleResponseDto>>builder()
                 .success(true)
@@ -375,54 +364,53 @@ public class PublicNewsController {
      */
     
     /**
-     * Maps NewsArticle entity to NewsArticleResponseDto.
+     * Maps NewsArticleResponseDto to NewsArticleDetailDto.
      * 
-     * @param article NewsArticle entity
-     * @return NewsArticleResponseDto
-     */
-    private NewsArticleResponseDto mapToResponseDto(NewsArticle article) {
-        return NewsArticleResponseDto.builder()
-                .id(article.getId())
-                .title(article.getTitle())
-                .summary(article.getSummary())
-                .featuredImageUrl(article.getFeaturedImageUrl())
-                .author(article.getAuthor())
-                .isFeatured(article.getIsFeatured())
-                .publishedAt(article.getPublishedAt())
-                .slug(article.getSlug())
-                .viewCount(article.getViewCount())
-                .tags(article.getTags())
-                .createdAt(article.getCreatedAt())
-                .updatedAt(article.getUpdatedAt())
-                .readingTime(article.getEstimatedReadingTime())
-                .isRecent(article.isRecentlyPublished())
-                .build();
-    }
-
-    /**
-     * Maps NewsArticle entity to NewsArticleDetailDto.
-     * 
-     * @param article NewsArticle entity
+     * @param responseDto NewsArticleResponseDto
      * @return NewsArticleDetailDto
      */
-    private NewsArticleDetailDto mapToDetailDto(NewsArticle article) {
+    private NewsArticleDetailDto mapResponseToDetail(NewsArticleResponseDto responseDto) {
         return NewsArticleDetailDto.builder()
-                .id(article.getId())
-                .title(article.getTitle())
-                .content(article.getContent())
-                .summary(article.getSummary())
-                .featuredImageUrl(article.getFeaturedImageUrl())
-                .author(article.getAuthor())
-                .isFeatured(article.getIsFeatured())
-                .publishedAt(article.getPublishedAt())
-                .slug(article.getSlug())
-                .viewCount(article.getViewCount())
-                .tags(article.getTags())
-                .createdAt(article.getCreatedAt())
-                .updatedAt(article.getUpdatedAt())
-                .readingTime(article.getEstimatedReadingTime())
-                .isRecent(article.isRecentlyPublished())
-                .displaySummary(article.getDisplaySummary())
+                .id(responseDto.getId())
+                .title(responseDto.getTitle())
+                .content("")
+                .summary(responseDto.getSummary())
+                .featuredImageUrl(responseDto.getFeaturedImageUrl())
+                .author(responseDto.getAuthor())
+                .isFeatured(responseDto.getIsFeatured())
+                .publishedAt(responseDto.getPublishedAt())
+                .slug(responseDto.getSlug())
+                .viewCount(responseDto.getViewCount())
+                .tags(responseDto.getTags())
+                .createdAt(responseDto.getCreatedAt())
+                .updatedAt(responseDto.getUpdatedAt())
+                .readingTime(parseReadingTime(responseDto.getReadingTime()))
+                .isRecent(responseDto.isRecent())
+                .displaySummary(responseDto.getSummary())
                 .build();
     }
+    
+    /**
+     * Parse reading time string to integer.
+     * 
+     * @param readingTimeStr reading time string like "3 minutos de lectura"
+     * @return integer minutes or 1 if parsing fails
+     */
+    private Integer parseReadingTime(String readingTimeStr) {
+        if (readingTimeStr == null || readingTimeStr.trim().isEmpty()) {
+            return 1;
+        }
+        
+        try {
+            String[] parts = readingTimeStr.trim().split("\\s+");
+            if (parts.length > 0) {
+                return Integer.parseInt(parts[0]);
+            }
+        } catch (NumberFormatException e) {
+            // If parsing fails, return default value
+        }
+        
+        return 1;
+    }
+    
 }

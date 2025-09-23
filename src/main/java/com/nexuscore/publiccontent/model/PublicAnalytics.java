@@ -42,7 +42,7 @@ import java.util.*;
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
-@Builder
+@Builder(toBuilder = true)
 @EqualsAndHashCode(callSuper = false)
 public class PublicAnalytics {
 

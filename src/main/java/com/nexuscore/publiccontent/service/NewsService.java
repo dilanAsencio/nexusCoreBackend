@@ -1,29 +1,35 @@
 package com.nexuscore.publiccontent.service;
 
-import com.nexuscore.publiccontent.model.NewsArticle;
-import com.nexuscore.publiccontent.repository.NewsArticleRepository;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.Sort;
+import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.util.StringUtils;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
-import java.time.LocalDateTime;
+import com.nexuscore.publiccontent.dto.NewsArticleResponseDto;
+import com.nexuscore.publiccontent.model.NewsArticle;
+import com.nexuscore.publiccontent.repository.NewsArticleRepository;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
 /**
- * Service for managing public news content.
- * 
- * This service handles all operations related to news articles that are
- * accessible through public API endpoints without authentication.
+ * Read-only public news service.
+ * <p>
+ * Provides public access to published and featured news articles with
+ * pagination and mapping to response DTOs. Enforces public visibility
+ * (isPublished = true, isActive = true) and prepares hooks for caching.
+ * </p>
+ *
+ * <ul>
+ *   <li>List published news</li>
+ *   <li>List featured news</li>
+ *   <li>Find by id or slug</li>
+ *   <li>Simple full-text search over title/summary/content</li>
+ * </ul>
  * 
  * @author NexusCore Development Team
  * @version 1.0
@@ -37,455 +43,308 @@ public class NewsService {
 
     private final NewsArticleRepository newsArticleRepository;
 
-    /*
-     * PUBLIC CONTENT METHODS - For public API endpoints
-     */
-    
+    private static final int MIN_LIMIT = 1;
+    private static final int MAX_LIMIT = 50;
+
     /**
-     * Gets all published articles with pagination.
-     * Cached for 15 minutes to improve performance.
-     * 
-     * @param page Page number (0-based)
-     * @param size Page size
-     * @return Page of published articles
+     * Get published & active news articles with pagination.
+     *
+     * @param pageable page request (sorting by publishedAt desc recommended)
+     * @return page of NewsArticleResponseDto
      */
-    @Cacheable(value = "published-news", key = "#page + '-' + #size")
-    public Page<NewsArticle> getPublishedArticles(int page, int size) {
-        log.debug("Getting published articles - page: {}, size: {}", page, size);
+    @Cacheable(value = "public-news", keyGenerator = "publicApiKeyGenerator")
+    public Page<NewsArticleResponseDto> getPublished(Pageable pageable) {
+        log.debug("Fetching published news. pageable={}", pageable);
         
-        Pageable pageable = PageRequest.of(page, size, Sort.by("publishedAt").descending());
-        return newsArticleRepository.findPublishedArticles(pageable);
+        Page<NewsArticle> page = newsArticleRepository.findAllPublishedArticles(pageable);
+        
+        log.info("Fetched {} news items (page {} of {})",
+                page.getNumberOfElements(), page.getNumber(), page.getTotalPages());
+        
+        return page.map(this::mapToDto);
     }
 
     /**
-     * Gets featured articles for homepage display.
-     * Cached for 1 hour as featured articles change less frequently.
-     * 
-     * @param limit Maximum number of featured articles to return
-     * @return List of featured articles
+     * Get a limited list of featured news (published & active).
+     *
+     * @param limit maximum number of featured articles
+     * @return list of NewsArticleResponseDto
      */
-    @Cacheable(value = "featured-news", key = "#limit")
-    public List<NewsArticle> getFeaturedArticles(int limit) {
-        log.debug("Getting featured articles - limit: {}", limit);
+    @Cacheable(value = "public-news-featured", key = "#limit")
+    public List<NewsArticleResponseDto> getFeatured(int limit) {
+        log.debug("Fetching featured news. limit={}", limit);
         
-        Pageable pageable = PageRequest.of(0, limit, Sort.by("publishedAt").descending());
-        return newsArticleRepository.findFeaturedArticles(pageable).getContent();
+        int safeLimit = validateLimit(limit);
+        List<NewsArticle> articles = newsArticleRepository.findLatestFeaturedForHomepage(
+                org.springframework.data.domain.PageRequest.of(0, safeLimit));
+        
+        if (articles.size() > safeLimit) {
+            articles = articles.subList(0, safeLimit);
+        }
+        
+        List<NewsArticleResponseDto> result = articles.stream()
+                .map(this::mapToDto)
+                .toList();
+        
+        log.info("Fetched {} featured news", result.size());
+        
+        return result;
     }
 
     /**
-     * Gets recent articles for latest news sections.
-     * Cached for 5 minutes as this content changes frequently.
-     * 
-     * @param limit Maximum number of recent articles to return
-     * @return List of recent articles
+     * Find a published news article by its slug.
+     *
+     * @param slug unique slug
+     * @return optional NewsArticleResponseDto if exists and is published
      */
-    @Cacheable(value = "recent-news", key = "#limit")
-    public List<NewsArticle> getRecentArticles(int limit) {
-        log.debug("Getting recent articles - limit: {}", limit);
+    @Cacheable(value = "public-news-by-slug", key = "#slug")
+    public Optional<NewsArticleResponseDto> findBySlug(String slug) {
+        log.debug("Finding news by slug: {}", slug);
         
-        Pageable pageable = PageRequest.of(0, limit, Sort.by("publishedAt").descending());
-        return newsArticleRepository.findRecentArticles(pageable);
-    }
-
-    /**
-     * Gets most viewed articles for popular content sections.
-     * Cached for 30 minutes as view counts change moderately.
-     * 
-     * @param limit Maximum number of popular articles to return
-     * @return List of most viewed articles
-     */
-    @Cacheable(value = "popular-news", key = "#limit")
-    public List<NewsArticle> getMostViewedArticles(int limit) {
-        log.debug("Getting most viewed articles - limit: {}", limit);
-        
-        Pageable pageable = PageRequest.of(0, limit, Sort.by("viewCount").descending()
-                .and(Sort.by("publishedAt").descending()));
-        return newsArticleRepository.findMostViewedArticles(pageable);
-    }
-
-    /**
-     * Gets a published article by slug.
-     * Used for individual article pages.
-     * 
-     * @param slug Article slug
-     * @return Optional containing the article if found and published
-     */
-    public Optional<NewsArticle> getPublishedArticleBySlug(String slug) {
-        log.debug("Getting published article by slug: {}", slug);
-        
-        if (!StringUtils.hasText(slug)) {
+        if (slug == null || slug.trim().isEmpty()) {
+            log.warn("News slug is null or empty");
             return Optional.empty();
         }
         
-        return newsArticleRepository.findPublishedBySlug(slug);
-    }
-
-    /**
-     * Searches published articles by text.
-     * 
-     * @param searchTerm Search term
-     * @param page Page number (0-based)
-     * @param size Page size
-     * @return Page of matching articles
-     */
-    public Page<NewsArticle> searchPublishedArticles(String searchTerm, int page, int size) {
-        log.debug("Searching published articles - term: {}, page: {}, size: {}", searchTerm, page, size);
+        Optional<NewsArticle> article = newsArticleRepository.findBySlugAndPublished(slug.trim());
         
-        if (!StringUtils.hasText(searchTerm)) {
-            return getPublishedArticles(page, size);
+        if (article.isEmpty()) {
+            log.warn("News not found for slug={}", slug);
+            return Optional.empty();
         }
         
-        Pageable pageable = PageRequest.of(page, size, Sort.by("publishedAt").descending());
-        return newsArticleRepository.searchPublishedArticles(searchTerm, pageable);
+        log.info("Found news for slug: {}", slug);
+        return Optional.of(mapToDto(article.get()));
     }
 
     /**
-     * Gets articles by author.
-     * 
-     * @param author Author name
-     * @param page Page number (0-based)
-     * @param size Page size
-     * @return Page of articles by the author
+     * Find a published news article by id.
+     *
+     * @param id article id
+     * @return optional NewsArticleResponseDto if exists and is published
      */
-    public Page<NewsArticle> getArticlesByAuthor(String author, int page, int size) {
-        log.debug("Getting articles by author: {}, page: {}, size: {}", author, page, size);
+    public Optional<NewsArticleResponseDto> findById(UUID id) {
+        log.debug("Finding news by id: {}", id);
         
-        if (!StringUtils.hasText(author)) {
-            return getPublishedArticles(page, size);
+        if (id == null) {
+            log.warn("News id is null");
+            return Optional.empty();
         }
         
-        Pageable pageable = PageRequest.of(page, size, Sort.by("publishedAt").descending());
-        return newsArticleRepository.findByAuthor(author, pageable);
-    }
-
-    /**
-     * Gets articles by tag.
-     * 
-     * @param tag Tag to search for
-     * @param page Page number (0-based)
-     * @param size Page size
-     * @return Page of articles with the tag
-     */
-    public Page<NewsArticle> getArticlesByTag(String tag, int page, int size) {
-        log.debug("Getting articles by tag: {}, page: {}, size: {}", tag, page, size);
+        Optional<NewsArticle> article = newsArticleRepository.findById(id)
+                .filter(a -> a.getIsPublished() && a.getIsActive());
         
-        if (!StringUtils.hasText(tag)) {
-            return getPublishedArticles(page, size);
+        if (article.isEmpty()) {
+            log.warn("News not found for id={}", id);
+            return Optional.empty();
         }
         
-        String tagJson = "[\"" + tag + "\"]";
-        Pageable pageable = PageRequest.of(page, size, Sort.by("publishedAt").descending());
-        return newsArticleRepository.findByTag(tagJson, pageable);
+        log.info("Found news for id: {}", id);
+        return Optional.of(mapToDto(article.get()));
     }
 
     /**
-     * Gets articles published in a date range.
-     * 
-     * @param startDate Start date (inclusive)
-     * @param endDate End date (inclusive)
-     * @param page Page number (0-based)
-     * @param size Page size
-     * @return Page of articles in the date range
+     * Basic full-text search in published news (title/summary/content).
+     *
+     * @param query text query
+     * @param pageable pagination
+     * @return page of NewsArticleResponseDto
      */
-    public Page<NewsArticle> getArticlesByDateRange(LocalDateTime startDate, LocalDateTime endDate, 
-                                                   int page, int size) {
-        log.debug("Getting articles by date range: {} to {}, page: {}, size: {}", 
-                 startDate, endDate, page, size);
+    public Page<NewsArticleResponseDto> search(String query, Pageable pageable) {
+        log.debug("Searching news. query='{}', pageable={}", query, pageable);
         
-        Pageable pageable = PageRequest.of(page, size, Sort.by("publishedAt").descending());
-        return newsArticleRepository.findByPublishedDateRange(startDate, endDate, pageable);
-    }
-
-    /**
-     * Increments the view count of an article.
-     * Used for analytics tracking when articles are viewed.
-     * 
-     * @param articleId Article ID
-     */
-    @Transactional
-    public void incrementViewCount(UUID articleId) {
-        log.debug("Incrementing view count for article: {}", articleId);
-        
-        try {
-            newsArticleRepository.incrementViewCount(articleId);
-            // Evict cache entries that might be affected by view count changes
-            evictPopularNewsCache();
-        } catch (Exception e) {
-            log.warn("Failed to increment view count for article {}: {}", articleId, e.getMessage());
-        }
-    }
-
-    /**
-     * Gets available tags for filtering.
-     * Cached for 1 hour as tags don't change frequently.
-     * 
-     * @return List of available tags
-     */
-    @Cacheable(value = "news-tags")
-    public List<String> getAvailableTags() {
-        log.debug("Getting available tags");
-        return newsArticleRepository.findDistinctTags();
-    }
-
-    /**
-     * Gets available authors for filtering.
-     * Cached for 1 hour as authors don't change frequently.
-     * 
-     * @return List of available authors
-     */
-    @Cacheable(value = "news-authors")
-    public List<String> getAvailableAuthors() {
-        log.debug("Getting available authors");
-        return newsArticleRepository.findDistinctAuthors();
-    }
-
-    /*
-     * ADMIN METHODS - For content management
-     */
-    
-    /**
-     * Gets all articles with pagination (for admin).
-     * 
-     * @param page Page number (0-based)
-     * @param size Page size
-     * @return Page of all articles
-     */
-    public Page<NewsArticle> getAllArticles(int page, int size) {
-        log.debug("Getting all articles - page: {}, size: {}", page, size);
-        
-        Pageable pageable = PageRequest.of(page, size, Sort.by("createdAt").descending());
-        return newsArticleRepository.findAll(pageable);
-    }
-
-    /**
-     * Gets an article by ID (for admin).
-     * 
-     * @param id Article ID
-     * @return Optional containing the article if found
-     */
-    public Optional<NewsArticle> getArticleById(UUID id) {
-        log.debug("Getting article by ID: {}", id);
-        return newsArticleRepository.findById(id);
-    }
-
-    /**
-     * Creates a new article.
-     * 
-     * @param article Article to create
-     * @return Created article
-     */
-    @Transactional
-    @CacheEvict(value = {"published-news", "featured-news", "recent-news", "popular-news", 
-                        "news-tags", "news-authors"}, allEntries = true)
-    public NewsArticle createArticle(NewsArticle article) {
-        log.info("Creating new article: {}", article.getTitle());
-        
-        validateArticleForCreation(article);
-        NewsArticle savedArticle = newsArticleRepository.save(article);
-        
-        log.info("Article created successfully with ID: {}", savedArticle.getId());
-        return savedArticle;
-    }
-
-    /**
-     * Updates an existing article.
-     * 
-     * @param article Article to update
-     * @return Updated article
-     */
-    @Transactional
-    @CacheEvict(value = {"published-news", "featured-news", "recent-news", "popular-news", 
-                        "news-tags", "news-authors"}, allEntries = true)
-    public NewsArticle updateArticle(NewsArticle article) {
-        log.info("Updating article: {}", article.getId());
-        
-        validateArticleForUpdate(article);
-        NewsArticle savedArticle = newsArticleRepository.save(article);
-        
-        log.info("Article updated successfully: {}", savedArticle.getId());
-        return savedArticle;
-    }
-
-    /**
-     * Updates the featured status of an article.
-     * 
-     * @param articleId Article ID
-     * @param isFeatured New featured status
-     */
-    @Transactional
-    @CacheEvict(value = {"featured-news"}, allEntries = true)
-    public void updateFeaturedStatus(UUID articleId, boolean isFeatured) {
-        log.info("Updating featured status for article {}: {}", articleId, isFeatured);
-        
-        newsArticleRepository.updateFeaturedStatus(articleId, isFeatured);
-    }
-
-    /**
-     * Updates the published status of an article.
-     * 
-     * @param articleId Article ID
-     * @param isPublished New published status
-     */
-    @Transactional
-    @CacheEvict(value = {"published-news", "featured-news", "recent-news"}, allEntries = true)
-    public void updatePublishedStatus(UUID articleId, boolean isPublished) {
-        log.info("Updating published status for article {}: {}", articleId, isPublished);
-        
-        newsArticleRepository.updatePublishedStatus(articleId, isPublished);
-    }
-
-    /**
-     * Updates the active status of an article.
-     * 
-     * @param articleId Article ID
-     * @param isActive New active status
-     */
-    @Transactional
-    @CacheEvict(value = {"published-news", "featured-news", "recent-news", "popular-news"}, allEntries = true)
-    public void updateActiveStatus(UUID articleId, boolean isActive) {
-        log.info("Updating active status for article {}: {}", articleId, isActive);
-        
-        newsArticleRepository.updateActiveStatus(articleId, isActive);
-    }
-
-    /**
-     * Deletes an article.
-     * 
-     * @param articleId Article ID
-     */
-    @Transactional
-    @CacheEvict(value = {"published-news", "featured-news", "recent-news", "popular-news", 
-                        "news-tags", "news-authors"}, allEntries = true)
-    public void deleteArticle(UUID articleId) {
-        log.info("Deleting article: {}", articleId);
-        
-        if (!newsArticleRepository.existsById(articleId)) {
-            throw new IllegalArgumentException("Article not found with ID: " + articleId);
+        if (query == null || query.isBlank()) {
+            log.warn("Search query is null or blank");
+            return Page.empty(pageable);
         }
         
-        newsArticleRepository.deleteById(articleId);
-        log.info("Article deleted successfully: {}", articleId);
+        Page<NewsArticle> page = newsArticleRepository.searchPublishedArticles(query.trim(), pageable);
+        
+        log.info("Search '{}' returned {} items", query, page.getNumberOfElements());
+        
+        return page.map(this::mapToDto);
     }
 
-    /*
-     * ANALYTICS METHODS
-     */
-    
     /**
-     * Gets article statistics.
-     * 
-     * @return Article statistics
+     * Get recent published news articles.
+     *
+     * @param limit maximum number of recent articles
+     * @return list of recent NewsArticleResponseDto
      */
-    public NewsStatistics getStatistics() {
+    public List<NewsArticleResponseDto> getRecent(int limit) {
+        log.debug("Fetching recent news. limit={}", limit);
+        
+        int safeLimit = validateLimit(limit);
+        List<NewsArticle> articles = newsArticleRepository.findRecentPublishedArticles(
+                org.springframework.data.domain.PageRequest.of(0, safeLimit));
+        
+        List<NewsArticleResponseDto> result = articles.stream()
+                .map(this::mapToDto)
+                .toList();
+        
+        log.info("Fetched {} recent news", result.size());
+        
+        return result;
+    }
+
+    /**
+     * Get high view count news articles.
+     *
+     * @param limit maximum number of popular articles
+     * @return list of popular NewsArticleResponseDto
+     */
+    public List<NewsArticleResponseDto> getPopular(int limit) {
+        log.debug("Fetching popular news. limit={}", limit);
+        
+        int safeLimit = validateLimit(limit);
+        List<NewsArticle> articles = newsArticleRepository.findMostViewedArticles(
+                org.springframework.data.domain.PageRequest.of(0, safeLimit));
+        
+        List<NewsArticleResponseDto> result = articles.stream()
+                .map(this::mapToDto)
+                .toList();
+        
+        log.info("Fetched {} popular news", result.size());
+        
+        return result;
+    }
+
+    /**
+     * Get news articles by tag.
+     *
+     * @param tag tag to search for
+     * @param pageable pagination
+     * @return page of NewsArticleResponseDto
+     */
+    public Page<NewsArticleResponseDto> getByTag(String tag, Pageable pageable) {
+        log.debug("Fetching news by tag: {}, pageable={}", tag, pageable);
+        
+        if (tag == null || tag.trim().isEmpty()) {
+            log.warn("Tag is null or empty");
+            return Page.empty(pageable);
+        }
+        
+        Page<NewsArticle> page = newsArticleRepository.findByTagContaining(tag.trim(), pageable);
+        
+        log.info("Found {} news articles for tag: {}", page.getNumberOfElements(), tag);
+        
+        return page.map(this::mapToDto);
+    }
+
+    /**
+     * Get news articles by author.
+     *
+     * @param author author name to search for
+     * @param pageable pagination
+     * @return page of NewsArticleResponseDto
+     */
+    public Page<NewsArticleResponseDto> getByAuthor(String author, Pageable pageable) {
+        log.debug("Fetching news by author: {}, pageable={}", author, pageable);
+        
+        if (author == null || author.trim().isEmpty()) {
+            log.warn("Author is null or empty");
+            return Page.empty(pageable);
+        }
+        
+        Page<NewsArticle> page = newsArticleRepository.findByAuthorContainingIgnoreCase(author.trim(), pageable);
+        
+        log.info("Found {} news articles for author: {}", page.getNumberOfElements(), author);
+        
+        return page.map(this::mapToDto);
+    }
+
+    /**
+     * Get news statistics.
+     *
+     * @return map containing news statistics
+     */
+    public java.util.Map<String, Object> getStatistics() {
         log.debug("Getting news statistics");
         
-        long totalPublished = newsArticleRepository.countPublishedArticles();
-        long totalFeatured = newsArticleRepository.countFeaturedArticles();
-        long totalViews = newsArticleRepository.getTotalViewCount();
-        double averageViews = newsArticleRepository.getAverageViewCount();
+        java.util.Map<String, Object> stats = new java.util.HashMap<>();
         
-        return NewsStatistics.builder()
-                .totalPublishedArticles(totalPublished)
-                .totalFeaturedArticles(totalFeatured)
-                .totalViewCount(totalViews)
-                .averageViewCount(averageViews)
-                .build();
+        Long totalPublished = newsArticleRepository.countPublishedArticles();
+        Long totalFeatured = newsArticleRepository.countFeaturedArticles();
+        
+        stats.put("totalPublished", totalPublished);
+        stats.put("totalFeatured", totalFeatured);
+        
+        log.info("Retrieved news statistics: {} published, {} featured", totalPublished, totalFeatured);
+        
+        return stats;
+    }
+
+    /**
+     * Increment view count for a news article (async operation).
+     *
+     * @param articleId article id to increment views
+     */
+    @Async
+    public void incrementViewCount(UUID articleId) {
+        log.debug("Incrementing view count for article: {}", articleId);
+        try {
+            newsArticleRepository.incrementViewCount(articleId);
+            log.info("View count incremented for article: {}", articleId);
+        } catch (Exception e) {
+            log.error("Failed to increment view count for article: {}", articleId, e);
+        }
+    }
+
+    /**
+     * Get all available tags from published articles.
+     *
+     * @return list of distinct tags
+     */
+    @Cacheable(value = "news-tags", key = "'all'")
+    public List<String> getAvailableTags() {
+        log.debug("Getting available news tags");
+        List<String> tags = newsArticleRepository.findDistinctTags();
+        log.info("Found {} distinct news tags", tags.size());
+        return tags;
+    }
+
+    /**
+     * Get all available authors from published articles.
+     *
+     * @return list of distinct authors
+     */
+    @Cacheable(value = "news-authors", key = "'all'")
+    public List<String> getAvailableAuthors() {
+        log.debug("Getting available news authors");
+        List<String> authors = newsArticleRepository.findDistinctAuthors();
+        log.info("Found {} distinct news authors", authors.size());
+        return authors;
     }
 
     /*
-     * CACHE MANAGEMENT METHODS
+     * PRIVATE UTILITY METHODS
      */
-    
+
     /**
-     * Evicts all news-related caches.
-     * Used when content is updated.
+     * Map NewsArticle entity to NewsArticleResponseDto.
+     *
+     * @param entity source entity
+     * @return response dto
      */
-    @CacheEvict(value = {"published-news", "featured-news", "recent-news", "popular-news", 
-                        "news-tags", "news-authors"}, allEntries = true)
-    public void evictAllCaches() {
-        log.info("Evicting all news caches");
+    private NewsArticleResponseDto mapToDto(NewsArticle entity) {
+        return NewsArticleResponseDto.fromEntityForList(entity);
     }
 
     /**
-     * Evicts popular news cache.
-     * Used when view counts change.
+     * Validate and normalize limit parameter.
+     *
+     * @param limit input limit
+     * @return validated limit within bounds
      */
-    @CacheEvict(value = "popular-news", allEntries = true)
-    public void evictPopularNewsCache() {
-        log.debug("Evicting popular news cache");
-    }
-
-    /*
-     * VALIDATION METHODS
-     */
-    
-    /**
-     * Validates article data for creation.
-     * 
-     * @param article Article to validate
-     */
-    private void validateArticleForCreation(NewsArticle article) {
-        if (article == null) {
-            throw new IllegalArgumentException("Article cannot be null");
+    private int validateLimit(int limit) {
+        if (limit < MIN_LIMIT) {
+            log.warn("Limit {} is below minimum {}, using {}", limit, MIN_LIMIT, MIN_LIMIT);
+            return MIN_LIMIT;
         }
-        
-        if (!StringUtils.hasText(article.getTitle())) {
-            throw new IllegalArgumentException("Article title is required");
+        if (limit > MAX_LIMIT) {
+            log.warn("Limit {} exceeds maximum {}, using {}", limit, MAX_LIMIT, MAX_LIMIT);
+            return MAX_LIMIT;
         }
-        
-        if (!StringUtils.hasText(article.getContent())) {
-            throw new IllegalArgumentException("Article content is required");
-        }
-        
-        // Check slug uniqueness
-        if (StringUtils.hasText(article.getSlug()) && 
-            newsArticleRepository.existsBySlug(article.getSlug())) {
-            throw new IllegalArgumentException("Article slug already exists: " + article.getSlug());
-        }
-    }
-
-    /**
-     * Validates article data for update.
-     * 
-     * @param article Article to validate
-     */
-    private void validateArticleForUpdate(NewsArticle article) {
-        if (article == null || article.getId() == null) {
-            throw new IllegalArgumentException("Article and ID cannot be null");
-        }
-        
-        if (!newsArticleRepository.existsById(article.getId())) {
-            throw new IllegalArgumentException("Article not found with ID: " + article.getId());
-        }
-        
-        if (!StringUtils.hasText(article.getTitle())) {
-            throw new IllegalArgumentException("Article title is required");
-        }
-        
-        if (!StringUtils.hasText(article.getContent())) {
-            throw new IllegalArgumentException("Article content is required");
-        }
-        
-        // Check slug uniqueness excluding current article
-        if (StringUtils.hasText(article.getSlug()) && 
-            newsArticleRepository.existsBySlugAndIdNot(article.getSlug(), article.getId())) {
-            throw new IllegalArgumentException("Article slug already exists: " + article.getSlug());
-        }
-    }
-
-    /*
-     * INNER CLASSES
-     */
-    
-    /**
-     * Statistics data for news articles.
-     */
-    @lombok.Data
-    @lombok.Builder
-    public static class NewsStatistics {
-        private long totalPublishedArticles;
-        private long totalFeaturedArticles;
-        private long totalViewCount;
-        private double averageViewCount;
+        return limit;
     }
 }

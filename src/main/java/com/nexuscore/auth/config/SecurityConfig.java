@@ -1,10 +1,13 @@
 package com.nexuscore.auth.config;
 
+import com.nexuscore.common.filter.RateLimitingFilter;
 import com.nexuscore.common.filter.TenantResolutionFilter;
 import com.nexuscore.auth.security.JwtAuthenticationEntryPoint;
 import com.nexuscore.auth.security.JwtAuthenticationFilter;
 import com.nexuscore.auth.security.JwtUtil;
 import com.nexuscore.auth.service.CustomUserDetailsService;
+import org.springframework.boot.web.servlet.FilterRegistrationBean;
+import org.springframework.core.Ordered;
 import com.nexuscore.common.repository.TenantRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
@@ -78,6 +81,8 @@ public class SecurityConfig {
             .csrf(AbstractHttpConfigurer::disable)
             
             .cors(cors -> cors.configurationSource(corsConfigurationSource()))
+            
+            .addFilterBefore(rateLimitingFilter(), UsernamePasswordAuthenticationFilter.class)
             
             .addFilterBefore(jwtAuthenticationFilter(), UsernamePasswordAuthenticationFilter.class)
             
@@ -165,6 +170,45 @@ public class SecurityConfig {
     }
 
     /**
+     * Rate limiting filter bean
+     * 
+     * Configures rate limiting to 100 requests per minute per IP,
+     * excluding health checks and Swagger documentation endpoints.
+     * 
+     * @return RateLimitingFilter configured rate limiting filter
+     */
+    @Bean
+    public RateLimitingFilter rateLimitingFilter() {
+        return new RateLimitingFilter(
+            100,
+            60,
+            new String[] {
+                "/api/actuator/health",
+                "/v3/api-docs",
+                "/v3/api-docs/*",
+                "/swagger-ui/*",
+                "/swagger-ui.html"
+            }
+        );
+    }
+
+    /**
+     * Rate limiting filter registration bean
+     * 
+     * Ensures the rate limiting filter runs first in the filter chain
+     * by setting it to highest precedence.
+     * 
+     * @param filter the rate limiting filter to register
+     * @return FilterRegistrationBean configured registration bean
+     */
+    @Bean
+    public FilterRegistrationBean<RateLimitingFilter> rateLimitingFilterRegistration(RateLimitingFilter filter) {
+        FilterRegistrationBean<RateLimitingFilter> reg = new FilterRegistrationBean<>(filter);
+        reg.setOrder(Ordered.HIGHEST_PRECEDENCE);
+        return reg;
+    }
+
+    /**
      * CORS configuration source
      * 
      * Configures Cross-Origin Resource Sharing (CORS) policies
@@ -174,22 +218,25 @@ public class SecurityConfig {
      */
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
-        CorsConfiguration configuration = new CorsConfiguration();
-        
-        configuration.setAllowedOriginPatterns(Arrays.asList(
-            "http://localhost:3000",
-            "http://localhost:3001",
-            "http://localhost:8080",
+        UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
+
+        CorsConfiguration publicCors = new CorsConfiguration();
+        publicCors.setAllowedOriginPatterns(Arrays.asList("*"));
+        publicCors.setAllowedMethods(Arrays.asList("GET", "POST", "PUT", "DELETE", "OPTIONS", "PATCH", "HEAD"));
+        publicCors.setAllowedHeaders(Arrays.asList("*"));
+        publicCors.setExposedHeaders(Arrays.asList("X-Total-Count"));
+        publicCors.setAllowCredentials(false);
+        publicCors.setMaxAge(3600L);
+        source.registerCorsConfiguration("/api/public/**", publicCors);
+
+        CorsConfiguration privateCors = new CorsConfiguration();
+        privateCors.setAllowedOriginPatterns(Arrays.asList(
+            "http://localhost:*",
             "https://*.nexuscore.com",
-            "https://*.nexuscore.local",
-            "*"
+            "https://*.nexuscore.local"
         ));
-        
-        configuration.setAllowedMethods(Arrays.asList(
-            "GET", "POST", "PUT", "DELETE", "OPTIONS", "PATCH", "HEAD"
-        ));
-        
-        configuration.setAllowedHeaders(Arrays.asList(
+        privateCors.setAllowedMethods(Arrays.asList("GET", "POST", "PUT", "DELETE", "OPTIONS", "PATCH", "HEAD"));
+        privateCors.setAllowedHeaders(Arrays.asList(
             "Authorization",
             "Content-Type",
             "X-Tenant-ID",
@@ -200,23 +247,18 @@ public class SecurityConfig {
             "Access-Control-Request-Headers",
             "*"
         ));
-        
-        configuration.setExposedHeaders(Arrays.asList(
+        privateCors.setExposedHeaders(Arrays.asList(
             "Authorization",
             "X-Total-Count",
             "X-Tenant-ID",
             "Access-Control-Allow-Origin",
             "Access-Control-Allow-Credentials"
         ));
-        
-        configuration.setAllowCredentials(true);
-        
-        configuration.setMaxAge(3600L);
-        
-        UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
-        source.registerCorsConfiguration("/api/**", configuration);
-        source.registerCorsConfiguration("/**", configuration);
-        
+        privateCors.setAllowCredentials(true);
+        privateCors.setMaxAge(3600L);
+        source.registerCorsConfiguration("/api/**", privateCors);
+        source.registerCorsConfiguration("/**", privateCors);
+
         return source;
     }
 }
