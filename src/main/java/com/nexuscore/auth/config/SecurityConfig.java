@@ -232,6 +232,8 @@ public class SecurityConfig {
         CorsConfiguration privateCors = new CorsConfiguration();
         privateCors.setAllowedOriginPatterns(Arrays.asList(
             "http://localhost:*",
+            "http://*.ts.net:3000",
+            "http://144.91.124.50:3000",
             "https://*.nexuscore.com",
             "https://*.nexuscore.local"
         ));

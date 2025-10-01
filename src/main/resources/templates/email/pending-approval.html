@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Registro exitoso - NexusCore</title>
+    <style>
+        body {
+            font-family: Arial, Helvetica, sans-serif;
+            background-color: #f4f4f4;
+            margin: 0;
+            padding: 20px;
+            -webkit-text-size-adjust: 100%;
+        }
+        .container {
+            max-width: 640px;
+            margin: 0 auto;
+            background: #ffffff;
+            padding: 28px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.06);
+        }
+        .header {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        .brand {
+            font-size: 22px;
+            color: #2c3e50;
+            margin: 0;
+        }
+        .lead {
+            color: #7f8c8d;
+            margin-top: 6px;
+            font-size: 14px;
+        }
+        .greeting {
+            color: #2c3e50;
+            font-size: 16px;
+            margin: 18px 0;
+        }
+        .card {
+            background: #f7fbff;
+            border-left: 4px solid #2d9cdb;
+            padding: 18px;
+            border-radius: 6px;
+            margin: 18px 0;
+        }
+        .muted {
+            color: #95a5a6;
+            font-size: 13px;
+        }
+        .small {
+            font-size: 13px;
+            color: #34495e;
+        }
+        .footer {
+            text-align: center;
+            margin-top: 26px;
+            color: #7f8c8d;
+            font-size: 13px;
+        }
+        @media only screen and (max-width: 480px) {
+            .container { padding: 18px; }
+            .brand { font-size: 18px; }
+        }
+    </style>
+</head>
+<body>
+<div class="container" th:fragment="registration-success-email">
+    <div class="header">
+        <h1 class="brand">✅ Registro exitoso - <span th:text="${brandName}">NexusCore Académico</span></h1>
+        <p class="lead">Tu cuenta ha sido creada correctamente</p>
+    </div>
+
+    <p class="greeting">
+        Hola <strong th:text="${firstName}">Usuario</strong>,
+    </p>
+
+    <p class="small">
+        ¡Gracias por registrarte en <strong th:text="${brandName}">NexusCore Académico</strong>!
+        Nos complace informarte que tu registro fue <strong>exitoso</strong>.
+    </p>
+
+    <div class="card">
+        <p style="margin:0 0 12px 0; color:#34495e;">
+            En este momento, tu cuenta está en proceso de <strong>validación por parte de un administrador</strong>.
+            Una vez se complete la revisión, recibirás un correo de confirmación con el estado de tu acceso a la plataforma.
+        </p>
+    </div>
+
+    <p class="small">
+        Mientras tanto, si tienes alguna pregunta o inconveniente, no dudes en comunicarte con nuestro equipo de soporte.
+    </p>
+
+    <hr style="border:none; border-top:1px solid #ecf0f1; margin:22px 0;">
+    <div class="footer">
+        <p style="margin:6px 0;">
+            ¿Necesitas ayuda? Contacta a soporte: <strong th:text="${supportEmail}">support@nexuscore.com</strong>
+        </p>
+        <p style="margin:6px 0; font-size:12px; color:#b0b7bd;">
+            Este es un mensaje automático, por favor no respondas directamente a este correo.<br/>
+            © <span th:text="${brandName}">NexusCore Académico</span> — Plataforma de Gestión Educativa
+        </p>
+    </div>
+</div>
+</body>
+</html>

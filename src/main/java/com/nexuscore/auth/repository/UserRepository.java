@@ -383,4 +383,8 @@ public interface UserRepository extends JpaRepository<UserEntity, UUID> {
        @Query("SELECT u FROM UserEntity u WHERE u.id = :userId AND u.tenantId = :tenantId AND u.isActive = true")
        Optional<UserEntity> findByIdAndTenantId(@Param("userId") UUID userId,
                      @Param("tenantId") UUID tenantId);
+
+    Optional<UserEntity> findByTenantIdAndEmail(UUID tenantId, String email);
+
+       Optional<UserEntity> findByTenantIdAndUsername(UUID tenantId, String username);
 }

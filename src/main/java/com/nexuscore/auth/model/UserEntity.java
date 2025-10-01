@@ -1,5 +1,6 @@
 package com.nexuscore.auth.model;
 
+import com.nexuscore.common.model.StatusEntity;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -448,4 +449,8 @@ public class UserEntity {
      */
     @Column(name = "temporary_password_sent")
     private Boolean temporaryPasswordSent = false;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "status_id", foreignKey = @ForeignKey(name = "users_status_id_fkey"))
+    private StatusEntity status;
 }

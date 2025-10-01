@@ -1,5 +1,6 @@
 package com.nexuscore.auth.security;
 
+import com.nexuscore.auth.model.RoleEntity;
 import io.jsonwebtoken.*;
 import io.jsonwebtoken.io.Decoders;
 import io.jsonwebtoken.security.Keys;
@@ -12,11 +13,7 @@ import org.springframework.stereotype.Component;
 import javax.crypto.SecretKey;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
-import java.util.Date;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.UUID;
+import java.util.*;
 import java.util.stream.Collectors;
 
 /**
@@ -58,14 +55,15 @@ public class JwtUtil {
 
     /**
      * Generates an access token for authenticated user
-     * 
+     *
      * @param authentication Spring Security authentication object
-     * @param tenantId UUID of the tenant/organization
-     * @param userId UUID of the user
-     * @param isFirstLogin boolean indicating if this is user's first login
+     * @param tenantId       UUID of the tenant/organization
+     * @param userId         UUID of the user
+     * @param isFirstLogin   boolean indicating if this is user's first login
+     * @param roles
      * @return String JWT access token
      */
-    public String generateAccessToken(Authentication authentication, UUID tenantId, UUID userId, boolean isFirstLogin) {
+    public String generateAccessToken(Authentication authentication, UUID tenantId, UUID userId, boolean isFirstLogin, Set<RoleEntity> roles) {
         CustomUserPrincipal userPrincipal = (CustomUserPrincipal) authentication.getPrincipal();
         
         return generateToken(
@@ -75,7 +73,8 @@ public class JwtUtil {
             extractAuthorities(authentication),
             jwtExpirationMs,
             TokenType.ACCESS,
-            isFirstLogin
+            isFirstLogin,
+            roles
         );
     }
 
@@ -87,7 +86,7 @@ public class JwtUtil {
      * @param userId UUID of the user
      * @return String JWT refresh token
      */
-    public String generateRefreshToken(String username, UUID tenantId, UUID userId) {
+    public String generateRefreshToken(String username, UUID tenantId, UUID userId, Set<RoleEntity> roles) {
         return generateToken(
             username,
             tenantId,
@@ -95,7 +94,8 @@ public class JwtUtil {
             null,
             jwtRefreshExpirationMs,
             TokenType.REFRESH,
-            false
+            false,
+            roles
         );
     }
 
@@ -107,7 +107,7 @@ public class JwtUtil {
      * @param userId UUID of the user
      * @return String JWT password reset token (short-lived)
      */
-    public String generatePasswordResetToken(String username, UUID tenantId, UUID userId) {
+    public String generatePasswordResetToken(String username, UUID tenantId, UUID userId, Set<RoleEntity> roles) {
         return generateToken(
             username,
             tenantId,
@@ -115,7 +115,8 @@ public class JwtUtil {
             null,
             900000,
             TokenType.PASSWORD_RESET,
-            false
+            false,
+            roles
         );
     }
 
@@ -133,16 +134,22 @@ public class JwtUtil {
      */
     private String generateToken(String username, UUID tenantId, UUID userId, 
                                 List<String> authorities, long expirationMs, 
-                                TokenType tokenType, boolean isFirstLogin) {
+                                TokenType tokenType, boolean isFirstLogin,Set<RoleEntity> roles) {
         
         Instant now = Instant.now();
         Instant expiration = now.plus(expirationMs, ChronoUnit.MILLIS);
+
+        Set<String> roleNames = roles
+                .stream()
+                .map(RoleEntity::getName)
+                .collect(Collectors.toSet());
         
         Map<String, Object> claims = new HashMap<>();
         claims.put("tenant_id", tenantId.toString());
         claims.put("user_id", userId.toString());
         claims.put("token_type", tokenType.toString());
         claims.put("first_login", isFirstLogin);
+        claims.put("roles", roleNames);
         
         if (authorities != null && tokenType == TokenType.ACCESS) {
             claims.put("authorities", authorities);
