@@ -10,7 +10,6 @@ import com.nexuscore.academic.exception.AcademicGradeNotFoundException;
 import com.nexuscore.academic.exception.AcademicGradeHasStudentsException;
 import com.nexuscore.academic.exception.DuplicateAcademicGradeException;
 import com.nexuscore.academic.exception.GradeCapacityExceededException;
-import com.nexuscore.academic.exception.EnrollmentClosedException;
 import com.nexuscore.academic.model.AcademicGrade;
 import com.nexuscore.academic.repository.AcademicGradeRepository;
 import com.nexuscore.common.exception.BusinessException;

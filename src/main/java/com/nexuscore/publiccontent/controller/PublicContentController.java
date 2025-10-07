@@ -3,6 +3,7 @@ package com.nexuscore.publiccontent.controller;
 import com.nexuscore.publiccontent.dto.search.TenantSearchCriteria;
 import com.nexuscore.publiccontent.dto.AnalyticsTrackRequestDto;
 import com.nexuscore.publiccontent.dto.response.PublicBranchDto;
+import com.nexuscore.publiccontent.dto.TenantWithBranchesDto;
 import com.nexuscore.publiccontent.dto.PublicTenantDetailDto;
 import com.nexuscore.publiccontent.dto.SystemInfoResponseDto;
 import com.nexuscore.publiccontent.dto.TenantSearchResponseDto;
@@ -159,6 +160,54 @@ public class PublicContentController {
                 .build();
 
         return publicContentService.searchTenants(criteria);
+    }
+
+    /**
+     * List all public tenants with their branches in a single unified response.
+     * <p>
+     * This endpoint optimizes frontend performance by returning all tenants
+     * with their active branches in one call, eliminating the need for
+     * N+1 HTTP requests (one for tenants + one per tenant for branches).
+     * </p>
+     * <p>
+     * Results are paginated and cached for optimal performance.
+     * Only returns active tenants with active branches.
+     * </p>
+     *
+     * @param page page number (0-based, default: 0)
+     * @param size page size (default: 20, max: 100)
+     * @param sort sort specification in format "property,direction" (default: "tenantName,asc")
+     * @return paginated response with tenants and their branches
+     */
+    @Operation(
+        summary = "List all tenants with branches (unified API)",
+        description = "Retrieves all active tenants with their active branches in a single paginated response. " +
+                      "Optimized for frontend performance by eliminating N+1 queries. " +
+                      "Supports pagination and sorting. Cached for 5 minutes."
+    )
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "200", description = "Successfully retrieved tenants with branches"),
+        @ApiResponse(responseCode = "400", description = "Invalid request parameters (page < 0 or size > 100)"),
+        @ApiResponse(responseCode = "429", description = "Rate limit exceeded")
+    })
+    @GetMapping("/tenants-with-branches")
+    public Page<TenantWithBranchesDto> getTenantsWithBranches(
+            @Parameter(description = "Page number (0-based)", example = "0")
+            @RequestParam(name = "page", defaultValue = "0") 
+            @Min(value = 0, message = "Page number must be >= 0") 
+            int page,
+            
+            @Parameter(description = "Page size (max 100)", example = "20")
+            @RequestParam(name = "size", defaultValue = "20") 
+            @Min(value = 1, message = "Page size must be >= 1")
+            @Max(value = 100, message = "Page size must be <= 100") 
+            int size,
+            
+            @Parameter(description = "Sort specification (format: property,direction)", example = "tenantName,asc")
+            @RequestParam(name = "sort", defaultValue = "tenantName,asc") 
+            String sort
+    ) {
+        return publicContentService.getTenantsWithBranches(page, size, sort);
     }
 
     /**

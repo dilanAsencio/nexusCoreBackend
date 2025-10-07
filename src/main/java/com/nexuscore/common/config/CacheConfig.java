@@ -70,6 +70,11 @@ public class CacheConfig {
         cacheConfigs.put("public-suggestions", defaultConfig.entryTtl(Duration.ofSeconds(60)));
         cacheConfigs.put("public-tenant-detail", defaultConfig.entryTtl(Duration.ofSeconds(300)));
 
+        cacheConfigs.put("tenants-with-branches", defaultConfig.entryTtl(Duration.ofSeconds(300))); // 5 minutes
+
+        cacheConfigs.put("campus-grades", defaultConfig.entryTtl(Duration.ofSeconds(600))); // 10 minutes
+        cacheConfigs.put("campus-academic-structure", defaultConfig.entryTtl(Duration.ofSeconds(600))); // 10 minutes
+
         cacheConfigs.put("public-news", defaultConfig.entryTtl(Duration.ofSeconds(300)));
         cacheConfigs.put("public-news-featured", defaultConfig.entryTtl(Duration.ofSeconds(300)));
         cacheConfigs.put("public-news-by-slug", defaultConfig.entryTtl(Duration.ofSeconds(600)));

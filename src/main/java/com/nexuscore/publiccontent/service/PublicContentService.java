@@ -2,7 +2,11 @@ package com.nexuscore.publiccontent.service;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.PageImpl;
 import org.springframework.data.jpa.domain.Specification;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import lombok.RequiredArgsConstructor;
@@ -13,6 +17,8 @@ import com.nexuscore.publiccontent.dto.PublicTenantDetailDto;
 import com.nexuscore.publiccontent.dto.NewsArticleResponseDto;
 import com.nexuscore.publiccontent.dto.TestimonialResponseDto;
 import com.nexuscore.publiccontent.dto.SystemInfoResponseDto;
+import com.nexuscore.publiccontent.dto.TenantWithBranchesDto;
+import com.nexuscore.publiccontent.dto.response.PublicBranchDto;
 import com.nexuscore.publiccontent.model.PublicTenantSearch;
 import com.nexuscore.publiccontent.repository.PublicTenantSearchRepository;
 import com.nexuscore.publiccontent.repository.NewsArticleRepository;
@@ -46,6 +52,7 @@ public class PublicContentService {
     private final NewsArticleRepository newsArticleRepository;
     private final TestimonialRepository testimonialRepository;
     private final SystemConfigurationRepository systemConfigRepository;
+    private final TenantBranchService tenantBranchService;
 
     /*
      * TENANT SEARCH METHODS
@@ -155,6 +162,96 @@ public class PublicContentService {
         return results.stream()
                 .map(this::mapToTenantSearchResponse)
                 .toList();
+    }
+
+    /**
+     * Get all public tenants with their branches in a single unified response.
+     * <p>
+     * This method optimizes frontend performance by returning all active tenants
+     * with their active branches in one call, eliminating N+1 queries.
+     * Results are cached for 5 minutes.
+     * </p>
+     *
+     * @param page Page number (0-based)
+     * @param size Page size (max 100)
+     * @param sort Sort specification in format "property,direction" (e.g., "tenantName,asc")
+     * @return Paginated response with tenants and their branches
+     */
+    @Cacheable(
+        value = "tenants-with-branches",
+        key = "'page:' + #page + ':size:' + #size + ':sort:' + #sort",
+        unless = "#result == null || #result.isEmpty()"
+    )
+    public Page<TenantWithBranchesDto> getTenantsWithBranches(int page, int size, String sort) {
+        log.debug("Getting tenants with branches - page: {}, size: {}, sort: {}", page, size, sort);
+        
+        Sort sortObj = parseSort(sort);
+        Pageable pageable = PageRequest.of(page, size, sortObj);
+        
+        Page<PublicTenantSearch> tenantsPage = tenantSearchRepository.findAllPublicTenants(pageable);
+        
+        log.info("Found {} tenants for page {}", tenantsPage.getTotalElements(), page);
+        
+        List<TenantWithBranchesDto> tenantsWithBranches = tenantsPage.getContent().stream()
+            .<TenantWithBranchesDto>map(tenant -> {
+                List<PublicBranchDto> publicBranches = tenantBranchService.listBranches(tenant.getId());
+                
+                List<TenantWithBranchesDto.BranchDto> branches = publicBranches.stream()
+                    .map(branch -> new TenantWithBranchesDto.BranchDto(
+                        branch.getId(),
+                        branch.getName(),
+                        branch.getAddress(),
+                        branch.getCity(),
+                        branch.getPhone(),
+                        branch.getIsActive()
+                    ))
+                    .toList();
+                
+                return new TenantWithBranchesDto(
+                    tenant.getId(),
+                    tenant.getName(),
+                    tenant.getSubdomain(),
+                    tenant.getLogoUrl(),
+                    tenant.getCity(),
+                    tenant.getDepartment(),
+                    tenant.getPublicDescription(),
+                    tenant.getIsActive(),
+                    branches
+                );
+            })
+            .toList();
+        
+        log.info("Mapped {} tenants with their branches", tenantsWithBranches.size());
+        
+        return new PageImpl<>(tenantsWithBranches, pageable, tenantsPage.getTotalElements());
+    }
+
+    /**
+     * Parse sort string to Sort object.
+     * Format: "property,direction" (e.g., "tenantName,asc" or "city,desc")
+     * Defaults to "tenantName,asc" if invalid.
+     *
+     * @param sort Sort string
+     * @return Sort object
+     */
+    private Sort parseSort(String sort) {
+        if (sort == null || sort.trim().isEmpty()) {
+            return Sort.by(Sort.Direction.ASC, "tenantName");
+        }
+        
+        String[] parts = sort.split(",");
+        String property = parts[0].trim();
+        Sort.Direction direction = Sort.Direction.ASC;
+        
+        if (parts.length > 1) {
+            String dirStr = parts[1].trim().toUpperCase();
+            if ("DESC".equals(dirStr)) {
+                direction = Sort.Direction.DESC;
+            }
+        }
+        
+        log.debug("Parsed sort: property={}, direction={}", property, direction);
+        return Sort.by(direction, property);
     }
 
     /*

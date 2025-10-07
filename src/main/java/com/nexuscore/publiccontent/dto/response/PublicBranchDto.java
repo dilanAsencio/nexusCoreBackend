@@ -63,4 +63,7 @@ public class PublicBranchDto {
     
     @Schema(description = "Indicates if this is the main campus of the institution", example = "true")
     Boolean main;
+    
+    @Schema(description = "Indicates if the branch is currently active and operational", example = "true")
+    Boolean isActive;
 }
