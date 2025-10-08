@@ -13,8 +13,8 @@ services:
       - SPRING_DATASOURCE_URL=jdbc:postgresql://100.125.137.18:5432/nexuscore
       - SPRING_DATASOURCE_USERNAME=nexuscore_user
       - SPRING_DATASOURCE_PASSWORD=nexuscore_password
-      - SPRING_REDIS_HOST=redis
-      - SPRING_REDIS_PORT=6379
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
     ports:
       - "8080:8080"
     networks:
@@ -27,6 +27,7 @@ services:
       - "6379:6379"
     networks:
       - nexuscore-network
+      
   mailhog:
     image: mailhog/mailhog:latest
     container_name: nexuscore-mailhog
@@ -36,6 +37,7 @@ services:
     restart: unless-stopped
     networks:
       - nexuscore-network
+
 networks:
   nexuscore-network:
     driver: bridge
