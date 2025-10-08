@@ -161,8 +161,8 @@ public class AuthService {
         Authentication authentication = new UsernamePasswordAuthenticationToken(userPrincipal, null, authorities);
 
         String accessToken = jwtUtil.generateAccessToken(authentication, tenantId, user.getId(),
-                user.getIsFirstLogin());
-        String refreshToken = jwtUtil.generateRefreshToken(user.getUsername(), tenantId, user.getId());
+                user.getIsFirstLogin(), user.getRoles());
+        String refreshToken = jwtUtil.generateRefreshToken(user.getUsername(), tenantId, user.getId(), user.getRoles());
 
         boolean isFirstLogin = user.getIsFirstLogin();
 
@@ -256,8 +256,8 @@ public class AuthService {
         CustomUserPrincipal userPrincipal = CustomUserPrincipal.create(user);
         Authentication authentication = new UsernamePasswordAuthenticationToken(userPrincipal, null, authorities);
 
-        String accessToken = jwtUtil.generateAccessToken(authentication, tenantId, user.getId(), true);
-        String refreshToken = jwtUtil.generateRefreshToken(user.getUsername(), tenantId, user.getId());
+        String accessToken = jwtUtil.generateAccessToken(authentication, tenantId, user.getId(), true, user.getRoles());
+        String refreshToken = jwtUtil.generateRefreshToken(user.getUsername(), tenantId, user.getId(), user.getRoles());
 
         log.info("Temporary password authentication successful for user: {} in tenant: {}", 
                 user.getUsername(), tenantId);
@@ -270,6 +270,7 @@ public class AuthService {
                 .username(user.getUsername())
                 .permissions(permissions)
                 .isFirstLogin(true)
+                .isPasswordChangeRequired(true)
                 .build();
     }
 
@@ -349,7 +350,7 @@ public class AuthService {
         Authentication authentication = new UsernamePasswordAuthenticationToken(
                 userPrincipal, null, authorities);
 
-        String newAccessToken = jwtUtil.generateAccessToken(authentication, tenantId, userId, user.getIsFirstLogin());
+        String newAccessToken = jwtUtil.generateAccessToken(authentication, tenantId, userId, user.getIsFirstLogin(), user.getRoles());
 
         log.debug("Token refreshed successfully for user: {} in tenant: {}", username, tenantId);
 
@@ -428,7 +429,7 @@ public class AuthService {
 
         UserEntity user = userOpt.get();
 
-        String resetToken = jwtUtil.generatePasswordResetToken(user.getUsername(), user.getTenantId(), user.getId());
+        String resetToken = jwtUtil.generatePasswordResetToken(user.getUsername(), user.getTenantId(), user.getId(), user.getRoles());
         LocalDateTime resetTokenExpiry = LocalDateTime.now().plusHours(passwordResetTokenValidityHours);
 
         user.setPasswordResetToken(resetToken);
@@ -624,7 +625,7 @@ public class AuthService {
      * @param user User entity to get permissions for
      * @return List of permission names
      */
-    private List<String> getUserPermissions(UserEntity user) {
+    public List<String> getUserPermissions(UserEntity user) {
         return user.getRoles().stream()
                 .flatMap(role -> role.getPermissions().stream())
                 .map(PermissionEntity::getName)

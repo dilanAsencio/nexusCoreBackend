@@ -72,6 +72,8 @@ public class AuthResponseDTOs {
          * When true, the client should prompt for password change.
          */
         private Boolean isFirstLogin;
+
+        private Boolean isPasswordChangeRequired;
     }
 
     /**

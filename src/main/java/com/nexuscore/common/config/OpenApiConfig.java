@@ -131,7 +131,7 @@ public class OpenApiConfig {
                                 .description("Local demo tenant via subdomain");
 
                 Server developmentServer = new Server()
-                                .url("http://localhost:" + serverPort)
+                                .url("http://144.91.124.50:" + serverPort)
                                 .description("Development server");
 
                 Server stagingServer = new Server()

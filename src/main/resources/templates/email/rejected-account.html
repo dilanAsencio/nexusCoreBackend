@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Cuenta no aprobada - NexusCore</title>
+    <style>
+        body { font-family: Arial, Helvetica, sans-serif; background:#f4f4f4; margin:0; padding:20px; }
+        .container { max-width:640px; margin:0 auto; background:#fff; padding:28px; border-radius:10px; box-shadow:0 2px 10px rgba(0,0,0,0.06); }
+        .header { text-align:center; margin-bottom:20px; }
+        .brand { font-size:22px; color:#2c3e50; margin:0; }
+        .lead { color:#7f8c8d; margin-top:6px; font-size:14px; }
+        .greeting { color:#2c3e50; font-size:16px; margin:18px 0; }
+        .card { background:#fff7f7; border-left:4px solid #e74c3c; padding:18px; border-radius:6px; margin:18px 0; }
+        .small { font-size:13px; color:#34495e; }
+        .footer { text-align:center; margin-top:26px; color:#7f8c8d; font-size:13px; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="header">
+        <h1 class="brand">⚠️ Cuenta no aprobada - <span th:text="${brandName}">NexusCore Académico</span></h1>
+        <p class="lead">Tu registro no ha sido aceptado en esta ocasión</p>
+    </div>
+
+    <p class="greeting">Hola <strong th:text="${firstName}">Usuario</strong>,</p>
+
+    <p class="small">
+        Lamentamos informarte que, tras la revisión realizada por el administrador, tu solicitud de registro <strong>no ha sido aprobada</strong>.
+    </p>
+
+    <div class="card">
+        <p style="margin:0 0 12px 0; color:#34495e;">
+            Motivo del rechazo:
+        </p>
+        <p style="margin:0; color:#e74c3c; font-weight:600;" th:text="${rejectionReason}">
+            El documento adjunto no coincidía con los datos suministrados.
+        </p>
+    </div>
+
+    <p class="small">
+        Te animamos a revisar la información e intentarlo nuevamente en el futuro.
+        Nuestro objetivo es que todos los usuarios puedan acceder a la plataforma bajo un proceso de validación claro y seguro.
+    </p>
+
+    <hr style="border:none; border-top:1px solid #ecf0f1; margin:22px 0;">
+    <div class="footer">
+        <p style="margin:6px 0;">¿Tienes dudas? Contacta a soporte: <strong th:text="${supportEmail}">support@nexuscore.com</strong></p>
+        <p style="margin:6px 0; font-size:12px; color:#b0b7bd;">
+            Este es un mensaje automático, por favor no respondas directamente.<br/>
+            © <span th:text="${brandName}">NexusCore Académico</span>
+        </p>
+    </div>
+</div>
+</body>
+</html>

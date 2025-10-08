@@ -30,6 +30,8 @@ spring:
         use_sql_comments: true
         # Multi-tenant configuration
         multiTenancy: SCHEMA
+        multi_tenant_connection_provider: com.nexuscore.common.config.SchemaMultiTenantConnectionProvider
+        tenant_identifier_resolver: com.nexuscore.common.config.SchemaTenantIdentifierResolver
         # Set default schema to public for system tables
         default_schema: public
   flyway:
@@ -44,9 +46,9 @@ spring:
   # Redis configuration for development
   data:
     redis:
-      host: localhost
-      port: 6379
-      password: ""
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD}
       timeout: 2000ms
       lettuce:
         pool:
@@ -56,8 +58,8 @@ spring:
 
   # Mail configuration for development (MailHog)
   mail:
-    host: mailhog
-    port: 1025
+    host: ${MAIL_HOST:localhost}
+    port: ${MAIL_PORT:1025}
     username: ""
     password: ""
     properties:
@@ -78,6 +80,7 @@ nexuscore:
   auth:
     max-failed-attempts: 3 # More permissive in development
     account-lock-duration: 15 # 15 minutes in development
+    email-verification-token-expiry: 30 # 30 minutes in development
     password:
       min-length: 6 # More permissive for testing
       require-uppercase: false
@@ -91,6 +94,7 @@ nexuscore:
     create-schema-if-not-exists: true # Only in development
 
   api:
+    host: ${HOST:"http://127.0.0.1:8080"}
     version: "1.0.0"
     title: "NexusCore Académico API"
     description: "NexusCore Académico is a comprehensive, multi-tenant educational management platform designed to streamline academic, operational, and administrative processes. It provides modular features tailored for private schools, public institutions, transport operators, and multi-campus educational networks. Built on a secure and scalable architecture, it supports seamless integration across all educational stakeholders."
@@ -102,6 +106,9 @@ nexuscore:
       name: "Secure Core Consulting License"
       url: "https://www.nexuscore.com/license"
 
+  frontend:
+    url: ${FRONTEND_URL:"http://localhost:3000"}
+
 # Logging configuration for development
 logging:
   level:
@@ -110,7 +117,7 @@ logging:
     com.nexuscore.common: DEBUG
     org.springframework.security: DEBUG
     org.hibernate.SQL: DEBUG
-    org.hibernate.type.descriptor.sql.BasicBinder: TRACE
+    org.hibernate.type.descriptor.sql.BasicBinder: info
     org.springframework.web: DEBUG
   pattern:
     console: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"
@@ -127,7 +134,7 @@ management:
 
 # CORS configuration for development
 cors:
-  allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:3000,http://localhost:3001,http://localhost:8080}
+  allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:3000,http://localhost:3001,http://localhost:8080,http://*.ts.net:3000}
   allowed-methods:
     - GET
     - POST

@@ -1,8 +1,14 @@
 package com.nexuscore.auth.service;
 
+import com.nexuscore.auth.command.VerificationEmailCommand;
+import com.nexuscore.auth.model.UserEntity;
+import com.nexuscore.auth.repository.UserRepository;
+import com.nexuscore.common.util.TenantContext;
+import com.nexuscore.common.util.constants.StatusConstants;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
+import org.hibernate.validator.internal.constraintvalidators.hv.UUIDValidator;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.mail.MailException;
 import org.springframework.mail.SimpleMailMessage;
@@ -10,6 +16,7 @@ import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.thymeleaf.TemplateEngine;
 import org.thymeleaf.context.Context;
 import java.io.UnsupportedEncodingException;
@@ -19,6 +26,7 @@ import jakarta.mail.internet.MimeMessage;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.Locale;
+import java.util.UUID;
 
 /**
  * Email service for NexusCore Academic platform.
@@ -52,6 +60,7 @@ public class EmailService {
 
     private final JavaMailSender mailSender;
     private final TemplateEngine templateEngine;
+    private final UserRepository userRepository;
 
     @Value("${spring.mail.from:noreply@nexuscore.com}")
     private String fromEmail;
@@ -115,7 +124,7 @@ public class EmailService {
 
             log.info("Password reset email sent successfully to: {}", toEmail);
 
-        } catch (MessagingException | UnsupportedEncodingException e) { // ← AGREGADO UnsupportedEncodingException
+        } catch (MessagingException | UnsupportedEncodingException e) {
             log.error("Failed to create password reset email for: {} - Error: {}", toEmail, e.getMessage());
             sendPasswordResetPlainTextEmail(toEmail, username, resetToken);
         } catch (MailException e) {
@@ -193,7 +202,7 @@ public class EmailService {
 
             helper.setTo(toEmail);
             helper.setFrom(fromEmail, brandName);
-            helper.setSubject(String.format("Welcome to %s", brandName));
+            helper.setSubject(String.format("\uD83C\uDF89 Bienvenido a %s", brandName));
             helper.setText(htmlContent, true);
 
             mailSender.send(message);
@@ -451,6 +460,136 @@ public class EmailService {
         } catch (MailException e) {
             log.error("Failed to send plain text temporary password email to: {} - Error: {}", toEmail, e.getMessage());
             throw new RuntimeException("Failed to send temporary password email", e);
+        }
+    }
+
+    public void sendVerificationEmail(VerificationEmailCommand verificationEmailCommand) {
+        log.info("Sending verification email");
+        try {
+            String subdomain = TenantContext.getSubdomain();
+            String emailVerificationLink = frontendUrl + "/verify-email?token=" + verificationEmailCommand.getVerificationToken();
+
+            Context context = new Context();
+            context.setVariable("firstName", verificationEmailCommand.getFirstName());
+            context.setVariable("brandName", brandName);
+            context.setVariable("supportEmail", supportEmail);
+            context.setVariable("verificationExpiryMinutes", verificationEmailCommand.getVerificationExpiryMinutes());
+            context.setVariable("verifyLink", emailVerificationLink);
+
+            String htmlContent = templateEngine.process("email/verification-email", context);
+            MimeMessage message = mailSender.createMimeMessage();
+            MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
+            helper.setTo(verificationEmailCommand.getEmail());
+            helper.setFrom(fromEmail, brandName);
+            helper.setSubject(String.format("Verifica tu correo - %s", brandName));
+            helper.setText(htmlContent, true);
+
+            mailSender.send(message);
+            log.info("Verification email sent successfully to: {}", verificationEmailCommand.getEmail());
+        } catch (MailException | MessagingException | UnsupportedEncodingException e) {
+            log.error("Failed to send verification email  to: {} - Error: {}", verificationEmailCommand.getEmail(), e.getMessage());
+            throw new RuntimeException("Failed to send verification email", e);
+        }
+    }
+
+    public void sendPasswordChangedEmail(String userEmail, String userFirstName, LocalDateTime passwordChangedAt) {
+        log.info("Sending password changed email");
+        try {
+            Context context = new Context();
+            context.setVariable("firstName", userFirstName);
+            context.setVariable("brandName", brandName);
+            context.setVariable("supportEmail", supportEmail);
+            context.setVariable("changedAt", passwordChangedAt);
+
+            String htmlContent = templateEngine.process("email/password-changed", context);
+            MimeMessage message = mailSender.createMimeMessage();
+            MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
+            helper.setTo(userEmail);
+            helper.setFrom(fromEmail, brandName);
+            helper.setSubject(String.format("✅ Cambio de contraseña - %s", brandName));
+            helper.setText(htmlContent, true);
+
+            mailSender.send(message);
+        } catch (Exception e) {
+            log.error("Failed to send password changed email to: {} Error: {}", userEmail, e.getMessage());
+            throw new RuntimeException("Failed to send password changed email", e);
+        }
+    }
+
+    public void sendPendingApprovalEmail(String userFirstName, String userEmail) {
+        try {
+            Context context = new Context();
+            context.setVariable("firstName", userFirstName);
+            context.setVariable("brandName", brandName);
+            context.setVariable("supportEmail", supportEmail);
+
+            String htmlContent = templateEngine.process("email/pending-approval", context);
+            MimeMessage message = mailSender.createMimeMessage();
+            MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
+            helper.setTo(userEmail);
+            helper.setFrom(fromEmail, brandName);
+            helper.setSubject(String.format("✅ Registro exitoso - %s", brandName));
+            helper.setText(htmlContent, true);
+
+            mailSender.send(message);
+        } catch (Exception e) {
+            throw new RuntimeException("Failed to send password changed email", e);
+        }
+    }
+
+    //TODO: Move all this logic to admission
+    @Transactional
+    public void sendApprovedAccountEmail(String userFirstName, String userEmail) {
+        try {
+            String resetToken = UUID.randomUUID().toString();
+            String resetUrl = String.format("%s/auth/change-password?token=%s", frontendUrl, resetToken);
+            UUID tenantId = TenantContext.getTenantId();
+            userRepository.findByTenantIdAndEmail(tenantId, userEmail)
+                    .ifPresent(user -> {
+                        user.setPasswordResetToken(resetToken);
+                        user.setPasswordResetTokenExpiry(LocalDateTime.now().plusMinutes(30));
+                        userRepository.save(user);
+                    });
+
+            Context context = new Context();
+            context.setVariable("firstName", userFirstName);
+            context.setVariable("brandName", brandName);
+            context.setVariable("supportEmail", supportEmail);
+            context.setVariable("passwordLink", resetUrl);
+
+            String htmlContent = templateEngine.process("email/approved-account", context);
+            MimeMessage message = mailSender.createMimeMessage();
+            MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
+            helper.setTo(userEmail);
+            helper.setFrom(fromEmail, brandName);
+            helper.setSubject(String.format("\uD83C\uDF89 ¡Cuenta aprobada! - %s", brandName));
+            helper.setText(htmlContent, true);
+
+            mailSender.send(message);
+        } catch (Exception e) {
+            throw new RuntimeException("Failed to send password changed email", e);
+        }
+    }
+
+    public void sendRejectedAccountEmail(String userFirstName, String userEmail, String rejectionReason) {
+        try {
+            Context context = new Context();
+            context.setVariable("firstName", userFirstName);
+            context.setVariable("brandName", brandName);
+            context.setVariable("supportEmail", supportEmail);
+            context.setVariable("rejectionReason", rejectionReason);
+
+            String htmlContent = templateEngine.process("email/rejected-account", context);
+            MimeMessage message = mailSender.createMimeMessage();
+            MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
+            helper.setTo(userEmail);
+            helper.setFrom(fromEmail, brandName);
+            helper.setSubject(String.format("\uFE0F Cuenta no aprobada - %s", brandName));
+            helper.setText(htmlContent, true);
+
+            mailSender.send(message);
+        } catch (Exception e) {
+            throw new RuntimeException("Failed to send password changed email", e);
         }
     }
 }
