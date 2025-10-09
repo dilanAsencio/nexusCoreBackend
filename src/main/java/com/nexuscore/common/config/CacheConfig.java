@@ -71,6 +71,7 @@ public class CacheConfig {
         cacheConfigs.put("public-tenant-detail", defaultConfig.entryTtl(Duration.ofSeconds(300)));
 
         cacheConfigs.put("tenants-with-branches", defaultConfig.entryTtl(Duration.ofSeconds(300))); // 5 minutes
+        cacheConfigs.put("tenants-with-campuses", defaultConfig.entryTtl(Duration.ofSeconds(300))); // 5 minutes
 
         cacheConfigs.put("campus-grades", defaultConfig.entryTtl(Duration.ofSeconds(600))); // 10 minutes
         cacheConfigs.put("campus-academic-structure", defaultConfig.entryTtl(Duration.ofSeconds(600))); // 10 minutes

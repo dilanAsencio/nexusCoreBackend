@@ -13,6 +13,8 @@ import com.nexuscore.publiccontent.service.TenantDiscoveryService;
 import com.nexuscore.publiccontent.service.TestimonialService;
 import com.nexuscore.publiccontent.service.AnalyticsService;
 import com.nexuscore.publiccontent.service.TenantBranchService;
+import com.nexuscore.publiccontent.service.TenantWithCampusesService;
+import com.nexuscore.publiccontent.dto.TenantWithCampusesDto;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
 import io.swagger.v3.oas.annotations.Operation;
@@ -64,6 +66,7 @@ public class PublicContentController {
     private final TestimonialService testimonialService;
     private final AnalyticsService analyticsService;
     private final TenantBranchService tenantBranchService;
+    private final TenantWithCampusesService tenantWithCampusesService;
 
     /**
      * Constructor for PublicContentController.
@@ -73,19 +76,22 @@ public class PublicContentController {
      * @param testimonialService service for testimonial operations
      * @param analyticsService service for analytics tracking
      * @param tenantBranchService service for tenant branch operations
+     * @param tenantWithCampusesService service for tenant campus operations
      */
     public PublicContentController(
             PublicContentService publicContentService,
             TenantDiscoveryService tenantDiscoveryService,
             TestimonialService testimonialService,
             AnalyticsService analyticsService,
-            TenantBranchService tenantBranchService
+            TenantBranchService tenantBranchService,
+            TenantWithCampusesService tenantWithCampusesService
     ) {
         this.publicContentService = publicContentService;
         this.tenantDiscoveryService = tenantDiscoveryService;
         this.testimonialService = testimonialService;
         this.analyticsService = analyticsService;
         this.tenantBranchService = tenantBranchService;
+        this.tenantWithCampusesService = tenantWithCampusesService;
     }
 
     /**
@@ -208,6 +214,61 @@ public class PublicContentController {
             String sort
     ) {
         return publicContentService.getTenantsWithBranches(page, size, sort);
+    }
+
+    /**
+     * List all public tenants with their campuses in a single unified response.
+     * <p>
+     * This endpoint optimizes frontend performance by returning all tenants
+     * with their active campuses in one call, eliminating the need for
+     * N+1 HTTP requests (one for tenants + one per tenant for campuses).
+     * </p>
+     * <p>
+     * Results are paginated and cached for optimal performance.
+     * Only returns active tenants with active campuses.
+     * </p>
+     *
+     * @param page page number (0-based, default: 0)
+     * @param size page size (default: 20, max: 100)
+     * @param sort sort specification in format "property,direction" (default: "tenantName,asc")
+     * @return paginated response with tenants and their campuses
+     */
+    @Operation(
+        summary = "List all tenants with campuses (unified API)",
+        description = "Retrieves all active tenants with their active campuses in a single paginated response. " +
+                      "Optimized for frontend performance by eliminating N+1 queries. " +
+                      "Supports pagination and sorting. Cached for 5 minutes."
+    )
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "200", description = "Successfully retrieved tenants with campuses"),
+        @ApiResponse(responseCode = "400", description = "Invalid request parameters (page < 0 or size > 100)"),
+        @ApiResponse(responseCode = "429", description = "Rate limit exceeded")
+    })
+    @GetMapping("/tenants-with-campuses")
+    public Page<TenantWithCampusesDto> getTenantsWithCampuses(
+            @Parameter(description = "Page number (0-based)", example = "0")
+            @RequestParam(name = "page", defaultValue = "0") 
+            @Min(value = 0, message = "Page number must be >= 0") 
+            int page,
+            
+            @Parameter(description = "Page size (max 100)", example = "20")
+            @RequestParam(name = "size", defaultValue = "20") 
+            @Min(value = 1, message = "Page size must be >= 1")
+            @Max(value = 100, message = "Page size must be <= 100") 
+            int size,
+            
+            @Parameter(description = "Sort specification (format: property,direction)", example = "tenantName,asc")
+            @RequestParam(name = "sort", defaultValue = "tenantName,asc") 
+            String sort
+    ) {
+        String[] sortParts = sort.split(",");
+        String sortProperty = sortParts.length > 0 ? sortParts[0] : "tenantName";
+        Sort.Direction sortDirection = sortParts.length > 1 && sortParts[1].equalsIgnoreCase("desc") 
+                ? Sort.Direction.DESC 
+                : Sort.Direction.ASC;
+        
+        Pageable pageable = PageRequest.of(page, size, Sort.by(sortDirection, sortProperty));
+        return tenantWithCampusesService.getAllTenantsWithCampuses(pageable);
     }
 
     /**
