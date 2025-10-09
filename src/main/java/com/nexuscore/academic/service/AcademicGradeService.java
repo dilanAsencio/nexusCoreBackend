@@ -6,13 +6,10 @@ import com.nexuscore.academic.dto.AcademicGradeUpdateDto;
 import com.nexuscore.academic.dto.AcademicGradeStatisticsDto;
 import com.nexuscore.academic.dto.EnrollmentStatusUpdateDto;
 import com.nexuscore.academic.dto.GradeCapacityDto;
-import com.nexuscore.academic.exception.AcademicGradeNotFoundException;
-import com.nexuscore.academic.exception.AcademicGradeHasStudentsException;
-import com.nexuscore.academic.exception.DuplicateAcademicGradeException;
-import com.nexuscore.academic.exception.GradeCapacityExceededException;
 import com.nexuscore.academic.model.AcademicGrade;
 import com.nexuscore.academic.repository.AcademicGradeRepository;
 import com.nexuscore.common.exception.BusinessException;
+import com.nexuscore.common.exception.ErrorCode;
 import com.nexuscore.common.exception.ResourceNotFoundException;
 import com.nexuscore.common.service.CustomAttributeService;
 import com.nexuscore.common.util.TenantContext;
@@ -161,7 +158,10 @@ public class AcademicGradeService {
         log.debug("Finding academic grade by ID: {} in tenant: {}", id, tenantId);
         
         AcademicGrade academicGrade = academicGradeRepository.findByIdAndTenantId(id, tenantId)
-                .orElseThrow(() -> new ResourceNotFoundException("Grado académico no encontrado con ID: " + id));
+                .orElseThrow(() -> {
+                    log.warn("Academic grade not found with ID {} for tenant {}", id, tenantId);
+                    return new ResourceNotFoundException("AcademicGrade", id.toString(), ErrorCode.GRADE_002);
+                });
 
         return mapToResponseDto(academicGrade);
     }
@@ -437,7 +437,10 @@ public class AcademicGradeService {
         }
 
         AcademicGrade academicGrade = academicGradeRepository.findByIdAndTenantId(id, tenantId)
-                .orElseThrow(() -> new AcademicGradeNotFoundException(id));
+                .orElseThrow(() -> {
+                    log.warn("Academic grade not found with ID {} for tenant {}", id, tenantId);
+                    return new ResourceNotFoundException("AcademicGrade", id.toString(), ErrorCode.GRADE_002);
+                });
 
         validateUpdateDto(updateDto, tenantId, id);
 
@@ -473,7 +476,10 @@ public class AcademicGradeService {
         }
 
         AcademicGrade academicGrade = academicGradeRepository.findByIdAndTenantId(id, tenantId)
-                .orElseThrow(() -> new AcademicGradeNotFoundException(id));
+                .orElseThrow(() -> {
+                    log.warn("Academic grade not found with ID {} for tenant {}", id, tenantId);
+                    return new ResourceNotFoundException("AcademicGrade", id.toString(), ErrorCode.GRADE_002);
+                });
 
         academicGrade.setEnrollmentOpen(enrollmentDto.getEnrollmentOpen());
         academicGrade.setUpdatedAt(LocalDateTime.now());
@@ -501,7 +507,10 @@ public class AcademicGradeService {
         }
 
         AcademicGrade academicGrade = academicGradeRepository.findByIdAndTenantId(id, tenantId)
-                .orElseThrow(() -> new AcademicGradeNotFoundException(id));
+                .orElseThrow(() -> {
+                    log.warn("Academic grade not found with ID {} for tenant {}", id, tenantId);
+                    return new ResourceNotFoundException("AcademicGrade", id.toString(), ErrorCode.GRADE_002);
+                });
 
         validateConstraints(academicGrade);
 
@@ -649,7 +658,10 @@ public class AcademicGradeService {
         log.debug("Getting grade capacity for grade: {} in tenant: {}", gradeId, tenantId);
         
         AcademicGrade academicGrade = academicGradeRepository.findByIdAndTenantId(gradeId, tenantId)
-                .orElseThrow(() -> new AcademicGradeNotFoundException(gradeId));
+                .orElseThrow(() -> {
+                    log.warn("Academic grade not found with ID {} for tenant {}", gradeId, tenantId);
+                    return new ResourceNotFoundException("AcademicGrade", gradeId.toString(), ErrorCode.GRADE_002);
+                });
 
         return GradeCapacityDto.builder()
                 .gradeId(academicGrade.getId())
@@ -675,7 +687,10 @@ public class AcademicGradeService {
     private void validateConstraints(AcademicGrade academicGrade) {
         Long studentCount = academicGradeRepository.countStudentsByGradeId(academicGrade.getId());
         if (studentCount > 0) {
-            throw new AcademicGradeHasStudentsException(academicGrade.getId(), studentCount);
+            log.warn("Cannot delete academic grade {} - has {} enrolled students", academicGrade.getId(), studentCount);
+            throw new BusinessException(
+                    "Cannot delete academic grade with " + studentCount + " enrolled students",
+                    ErrorCode.GRADE_003);
         }
     }
 
@@ -691,14 +706,20 @@ public class AcademicGradeService {
         if (updateDto.getCode() != null) {
             if (academicGradeRepository.existsByCodeAndTenantIdAndIdNot(
                     updateDto.getSanitizedCode(), tenantId, excludeId)) {
-                throw new DuplicateAcademicGradeException("code", updateDto.getSanitizedCode(), tenantId);
+                log.warn("Duplicate academic grade code: {} for tenant {}", updateDto.getSanitizedCode(), tenantId);
+                throw new BusinessException(
+                        "Academic grade with code '" + updateDto.getSanitizedCode() + "' already exists",
+                        ErrorCode.GRADE_001);
             }
         }
 
         if (updateDto.getGradeOrder() != null) {
             if (academicGradeRepository.existsByGradeOrderAndTenantIdAndIdNot(
                     updateDto.getGradeOrder(), tenantId, excludeId)) {
-                throw new DuplicateAcademicGradeException("grade_order", updateDto.getGradeOrder(), tenantId);
+                log.warn("Duplicate academic grade order: {} for tenant {}", updateDto.getGradeOrder(), tenantId);
+                throw new BusinessException(
+                        "Academic grade with order " + updateDto.getGradeOrder() + " already exists",
+                        ErrorCode.GRADE_001);
             }
         }
 
@@ -706,8 +727,12 @@ public class AcademicGradeService {
         if (updateDto.getMaxCapacity() != null) {
             AcademicGrade currentGrade = academicGradeRepository.findById(excludeId).orElse(null);
             if (currentGrade != null && updateDto.getMaxCapacity() < currentGrade.getCurrentEnrollment()) {
-                throw new GradeCapacityExceededException(
-                    excludeId, currentGrade.getCurrentEnrollment(), updateDto.getMaxCapacity());
+                log.warn("Cannot reduce grade {} capacity to {} - current enrollment is {}", 
+                        excludeId, updateDto.getMaxCapacity(), currentGrade.getCurrentEnrollment());
+                throw new BusinessException(
+                        "Cannot reduce capacity to " + updateDto.getMaxCapacity() + 
+                        " when current enrollment is " + currentGrade.getCurrentEnrollment(),
+                        ErrorCode.GRADE_003);
             }
         }
     }
@@ -771,12 +796,20 @@ public class AcademicGradeService {
         }
         if (academicGradeRepository.existsByCodeAndAcademicLevelIdAndTenantId(
                 createDto.getSanitizedCode(), createDto.getAcademicLevelId(), tenantId)) {
-            throw new BusinessException("Ya existe un grado académico con el código: " + createDto.getSanitizedCode());
+            log.warn("Duplicate academic grade code: {} for level {} and tenant {}", 
+                    createDto.getSanitizedCode(), createDto.getAcademicLevelId(), tenantId);
+            throw new BusinessException(
+                    "Ya existe un grado académico con el código: " + createDto.getSanitizedCode(),
+                    ErrorCode.GRADE_001);
         }
         if (createDto.getGradeOrder() != null && 
             academicGradeRepository.existsByGradeOrderAndAcademicLevelIdAndTenantId(
                 createDto.getGradeOrder(), createDto.getAcademicLevelId(), tenantId)) {
-            throw new BusinessException("Ya existe un grado académico con el orden: " + createDto.getGradeOrder());
+            log.warn("Duplicate academic grade order: {} for level {} and tenant {}", 
+                    createDto.getGradeOrder(), createDto.getAcademicLevelId(), tenantId);
+            throw new BusinessException(
+                    "Ya existe un grado académico con el orden: " + createDto.getGradeOrder(),
+                    ErrorCode.GRADE_001);
         }
     }
 

@@ -4,12 +4,10 @@ import com.nexuscore.academic.dto.AcademicLevelCreateDto;
 import com.nexuscore.academic.dto.AcademicLevelResponseDto;
 import com.nexuscore.academic.dto.AcademicLevelUpdateDto;
 import com.nexuscore.academic.dto.AcademicLevelStatisticsDto;
-import com.nexuscore.academic.exception.AcademicLevelNotFoundException;
-import com.nexuscore.academic.exception.AcademicLevelHasDependenciesException;
-import com.nexuscore.academic.exception.DuplicateAcademicLevelException;
 import com.nexuscore.academic.model.AcademicLevel;
 import com.nexuscore.academic.repository.AcademicLevelRepository;
 import com.nexuscore.common.exception.BusinessException;
+import com.nexuscore.common.exception.ErrorCode;
 import com.nexuscore.common.exception.ResourceNotFoundException;
 import com.nexuscore.common.service.CustomAttributeService;
 import com.nexuscore.common.util.TenantContext;
@@ -154,7 +152,10 @@ public class AcademicLevelService {
         log.debug("Finding academic level by ID: {} in tenant: {}", id, tenantId);
         
         AcademicLevel academicLevel = academicLevelRepository.findByIdAndTenantId(id, tenantId)
-                .orElseThrow(() -> new ResourceNotFoundException("Nivel académico no encontrado con ID: " + id));
+                .orElseThrow(() -> {
+                    log.warn("Academic level not found with ID {} for tenant {}", id, tenantId);
+                    return new ResourceNotFoundException("AcademicLevel", id.toString(), ErrorCode.LEVEL_002);
+                });
 
         return mapToResponseDto(academicLevel);
     }
@@ -177,7 +178,10 @@ public class AcademicLevelService {
         log.debug("Finding academic level by ID: {} and campus branch: {} in tenant: {}", id, campusBranchId, tenantId);
         
         AcademicLevel academicLevel = academicLevelRepository.findByIdAndCampusBranchIdAndTenantId(id, campusBranchId, tenantId)
-                .orElseThrow(() -> new ResourceNotFoundException("Nivel académico no encontrado con ID: " + id + " en la sede del campus: " + campusBranchId));
+                .orElseThrow(() -> {
+                    log.warn("Academic level not found with ID {} and campus branch {} for tenant {}", id, campusBranchId, tenantId);
+                    return new ResourceNotFoundException("AcademicLevel", id.toString(), ErrorCode.LEVEL_002);
+                });
 
         return mapToResponseDto(academicLevel);
     }
@@ -275,7 +279,10 @@ public class AcademicLevelService {
         }
 
         AcademicLevel academicLevel = academicLevelRepository.findByIdAndTenantId(id, tenantId)
-                .orElseThrow(() -> new AcademicLevelNotFoundException(id));
+                .orElseThrow(() -> {
+                    log.warn("Academic level not found with ID {} for tenant {}", id, tenantId);
+                    return new ResourceNotFoundException("AcademicLevel", id.toString(), ErrorCode.LEVEL_002);
+                });
 
         validateUpdateDto(updateDto, tenantId, id);
 
@@ -311,7 +318,10 @@ public class AcademicLevelService {
         }
 
         AcademicLevel academicLevel = academicLevelRepository.findByIdAndTenantId(id, tenantId)
-                .orElseThrow(() -> new AcademicLevelNotFoundException(id));
+                .orElseThrow(() -> {
+                    log.warn("Academic level not found with ID {} for tenant {}", id, tenantId);
+                    return new ResourceNotFoundException("AcademicLevel", id.toString(), ErrorCode.LEVEL_002);
+                });
 
         validateConstraints(academicLevel);
 
@@ -427,14 +437,18 @@ public class AcademicLevelService {
     private void validateConstraints(AcademicLevel academicLevel) {
         Long gradeCount = academicLevelRepository.countAcademicGradesByLevelId(academicLevel.getId());
         if (gradeCount > 0) {
-            throw new AcademicLevelHasDependenciesException(
-                academicLevel.getId(), "academic grades", gradeCount);
+            log.warn("Cannot delete academic level {} - has {} associated grades", academicLevel.getId(), gradeCount);
+            throw new BusinessException(
+                    "Cannot delete academic level with " + gradeCount + " associated grades",
+                    ErrorCode.LEVEL_003);
         }
 
         Long studentCount = academicLevelRepository.countStudentsByLevelId(academicLevel.getId());
         if (studentCount > 0) {
-            throw new AcademicLevelHasDependenciesException(
-                academicLevel.getId(), "students", studentCount);
+            log.warn("Cannot delete academic level {} - has {} associated students", academicLevel.getId(), studentCount);
+            throw new BusinessException(
+                    "Cannot delete academic level with " + studentCount + " associated students",
+                    ErrorCode.LEVEL_003);
         }
 
     }
@@ -451,14 +465,20 @@ public class AcademicLevelService {
         if (updateDto.getCode() != null) {
             if (academicLevelRepository.existsByCodeAndTenantIdAndIdNot(
                     updateDto.getCode(), tenantId, excludeId)) {
-                throw new DuplicateAcademicLevelException(updateDto.getCode(), tenantId);
+                log.warn("Duplicate academic level code: {} for tenant {}", updateDto.getCode(), tenantId);
+                throw new BusinessException(
+                        "Academic level with code '" + updateDto.getCode() + "' already exists",
+                        ErrorCode.LEVEL_001);
             }
         }
 
         if (updateDto.getGradeOrder() != null) {
             if (academicLevelRepository.existsByLevelOrderAndTenantIdAndIdNot(
                     updateDto.getGradeOrder(), tenantId, excludeId)) {
-                throw new DuplicateAcademicLevelException(updateDto.getGradeOrder(), tenantId);
+                log.warn("Duplicate academic level order: {} for tenant {}", updateDto.getGradeOrder(), tenantId);
+                throw new BusinessException(
+                        "Academic level with order " + updateDto.getGradeOrder() + " already exists",
+                        ErrorCode.LEVEL_001);
             }
         }
     }
@@ -628,12 +648,20 @@ public class AcademicLevelService {
         }
         if (academicLevelRepository.existsByCodeAndCampusBranchIdAndTenantId(
                 createDto.getSanitizedCode(), createDto.getCampusBranchId(), tenantId)) {
-            throw new BusinessException("Ya existe un nivel académico con el código: " + createDto.getSanitizedCode());
+            log.warn("Duplicate academic level code: {} for campus branch {} and tenant {}", 
+                    createDto.getSanitizedCode(), createDto.getCampusBranchId(), tenantId);
+            throw new BusinessException(
+                    "Ya existe un nivel académico con el código: " + createDto.getSanitizedCode(),
+                    ErrorCode.LEVEL_001);
         }
         if (createDto.getLevelOrder() != null && 
             academicLevelRepository.existsByLevelOrderAndCampusBranchIdAndTenantId(
                 createDto.getLevelOrder(), createDto.getCampusBranchId(), tenantId)) {
-            throw new BusinessException("Ya existe un nivel académico con el orden: " + createDto.getLevelOrder());
+            log.warn("Duplicate academic level order: {} for campus branch {} and tenant {}", 
+                    createDto.getLevelOrder(), createDto.getCampusBranchId(), tenantId);
+            throw new BusinessException(
+                    "Ya existe un nivel académico con el orden: " + createDto.getLevelOrder(),
+                    ErrorCode.LEVEL_001);
         }
     }
 

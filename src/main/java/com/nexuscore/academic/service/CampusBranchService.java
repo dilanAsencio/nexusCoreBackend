@@ -10,6 +10,7 @@ import com.nexuscore.academic.repository.CampusBranchRepository;
 import com.nexuscore.academic.repository.AcademicLevelRepository;
 import com.nexuscore.academic.repository.AcademicGradeRepository;
 import com.nexuscore.common.exception.BusinessException;
+import com.nexuscore.common.exception.ErrorCode;
 import com.nexuscore.common.exception.ResourceNotFoundException;
 import com.nexuscore.common.service.TenantContextService;
 import com.nexuscore.common.service.CustomAttributeService;
@@ -107,8 +108,10 @@ public class CampusBranchService {
         Campus campus = validateCampusExists(campusId, tenantId);
 
         CampusBranch branch = campusBranchRepository.findByIdAndCampusId(branchId, campusId)
-                .orElseThrow(() -> new ResourceNotFoundException(
-                        "Branch not found with ID: " + branchId + " for campus: " + campusId));
+                .orElseThrow(() -> {
+                    log.warn("Branch not found with ID {} for campus {}", branchId, campusId);
+                    return ResourceNotFoundException.branch(branchId.toString());
+                });
 
         return mapToResponseDto(branch, campus);
     }
@@ -122,8 +125,10 @@ public class CampusBranchService {
         Campus campus = validateCampusExists(campusId, tenantId);
 
         CampusBranch branch = campusBranchRepository.findByIdAndCampusId(branchId, campusId)
-                .orElseThrow(() -> new ResourceNotFoundException(
-                        "Branch not found with ID: " + branchId + " for campus: " + campusId));
+                .orElseThrow(() -> {
+                    log.warn("Branch not found with ID {} for campus {} during update", branchId, campusId);
+                    return ResourceNotFoundException.branch(branchId.toString());
+                });
 
         if (StringUtils.hasText(updateDto.getName()) &&
                 !updateDto.getName().equalsIgnoreCase(branch.getName())) {
@@ -148,8 +153,10 @@ public class CampusBranchService {
         validateCampusExists(campusId, tenantId);
 
         CampusBranch branch = campusBranchRepository.findByIdAndCampusId(branchId, campusId)
-                .orElseThrow(() -> new ResourceNotFoundException(
-                        "Branch not found with ID: " + branchId + " for campus: " + campusId));
+                .orElseThrow(() -> {
+                    log.warn("Branch not found with ID {} for campus {} during deletion", branchId, campusId);
+                    return ResourceNotFoundException.branch(branchId.toString());
+                });
 
         validateNoDependencies(branchId);
 
@@ -232,7 +239,10 @@ public class CampusBranchService {
 
     private Campus validateCampusExists(UUID campusId, UUID tenantId) {
         return campusRepository.findByIdAndTenantId(campusId, tenantId)
-                .orElseThrow(() -> new ResourceNotFoundException("Campus not found with ID: " + campusId));
+                .orElseThrow(() -> {
+                    log.warn("Campus not found with ID {} for tenant {}", campusId, tenantId);
+                    return ResourceNotFoundException.campus(campusId.toString());
+                });
     }
 
     private void validateBranchNameUniqueness(String name, UUID campusId, UUID excludeBranchId) {
@@ -244,7 +254,10 @@ public class CampusBranchService {
         }
 
         if (exists) {
-            throw new BusinessException("Branch name '" + name + "' already exists for this campus");
+            log.warn("Branch name '{}' already exists for campus {}", name, campusId);
+            throw new BusinessException(
+                    "Branch name '" + name + "' already exists for campus " + campusId,
+                    ErrorCode.BRANCH_001);
         }
     }
 
@@ -254,9 +267,11 @@ public class CampusBranchService {
         // Por ahora no hay dependencias implementadas
 
         log.debug("Validating dependencies for branch: {}", branchId);
-        // Ejemplo de validación futura:
+        
+        // Ejemplo de validación futura con ErrorCode.BRANCH_003:
         // if (assetRepository.countByBranchIdAndIsActive(branchId, true) > 0) {
-        // throw new BusinessException("Cannot delete branch with active assets");
+        //     log.warn("Cannot delete branch {} - has active assets", branchId);
+        //     throw new BusinessException("Cannot delete branch with active assets", ErrorCode.BRANCH_003);
         // }
     }
 

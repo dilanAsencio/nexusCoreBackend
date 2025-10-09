@@ -81,8 +81,8 @@ public class AdmissionsService {
 
         Campus campus = campusRepository.findByIdAndTenantId(campusId, tenantId)
             .orElseThrow(() -> {
-                log.error("Campus not found: {} for tenant: {}", campusId, tenantId);
-                return new ResourceNotFoundException("Campus not found with ID: " + campusId);
+                log.warn("Campus not found: {} for tenant: {}", campusId, tenantId);
+                return ResourceNotFoundException.campus(campusId.toString());
             });
 
         log.info("Found campus: {} for tenant: {}", campus.getName(), tenantId);

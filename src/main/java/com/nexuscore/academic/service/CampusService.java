@@ -7,6 +7,7 @@ import com.nexuscore.academic.model.Campus;
 import com.nexuscore.academic.repository.CampusRepository;
 import com.nexuscore.academic.repository.CampusBranchRepository;
 import com.nexuscore.common.exception.BusinessException;
+import com.nexuscore.common.exception.ErrorCode;
 import com.nexuscore.common.exception.ResourceNotFoundException;
 import com.nexuscore.common.service.TenantContextService;
 import com.nexuscore.common.service.CustomAttributeService;
@@ -96,7 +97,10 @@ public class CampusService {
 
         UUID tenantId = tenantContextService.getCurrentTenantId();
         Campus campus = campusRepository.findByIdAndTenantId(campusId, tenantId)
-                .orElseThrow(() -> new ResourceNotFoundException("Campus not found with ID: " + campusId));
+                .orElseThrow(() -> {
+                    log.warn("Campus not found with ID: {} for tenant: {}", campusId, tenantId);
+                    return ResourceNotFoundException.campus(campusId.toString());
+                });
 
         return mapToResponseDto(campus);
     }
@@ -107,7 +111,10 @@ public class CampusService {
 
         UUID tenantId = tenantContextService.getCurrentTenantId();
         Campus campus = campusRepository.findByIdAndTenantId(campusId, tenantId)
-                .orElseThrow(() -> new ResourceNotFoundException("Campus not found with ID: " + campusId));
+                .orElseThrow(() -> {
+                    log.warn("Campus not found with ID: {} for tenant: {}", campusId, tenantId);
+                    return ResourceNotFoundException.campus(campusId.toString());
+                });
 
         if (StringUtils.hasText(updateDto.getCode()) &&
                 !updateDto.getCode().equalsIgnoreCase(campus.getCode())) {
@@ -133,7 +140,10 @@ public class CampusService {
 
         UUID tenantId = tenantContextService.getCurrentTenantId();
         Campus campus = campusRepository.findByIdAndTenantId(campusId, tenantId)
-                .orElseThrow(() -> new ResourceNotFoundException("Campus not found with ID: " + campusId));
+                .orElseThrow(() -> {
+                    log.warn("Campus not found with ID: {} for tenant: {}", campusId, tenantId);
+                    return ResourceNotFoundException.campus(campusId.toString());
+                });
 
         validateNoDependencies(campusId);
 
@@ -193,18 +203,20 @@ public class CampusService {
         }
 
         if (exists) {
-            throw new BusinessException("Campus code '" + code + "' already exists for this institution");
+            log.warn("Campus with code '{}' already exists for tenant: {}", code, tenantId);
+            throw BusinessException.campusAlreadyExists(code);
         }
     }
 
     private void validateNoDependencies(UUID campusId) {
         long activeBranches = campusBranchRepository.countByCampusIdAndIsActive(campusId, true);
         if (activeBranches > 0) {
-            throw new BusinessException("Cannot delete campus with " + activeBranches + " active branches");
+            log.warn("Cannot delete campus {} - has {} active branches", campusId, activeBranches);
+            throw new BusinessException(
+                    "Cannot delete campus with " + activeBranches + " active branches",
+                    ErrorCode.CAMPUS_003);
         }
 
-        // Aquí se pueden agregar más validaciones según otros módulos
-        // Por ejemplo: estudiantes activos, profesores asignados, etc.
     }
 
     private Specification<Campus> createCampusSpecification(UUID tenantId, String code, String name,
