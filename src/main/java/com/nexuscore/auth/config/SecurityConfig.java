@@ -78,49 +78,46 @@ public class SecurityConfig {
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
         http
-            .csrf(AbstractHttpConfigurer::disable)
-            
-            .cors(cors -> cors.configurationSource(corsConfigurationSource()))
-            
-            .addFilterBefore(rateLimitingFilter(), UsernamePasswordAuthenticationFilter.class)
-            
-            .addFilterBefore(jwtAuthenticationFilter(), UsernamePasswordAuthenticationFilter.class)
-            
-            .addFilterAfter(tenantResolutionFilter, JwtAuthenticationFilter.class)
-            
-            .exceptionHandling(ex -> ex
-                .authenticationEntryPoint(jwtAuthenticationEntryPoint)
-            )
-            
-            .sessionManagement(session -> session
-                .sessionCreationPolicy(SessionCreationPolicy.STATELESS)
-            )
-            
-            .authorizeHttpRequests(authz -> authz
-                .requestMatchers(HttpMethod.POST, "/api/auth/login").permitAll()
-                .requestMatchers(HttpMethod.POST, "/api/auth/refresh-token").permitAll()
-                .requestMatchers(HttpMethod.POST, "/api/auth/reset-password-request").permitAll()
-                .requestMatchers(HttpMethod.POST, "/api/auth/reset-password").permitAll()
-                
-                .requestMatchers("/api/actuator/health").permitAll()
-                .requestMatchers("/api/actuator/info").permitAll()
-                
-                .requestMatchers("/swagger-ui/**").permitAll()
-                .requestMatchers("/v3/api-docs/**").permitAll()
-                .requestMatchers("/swagger-ui.html").permitAll()
-                
-                .requestMatchers("/api/public/**").permitAll()
-                
-                .requestMatchers(HttpMethod.POST, "/api/auth/change-password").authenticated()
-                .requestMatchers(HttpMethod.POST, "/api/auth/logout").authenticated()
-                .requestMatchers(HttpMethod.GET, "/api/auth/profile").authenticated()
-                
-                .requestMatchers("/api/admin/**").hasRole("ADMIN")
+                .csrf(AbstractHttpConfigurer::disable)
 
-                .anyRequest().authenticated()
-            )
-            
-            .authenticationProvider(authenticationProvider());
+                .cors(cors -> cors.configurationSource(corsConfigurationSource()))
+
+                .addFilterBefore(rateLimitingFilter(), UsernamePasswordAuthenticationFilter.class)
+
+                .addFilterBefore(tenantResolutionFilter, UsernamePasswordAuthenticationFilter.class)
+
+                .addFilterBefore(jwtAuthenticationFilter(), UsernamePasswordAuthenticationFilter.class)
+
+                .exceptionHandling(ex -> ex
+                        .authenticationEntryPoint(jwtAuthenticationEntryPoint))
+
+                .sessionManagement(session -> session
+                        .sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+
+                .authorizeHttpRequests(authz -> authz
+                        .requestMatchers(HttpMethod.POST, "/api/auth/login").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/auth/refresh-token").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/auth/reset-password-request").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/auth/reset-password").permitAll()
+
+                        .requestMatchers("/api/actuator/health").permitAll()
+                        .requestMatchers("/api/actuator/info").permitAll()
+
+                        .requestMatchers("/swagger-ui/**").permitAll()
+                        .requestMatchers("/v3/api-docs/**").permitAll()
+                        .requestMatchers("/swagger-ui.html").permitAll()
+
+                        .requestMatchers("/api/public/**").permitAll()
+
+                        .requestMatchers(HttpMethod.POST, "/api/auth/change-password").authenticated()
+                        .requestMatchers(HttpMethod.POST, "/api/auth/logout").authenticated()
+                        .requestMatchers(HttpMethod.GET, "/api/auth/profile").authenticated()
+
+                        .requestMatchers("/api/admin/**").hasRole("ADMIN")
+
+                        .anyRequest().authenticated())
+
+                .authenticationProvider(authenticationProvider());
 
         return http.build();
     }
@@ -180,16 +177,15 @@ public class SecurityConfig {
     @Bean
     public RateLimitingFilter rateLimitingFilter() {
         return new RateLimitingFilter(
-            100,
-            60,
-            new String[] {
-                "/api/actuator/health",
-                "/v3/api-docs",
-                "/v3/api-docs/*",
-                "/swagger-ui/*",
-                "/swagger-ui.html"
-            }
-        );
+                100,
+                60,
+                new String[] {
+                        "/api/actuator/health",
+                        "/v3/api-docs",
+                        "/v3/api-docs/*",
+                        "/swagger-ui/*",
+                        "/swagger-ui.html"
+                });
     }
 
     /**
@@ -231,31 +227,28 @@ public class SecurityConfig {
 
         CorsConfiguration privateCors = new CorsConfiguration();
         privateCors.setAllowedOriginPatterns(Arrays.asList(
-            "http://localhost:*",
-            "http://*.ts.net:3000",
-            "http://144.91.124.50:3000",
-            "https://*.nexuscore.com",
-            "https://*.nexuscore.local"
-        ));
+                "http://localhost:*",
+                "http://*.ts.net:3000",
+                "http://144.91.124.50:3000",
+                "https://*.nexuscore.com",
+                "https://*.nexuscore.local"));
         privateCors.setAllowedMethods(Arrays.asList("GET", "POST", "PUT", "DELETE", "OPTIONS", "PATCH", "HEAD"));
         privateCors.setAllowedHeaders(Arrays.asList(
-            "Authorization",
-            "Content-Type",
-            "X-Tenant-ID",
-            "X-Requested-With",
-            "Accept",
-            "Origin",
-            "Access-Control-Request-Method",
-            "Access-Control-Request-Headers",
-            "*"
-        ));
+                "Authorization",
+                "Content-Type",
+                "X-Tenant-ID",
+                "X-Requested-With",
+                "Accept",
+                "Origin",
+                "Access-Control-Request-Method",
+                "Access-Control-Request-Headers",
+                "*"));
         privateCors.setExposedHeaders(Arrays.asList(
-            "Authorization",
-            "X-Total-Count",
-            "X-Tenant-ID",
-            "Access-Control-Allow-Origin",
-            "Access-Control-Allow-Credentials"
-        ));
+                "Authorization",
+                "X-Total-Count",
+                "X-Tenant-ID",
+                "Access-Control-Allow-Origin",
+                "Access-Control-Allow-Credentials"));
         privateCors.setAllowCredentials(true);
         privateCors.setMaxAge(3600L);
         source.registerCorsConfiguration("/api/**", privateCors);

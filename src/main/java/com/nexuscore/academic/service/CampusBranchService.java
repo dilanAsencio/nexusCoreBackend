@@ -46,13 +46,13 @@ public class CampusBranchService {
     @Transactional
     public BranchResponseDto createBranch(UUID campusId, BranchCreateDto createDto) {
         log.info("Creating new branch '{}' for campus: {}", createDto.getName(), campusId);
-        
+
         UUID tenantId = tenantContextService.getCurrentTenantId();
 
         Campus campus = validateCampusExists(campusId, tenantId);
 
         validateBranchNameUniqueness(createDto.getName(), campusId, null);
-        
+
         CampusBranch branch = CampusBranch.builder()
                 .campusId(campusId)
                 .name(createDto.getName())
@@ -73,66 +73,68 @@ public class CampusBranchService {
                 .createdAt(LocalDateTime.now())
                 .updatedAt(LocalDateTime.now())
                 .build();
-        
+
         CampusBranch savedBranch = campusBranchRepository.save(branch);
 
         updateCampusBranchCount(campusId);
-        
+
         log.info("Branch created successfully with ID: {} for campus: {}", savedBranch.getId(), campusId);
         return mapToResponseDto(savedBranch, campus);
     }
 
-    public Page<BranchResponseDto> listBranches(UUID campusId, Pageable pageable, String name, 
-                                               String city, String department, Boolean isActive, String search) {
-        log.debug("Listing branches for campus: {} with filters - name: {}, city: {}, department: {}, isActive: {}, search: {}", 
+    public Page<BranchResponseDto> listBranches(UUID campusId, Pageable pageable, String name,
+            String city, String department, Boolean isActive, String search) {
+        log.debug(
+                "Listing branches for campus: {} with filters - name: {}, city: {}, department: {}, isActive: {}, search: {}",
                 campusId, name, city, department, isActive, search);
-        
+
         UUID tenantId = tenantContextService.getCurrentTenantId();
 
         Campus campus = validateCampusExists(campusId, tenantId);
-        
-        Specification<CampusBranch> spec = createBranchSpecification(campusId, name, city, department, isActive, search);
+
+        Specification<CampusBranch> spec = createBranchSpecification(campusId, name, city, department, isActive,
+                search);
         Page<CampusBranch> branches = campusBranchRepository.findAll(spec, pageable);
-        
+
         return branches.map(branch -> mapToResponseDto(branch, campus));
     }
 
     public BranchResponseDto getBranchById(UUID campusId, UUID branchId) {
         log.debug("Getting branch by ID: {} for campus: {}", branchId, campusId);
-        
+
         UUID tenantId = tenantContextService.getCurrentTenantId();
 
         Campus campus = validateCampusExists(campusId, tenantId);
-        
+
         CampusBranch branch = campusBranchRepository.findByIdAndCampusId(branchId, campusId)
                 .orElseThrow(() -> new ResourceNotFoundException(
                         "Branch not found with ID: " + branchId + " for campus: " + campusId));
-        
+
         return mapToResponseDto(branch, campus);
     }
 
     @Transactional
     public BranchResponseDto updateBranch(UUID campusId, UUID branchId, BranchUpdateDto updateDto) {
         log.info("Updating branch with ID: {} for campus: {}", branchId, campusId);
-        
+
         UUID tenantId = tenantContextService.getCurrentTenantId();
 
         Campus campus = validateCampusExists(campusId, tenantId);
-        
+
         CampusBranch branch = campusBranchRepository.findByIdAndCampusId(branchId, campusId)
                 .orElseThrow(() -> new ResourceNotFoundException(
                         "Branch not found with ID: " + branchId + " for campus: " + campusId));
 
-        if (StringUtils.hasText(updateDto.getName()) && 
-            !updateDto.getName().equalsIgnoreCase(branch.getName())) {
+        if (StringUtils.hasText(updateDto.getName()) &&
+                !updateDto.getName().equalsIgnoreCase(branch.getName())) {
             validateBranchNameUniqueness(updateDto.getName(), campusId, branchId);
         }
-        
+
         updateBranchFields(branch, updateDto);
         branch.setUpdatedAt(LocalDateTime.now());
-        
+
         CampusBranch savedBranch = campusBranchRepository.save(branch);
-        
+
         log.info("Branch updated successfully with ID: {} for campus: {}", savedBranch.getId(), campusId);
         return mapToResponseDto(savedBranch, campus);
     }
@@ -140,53 +142,53 @@ public class CampusBranchService {
     @Transactional
     public void deleteBranch(UUID campusId, UUID branchId) {
         log.info("Deleting branch with ID: {} for campus: {}", branchId, campusId);
-        
+
         UUID tenantId = tenantContextService.getCurrentTenantId();
 
         validateCampusExists(campusId, tenantId);
-        
+
         CampusBranch branch = campusBranchRepository.findByIdAndCampusId(branchId, campusId)
                 .orElseThrow(() -> new ResourceNotFoundException(
                         "Branch not found with ID: " + branchId + " for campus: " + campusId));
 
         validateNoDependencies(branchId);
-        
+
         branch.setActive(false);
         branch.setUpdatedAt(LocalDateTime.now());
         campusBranchRepository.save(branch);
-        
+
         updateCampusBranchCount(campusId);
-        
+
         log.info("Branch soft-deleted successfully with ID: {} for campus: {}", branchId, campusId);
     }
 
     @Cacheable(value = "branchFormSchema", key = "#root.target.tenantContextService.getCurrentTenantId()")
     public Map<String, Object> getBranchFormSchema() {
         log.debug("Getting branch form schema");
-        
+
         UUID tenantId = tenantContextService.getCurrentTenantId();
         Map<String, Object> schema = new HashMap<>();
-        
+
         schema.put("basicFields", createBasicBranchFieldsSchema());
-        
+
         List<Map<String, Object>> customFields = customAttributeService
                 .getCustomAttributesForEntity("campus_branch", tenantId);
         schema.put("customFields", customFields);
-        
+
         schema.put("options", createBranchOptionsSchema());
-        
+
         return schema;
     }
 
     public Map<String, Object> getBranchStatistics(UUID campusId) {
         log.debug("Getting branch statistics for campus: {}", campusId);
-        
+
         UUID tenantId = tenantContextService.getCurrentTenantId();
-        
+
         validateCampusExists(campusId, tenantId);
-        
+
         Map<String, Object> stats = new HashMap<>();
-        
+
         List<CampusBranch> branches = campusBranchRepository.findByCampusId(campusId);
 
         stats.put("totalBranches", branches.size());
@@ -199,27 +201,28 @@ public class CampusBranchService {
 
         stats.put("byCity", getBranchStatsByCity(branches));
         stats.put("byDepartment", getBranchStatsByDepartment(branches));
-        
+
         stats.put("averagePhotosPerBranch", branches.stream()
                 .filter(b -> b.getPhotos() != null)
                 .mapToInt(b -> b.getPhotos().size())
                 .average()
                 .orElse(0.0));
-        
+
         return stats;
     }
 
-    public Page<BranchResponseDto> listAllBranches(Pageable pageable, String name, String city, 
-                                                  String department, String campusName, Boolean isActive, String search) {
-        log.debug("Listing all branches for tenant with filters - name: {}, city: {}, department: {}, campusName: {}, isActive: {}, search: {}", 
+    public Page<BranchResponseDto> listAllBranches(Pageable pageable, String name, String city,
+            String department, String campusName, Boolean isActive, String search) {
+        log.debug(
+                "Listing all branches for tenant with filters - name: {}, city: {}, department: {}, campusName: {}, isActive: {}, search: {}",
                 name, city, department, campusName, isActive, search);
-        
+
         UUID tenantId = tenantContextService.getCurrentTenantId();
-        
+
         Specification<CampusBranch> spec = createAllBranchesSpecification(
                 tenantId, name, city, department, campusName, isActive, search);
         Page<CampusBranch> branches = campusBranchRepository.findAll(spec, pageable);
-        
+
         return branches.map(branch -> {
             Campus campus = campusRepository.findById(branch.getCampusId())
                     .orElse(null);
@@ -239,7 +242,7 @@ public class CampusBranchService {
         } else {
             exists = campusBranchRepository.existsByNameAndCampusId(name, campusId);
         }
-        
+
         if (exists) {
             throw new BusinessException("Branch name '" + name + "' already exists for this campus");
         }
@@ -249,11 +252,11 @@ public class CampusBranchService {
         // Aquí se pueden agregar validaciones con otros módulos
         // Por ejemplo: activos asignados, registros de acceso, estudiantes, etc.
         // Por ahora no hay dependencias implementadas
-        
+
         log.debug("Validating dependencies for branch: {}", branchId);
         // Ejemplo de validación futura:
         // if (assetRepository.countByBranchIdAndIsActive(branchId, true) > 0) {
-        //     throw new BusinessException("Cannot delete branch with active assets");
+        // throw new BusinessException("Cannot delete branch with active assets");
         // }
     }
 
@@ -263,85 +266,88 @@ public class CampusBranchService {
         campusRepository.updateBranchCount(campusId, activeBranchCount);
     }
 
-    private Specification<CampusBranch> createBranchSpecification(UUID campusId, String name, String city, 
-                                                                 String department, Boolean isActive, String search) {
+    private Specification<CampusBranch> createBranchSpecification(UUID campusId, String name, String city,
+            String department, Boolean isActive, String search) {
         return (root, query, criteriaBuilder) -> {
             List<Predicate> predicates = new ArrayList<>();
-            
+
             predicates.add(criteriaBuilder.equal(root.get("campusId"), campusId));
-            
-            if (StringUtils.hasText(name)) {
-                predicates.add(criteriaBuilder.like(
-                        criteriaBuilder.upper(root.get("name")), 
-                        "%" + name.toUpperCase() + "%"));
-            }
-            
-            if (StringUtils.hasText(city)) {
-                predicates.add(criteriaBuilder.like(
-                        criteriaBuilder.upper(root.get("city")), 
-                        "%" + city.toUpperCase() + "%"));
-            }
-            
-            if (StringUtils.hasText(department)) {
-                predicates.add(criteriaBuilder.like(
-                        criteriaBuilder.upper(root.get("department")), 
-                        "%" + department.toUpperCase() + "%"));
-            }
-            
+
             if (isActive != null) {
                 predicates.add(criteriaBuilder.equal(root.get("isActive"), isActive));
+            } else {
+                predicates.add(criteriaBuilder.equal(root.get("isActive"), true));
             }
-            
+
+            if (StringUtils.hasText(name)) {
+                predicates.add(criteriaBuilder.like(
+                        criteriaBuilder.upper(root.get("name")),
+                        "%" + name.toUpperCase() + "%"));
+            }
+
+            if (StringUtils.hasText(city)) {
+                predicates.add(criteriaBuilder.like(
+                        criteriaBuilder.upper(root.get("city")),
+                        "%" + city.toUpperCase() + "%"));
+            }
+
+            if (StringUtils.hasText(department)) {
+                predicates.add(criteriaBuilder.like(
+                        criteriaBuilder.upper(root.get("department")),
+                        "%" + department.toUpperCase() + "%"));
+            }
+
             if (StringUtils.hasText(search)) {
                 String searchPattern = "%" + search.toUpperCase() + "%";
                 Predicate searchPredicate = criteriaBuilder.or(
                         criteriaBuilder.like(criteriaBuilder.upper(root.get("name")), searchPattern),
                         criteriaBuilder.like(criteriaBuilder.upper(root.get("city")), searchPattern),
                         criteriaBuilder.like(criteriaBuilder.upper(root.get("department")), searchPattern),
-                        criteriaBuilder.like(criteriaBuilder.upper(root.get("neighborhood")), searchPattern)
-                );
+                        criteriaBuilder.like(criteriaBuilder.upper(root.get("neighborhood")), searchPattern));
                 predicates.add(searchPredicate);
             }
-            
+
             return criteriaBuilder.and(predicates.toArray(new Predicate[0]));
         };
     }
 
-    private Specification<CampusBranch> createAllBranchesSpecification(UUID tenantId, String name, String city, 
-                                                                      String department, String campusName, 
-                                                                      Boolean isActive, String search) {
+    private Specification<CampusBranch> createAllBranchesSpecification(UUID tenantId, String name, String city,
+            String department, String campusName,
+            Boolean isActive, String search) {
         return (root, query, criteriaBuilder) -> {
             List<Predicate> predicates = new ArrayList<>();
-            
+
             Join<CampusBranch, Campus> campusJoin = root.join("campus");
             predicates.add(criteriaBuilder.equal(campusJoin.get("tenantId"), tenantId));
-            
+
+            if (isActive != null) {
+                predicates.add(criteriaBuilder.equal(root.get("isActive"), isActive));
+            } else {
+                predicates.add(criteriaBuilder.equal(root.get("isActive"), true));
+            }
+
             if (StringUtils.hasText(name)) {
                 predicates.add(criteriaBuilder.like(
-                        criteriaBuilder.upper(root.get("name")), 
+                        criteriaBuilder.upper(root.get("name")),
                         "%" + name.toUpperCase() + "%"));
             }
-            
+
             if (StringUtils.hasText(city)) {
                 predicates.add(criteriaBuilder.like(
-                        criteriaBuilder.upper(root.get("city")), 
+                        criteriaBuilder.upper(root.get("city")),
                         "%" + city.toUpperCase() + "%"));
             }
-            
+
             if (StringUtils.hasText(department)) {
                 predicates.add(criteriaBuilder.like(
-                        criteriaBuilder.upper(root.get("department")), 
+                        criteriaBuilder.upper(root.get("department")),
                         "%" + department.toUpperCase() + "%"));
             }
 
             if (StringUtils.hasText(campusName)) {
                 predicates.add(criteriaBuilder.like(
-                        criteriaBuilder.upper(campusJoin.get("name")), 
+                        criteriaBuilder.upper(campusJoin.get("name")),
                         "%" + campusName.toUpperCase() + "%"));
-            }
-
-            if (isActive != null) {
-                predicates.add(criteriaBuilder.equal(root.get("isActive"), isActive));
             }
 
             if (StringUtils.hasText(search)) {
@@ -351,11 +357,10 @@ public class CampusBranchService {
                         criteriaBuilder.like(criteriaBuilder.upper(root.get("city")), searchPattern),
                         criteriaBuilder.like(criteriaBuilder.upper(root.get("department")), searchPattern),
                         criteriaBuilder.like(criteriaBuilder.upper(root.get("neighborhood")), searchPattern),
-                        criteriaBuilder.like(criteriaBuilder.upper(campusJoin.get("name")), searchPattern)
-                );
+                        criteriaBuilder.like(criteriaBuilder.upper(campusJoin.get("name")), searchPattern));
                 predicates.add(searchPredicate);
             }
-            
+
             return criteriaBuilder.and(predicates.toArray(new Predicate[0]));
         };
     }
@@ -410,11 +415,12 @@ public class CampusBranchService {
 
     private BranchResponseDto mapToResponseDto(CampusBranch branch, Campus campus) {
         String fullAddress = buildFullAddress(branch);
-        
+
         List<String> features = buildFeaturesList(branch);
-        
+
         UUID tenantId = tenantContextService.getCurrentTenantId();
-        Long levelCount = academicLevelRepository.countByCampusBranchIdAndTenantIdAndIsActiveTrue(branch.getId(), tenantId);
+        Long levelCount = academicLevelRepository.countByCampusBranchIdAndTenantIdAndIsActiveTrue(branch.getId(),
+                tenantId);
         Long gradeCount = academicGradeRepository.countByCampusBranchIdAndTenantId(branch.getId(), tenantId);
 
         BranchResponseDto.CampusBasicInfoDto campusInfo = null;
@@ -426,7 +432,7 @@ public class CampusBranchService {
                     .logoUrl(campus.getLogoUrl())
                     .build();
         }
-        
+
         return BranchResponseDto.builder()
                 .id(branch.getId())
                 .campusId(branch.getCampusId())
@@ -460,7 +466,7 @@ public class CampusBranchService {
 
     private String buildFullAddress(CampusBranch branch) {
         StringBuilder address = new StringBuilder();
-        
+
         if (StringUtils.hasText(branch.getStreetType())) {
             address.append(branch.getStreetType()).append(" ");
         }
@@ -488,13 +494,13 @@ public class CampusBranchService {
         if (StringUtils.hasText(branch.getDepartment())) {
             address.append(", ").append(branch.getDepartment());
         }
-        
+
         return address.toString().trim();
     }
 
     private List<String> buildFeaturesList(CampusBranch branch) {
         List<String> features = new ArrayList<>();
-        
+
         if (branch.isHasGreenZones()) {
             features.add("Green Zones");
         }
@@ -504,33 +510,31 @@ public class CampusBranchService {
         if (branch.isHasSportsZones()) {
             features.add("Sports Zones");
         }
-        
+
         return features;
     }
 
     private List<Map<String, Object>> createBasicBranchFieldsSchema() {
         List<Map<String, Object>> fields = new ArrayList<>();
-        
+
         fields.add(Map.of(
                 "name", "name",
                 "type", "text",
                 "label", "Branch Name",
                 "required", true,
-                "maxLength", 255
-        ));
-        
+                "maxLength", 255));
+
         fields.add(Map.of(
                 "name", "address",
                 "type", "group",
                 "label", "Address",
                 "fields", List.of(
-                        Map.of("name", "streetType", "type", "select", "label", "Street Type", "options", List.of("Calle", "Carrera", "Avenida", "Diagonal", "Transversal")),
+                        Map.of("name", "streetType", "type", "select", "label", "Street Type", "options",
+                                List.of("Calle", "Carrera", "Avenida", "Diagonal", "Transversal")),
                         Map.of("name", "streetName", "type", "text", "label", "Street Name"),
                         Map.of("name", "numberPrimary", "type", "text", "label", "Primary Number"),
-                        Map.of("name", "numberSecondary", "type", "text", "label", "Secondary Number")
-                )
-        ));
-        
+                        Map.of("name", "numberSecondary", "type", "text", "label", "Secondary Number"))));
+
         fields.add(Map.of(
                 "name", "location",
                 "type", "group",
@@ -538,10 +542,8 @@ public class CampusBranchService {
                 "fields", List.of(
                         Map.of("name", "department", "type", "text", "label", "Department", "required", true),
                         Map.of("name", "city", "type", "text", "label", "City", "required", true),
-                        Map.of("name", "neighborhood", "type", "text", "label", "Neighborhood")
-                )
-        ));
-        
+                        Map.of("name", "neighborhood", "type", "text", "label", "Neighborhood"))));
+
         fields.add(Map.of(
                 "name", "features",
                 "type", "group",
@@ -549,19 +551,18 @@ public class CampusBranchService {
                 "fields", List.of(
                         Map.of("name", "hasGreenZones", "type", "checkbox", "label", "Has Green Zones"),
                         Map.of("name", "hasLaboratory", "type", "checkbox", "label", "Has Laboratory"),
-                        Map.of("name", "hasSportsZones", "type", "checkbox", "label", "Has Sports Zones")
-                )
-        ));
-        
+                        Map.of("name", "hasSportsZones", "type", "checkbox", "label", "Has Sports Zones"))));
+
         return fields;
     }
 
     private Map<String, Object> createBranchOptionsSchema() {
         Map<String, Object> options = new HashMap<>();
-        
+
         options.put("streetTypes", List.of("Calle", "Carrera", "Avenida", "Diagonal", "Transversal", "Autopista"));
-        options.put("departments", List.of("Cundinamarca", "Antioquia", "Valle del Cauca", "Atlántico", "Santander", "Bolívar"));
-        
+        options.put("departments",
+                List.of("Cundinamarca", "Antioquia", "Valle del Cauca", "Atlántico", "Santander", "Bolívar"));
+
         return options;
     }
 

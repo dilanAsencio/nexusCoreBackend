@@ -10,9 +10,9 @@ services:
       - redis
     environment:
       - SPRING_PROFILES_ACTIVE=dev
-      - SPRING_DATASOURCE_URL=jdbc:postgresql://100.125.137.18:5432/nexuscore
-      - SPRING_DATASOURCE_USERNAME=nexuscore_user
-      - SPRING_DATASOURCE_PASSWORD=nexuscore_password
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://desktop-fr9saee.tail0d85c9.ts.net:5432/nexuscore
+      - SPRING_DATASOURCE_USERNAME=postgres
+      - SPRING_DATASOURCE_PASSWORD=postgres_admin_2024
       - REDIS_HOST=redis
       - REDIS_PORT=6379
     ports:

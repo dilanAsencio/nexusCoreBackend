@@ -77,12 +77,17 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 UUID tenantIdFromToken = jwtUtil.getTenantIdFromToken(token);
                 UUID userId = jwtUtil.getUserIdFromToken(token);
 
+                log.debug("🔍 Token info: username={}, tenantId={}, userId={}", username, tenantIdFromToken, userId);
+                log.debug("🔍 SecurityContext ya tiene auth: {}",
+                        SecurityContextHolder.getContext().getAuthentication() != null);
+
                 if (username != null && tenantIdFromToken != null &&
                         SecurityContextHolder.getContext().getAuthentication() == null) {
 
                     setupTenantContextFromToken(request, tenantIdFromToken);
 
-                    UserDetails userDetails = userDetailsService.loadUserByUsernameAndTenantId(username, tenantIdFromToken);
+                    UserDetails userDetails = userDetailsService.loadUserByUsernameAndTenantId(username,
+                            tenantIdFromToken);
 
                     if (userDetails != null) {
                         List<String> tokenAuthorities = jwtUtil.getAuthoritiesFromToken(token);
@@ -109,13 +114,19 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                                 return;
                             }
                         }
-
-                        log.debug("Authentication set for user: {} in tenant: {}", username, tenantIdFromToken);
+                    } else {
+                        log.warn("❌ UserDetails es null para username: {}", username);
                     }
+                } else {
+                    log.debug("❌ Condiciones no cumplidas: username={}, tenantId={}, authExists={}",
+                            username != null, tenantIdFromToken != null,
+                            SecurityContextHolder.getContext().getAuthentication() != null);
                 }
+            } else {
+                log.debug("❌ Token no válido o no es tipo ACCESS");
             }
         } catch (Exception e) {
-            log.error("Cannot set user authentication in security context: {}", e.getMessage());
+            log.error("❌ Cannot set user authentication in security context: {}", e.getMessage(), e);
             SecurityContextHolder.clearContext();
         }
 
@@ -129,25 +140,25 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
      * it configures it using the JWT token information. Also loads additional
      * tenant information from the database if necessary.
      * 
-     * @param request HTTP servlet request
+     * @param request           HTTP servlet request
      * @param tenantIdFromToken Tenant ID extracted from the JWT token
      */
     private void setupTenantContextFromToken(HttpServletRequest request, UUID tenantIdFromToken) {
         try {
             if (TenantContext.isSet()) {
                 UUID currentTenantId = TenantContext.getTenantId();
-                
+
                 if (!tenantIdFromToken.equals(currentTenantId)) {
                     log.warn("Tenant ID mismatch: context={}, token={}", currentTenantId, tenantIdFromToken);
                     throw new SecurityException("Tenant ID mismatch between context and token");
                 }
-                
+
                 log.debug("Tenant context already set and matches token: {}", currentTenantId);
                 return;
             }
 
             log.debug("Setting tenant context from JWT token: {}", tenantIdFromToken);
-            
+
             String tenantHeader = request.getHeader(TENANT_HEADER);
             if (StringUtils.hasText(tenantHeader)) {
                 try {
@@ -168,15 +179,14 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                                 TenantContext.setTenantId(tenant.getId());
                                 TenantContext.setSubdomain(tenant.getSubdomain());
                                 TenantContext.setSchemaName(tenant.getSchemaName());
-                                
-                                log.info("Tenant context set from token: id={}, subdomain={}, schema={}", 
+
+                                log.info("Tenant context set from token: id={}, subdomain={}, schema={}",
                                         tenant.getId(), tenant.getSubdomain(), tenant.getSchemaName());
                             },
                             () -> {
                                 log.error("Tenant not found or inactive for ID from token: {}", tenantIdFromToken);
                                 throw new SecurityException("Tenant not found or inactive");
-                            }
-                    );
+                            });
 
         } catch (SecurityException e) {
             throw e;
@@ -194,8 +204,8 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
      */
     private boolean isAllowedFirstLoginPath(String requestPath) {
         return requestPath.equals("/api/auth/change-password") ||
-               requestPath.equals("/api/auth/logout") ||
-               requestPath.equals("/api/auth/me");
+                requestPath.equals("/api/auth/logout") ||
+                requestPath.equals("/api/auth/me");
     }
 
     /**
