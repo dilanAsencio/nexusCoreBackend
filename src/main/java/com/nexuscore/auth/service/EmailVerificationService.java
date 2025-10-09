@@ -71,7 +71,7 @@ public class EmailVerificationService {
 
             activateUserAccount(user);
 
-            updatePersonStatus(user.getId());
+            updatePersonStatus(user);
 
             cleanupVerificationToken(emailVerificationToken);
 
@@ -163,13 +163,13 @@ public class EmailVerificationService {
     /**
      * Update person status
      */
-    private void updatePersonStatus(UUID userId) {
+    private void updatePersonStatus(UserEntity user) {
         StatusEntity status = statusRepository.findByCode(StatusConstants.ACTIVE).orElseThrow(() -> new InvalidUserException(StatusConstants.ACTIVE));
-        PersonEntity person = personRepository.findByUserId(userId);
+        PersonEntity person = personRepository.findByUserId(user);
         if (person != null) {
             person.setIsActive(true);
             person.setStatus(status);
-            person.setUpdatedBy(userId);
+            person.setUpdatedBy(user.getId());
             person.setUpdatedAt(LocalDateTime.now());
             personRepository.save(person);
         }

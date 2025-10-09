@@ -6,6 +6,9 @@ import com.nexuscore.auth.security.JwtAuthenticationEntryPoint;
 import com.nexuscore.auth.security.JwtAuthenticationFilter;
 import com.nexuscore.auth.security.JwtUtil;
 import com.nexuscore.auth.service.CustomUserDetailsService;
+import io.jsonwebtoken.io.Decoders;
+import io.jsonwebtoken.security.Keys;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.core.Ordered;
 import com.nexuscore.common.repository.TenantRepository;
@@ -16,6 +19,7 @@ import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.AuthenticationProvider;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
+import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -24,12 +28,17 @@ import org.springframework.security.config.annotation.web.configurers.AbstractHt
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.oauth2.core.OAuth2TokenValidatorResult;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
+import javax.crypto.SecretKey;
+import javax.crypto.spec.SecretKeySpec;
 import java.util.Arrays;
 
 /**
@@ -54,6 +63,8 @@ public class SecurityConfig {
     private final TenantResolutionFilter tenantResolutionFilter;
     private final JwtUtil jwtUtil;
     private final TenantRepository tenantRepository;
+    @Value("${jwt.secret}")
+    private String jwtSecret;
 
     /**
      * Creates JwtAuthenticationFilter bean to avoid circular dependency
@@ -117,11 +128,25 @@ public class SecurityConfig {
 
                         .anyRequest().authenticated())
 
+                .oauth2ResourceServer(oauth2 -> oauth2.jwt(jwt -> jwt.jwtAuthenticationConverter(CustomJwtAuthenticationConverter.create())))
+
                 .authenticationProvider(authenticationProvider());
 
         return http.build();
     }
 
+    @Bean
+    public JwtDecoder jwtDecoder() {
+        SecretKey secretKey = Keys.hmacShaKeyFor(Decoders.BASE64.decode(jwtSecret));
+
+        NimbusJwtDecoder jwtDecoder = NimbusJwtDecoder
+                .withSecretKey(secretKey)
+                .macAlgorithm(org.springframework.security.oauth2.jose.jws.MacAlgorithm.HS512)
+                .build();
+
+        jwtDecoder.setJwtValidator(token -> OAuth2TokenValidatorResult.success());
+        return jwtDecoder;
+    }
     /**
      * Authentication provider configuration
      * 

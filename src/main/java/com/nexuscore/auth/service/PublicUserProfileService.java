@@ -40,7 +40,7 @@ public class PublicUserProfileService {
             UserEntity user = userRepository.findByTenantIdAndUsername(tenantId, username)
                     .orElseThrow(() -> new InvalidUserException("Usuario no encontrado"));
 
-            PersonEntity person = personRepository.findByUserId(user.getId());
+            PersonEntity person = personRepository.findByUserId(user);
 
             return buildUserProfile(user, person);
 
@@ -58,7 +58,7 @@ public class PublicUserProfileService {
             UserEntity user = userRepository.findByTenantIdAndEmail(tenantId, request.getUserEmail())
                     .orElseThrow(() -> new InvalidUserException("Usuario no encontrado"));
 
-            PersonEntity person = personRepository.findByUserId(user.getId());
+            PersonEntity person = personRepository.findByUserId(user);
 
             if (request.getFirstName() != null) {
                 user.setFirstName(request.getFirstName());

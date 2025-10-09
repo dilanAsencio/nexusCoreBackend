@@ -257,12 +257,12 @@ public class PublicContentController {
             @Max(value = 100, message = "Page size must be <= 100") 
             int size,
             
-            @Parameter(description = "Sort specification (format: property,direction)", example = "tenantName,asc")
-            @RequestParam(name = "sort", defaultValue = "tenantName,asc") 
+            @Parameter(description = "Sort specification (format: property,direction)", example = "name,asc")
+            @RequestParam(name = "sort", defaultValue = "name,asc")
             String sort
     ) {
         String[] sortParts = sort.split(",");
-        String sortProperty = sortParts.length > 0 ? sortParts[0] : "tenantName";
+        String sortProperty = sortParts.length > 0 ? sortParts[0] : "name";
         Sort.Direction sortDirection = sortParts.length > 1 && sortParts[1].equalsIgnoreCase("desc") 
                 ? Sort.Direction.DESC 
                 : Sort.Direction.ASC;
