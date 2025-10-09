@@ -1,7 +1,11 @@
 package com.nexuscore.auth.service;
 
+import com.nexuscore.academic.model.Campus;
 import com.nexuscore.academic.model.PersonEntity;
+import com.nexuscore.academic.repository.CampusRepository;
 import com.nexuscore.academic.repository.PersonRepository;
+import com.nexuscore.admission.model.PreRegistration;
+import com.nexuscore.admission.repository.PreRegistrationRepository;
 import com.nexuscore.auth.command.VerificationEmailCommand;
 import com.nexuscore.auth.dto.PublicAuthRequestDTOs;
 import com.nexuscore.auth.dto.PublicAuthResponseDTOs;
@@ -15,6 +19,8 @@ import com.nexuscore.auth.repository.RoleRepository;
 import com.nexuscore.auth.repository.UserRepository;
 import com.nexuscore.auth.security.CustomUserPrincipal;
 import com.nexuscore.auth.security.JwtUtil;
+import com.nexuscore.common.exception.ErrorCode;
+import com.nexuscore.common.exception.ResourceNotFoundException;
 import com.nexuscore.common.model.StatusEntity;
 import com.nexuscore.common.repository.StatusRepository;
 import com.nexuscore.common.util.TenantContext;
@@ -28,14 +34,14 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
+import java.time.OffsetDateTime;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -59,6 +65,8 @@ public class PublicAuthenticationService {
     private final UserRepository userRepository;
     private final RoleRepository roleRepository;
     private final PersonRepository personRepository;
+    private final PreRegistrationRepository preRegistrationRepository;
+    private final CampusRepository campusRepository;
     private final StatusRepository statusRepository;
     private final EmailService emailService;
     private final PasswordEncoder passwordEncoder;
@@ -98,6 +106,20 @@ public class PublicAuthenticationService {
 
             PersonEntity person = createPersonEntity(tenantId, registerRequest, user);
             personRepository.save(person);
+
+            StatusEntity status = statusRepository.findByCode(StatusConstants.PENDING).orElseThrow(() -> new InvalidUserException(StatusConstants.PENDING));
+            Campus campus = campusRepository.findByIdAndTenantId(registerRequest.getCampusId(), tenantId).orElseThrow(() -> new ResourceNotFoundException("Campus not found with ID: " + registerRequest.getCampusId(), ErrorCode.CAMPUS_002));
+            PreRegistration preRegistration = PreRegistration.builder()
+                    .tenantId(tenantId)
+                    .campus(campus)
+                    .createdBy(user.getId())
+                    .parent(person)
+                    .status(status)
+                    .studentInfo(new HashMap<>())
+                    .customFields(new HashMap<>())
+                    .submittedAt(OffsetDateTime.now())
+                    .build();
+            preRegistrationRepository.save(preRegistration);
 
             cacheVerificationToken(user.getEmailVerificationToken(), user.getId());
 
@@ -351,7 +373,7 @@ public class PublicAuthenticationService {
                 .gender(registerRequest.getGender())
                 .isActive(false)
                 .status(status)
-                .userId(user.getId())
+                .userId(user)
                 .createdBy(user.getId())
                 .createdAt(LocalDateTime.now())
                 .build();

@@ -60,7 +60,6 @@ public class TenantWithCampusesService {
      * @param pageable pagination and sorting parameters
      * @return page containing tenants with their campuses
      */
-    @Cacheable(value = CACHE_NAME, key = "#pageable.pageNumber + '-' + #pageable.pageSize + '-' + #pageable.sort.toString()")
     public Page<TenantWithCampusesDto> getAllTenantsWithCampuses(Pageable pageable) {
         log.info("Fetching all tenants with campuses - Page: {}, Size: {}", 
                  pageable.getPageNumber(), pageable.getPageSize());

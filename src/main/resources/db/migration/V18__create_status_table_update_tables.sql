@@ -34,7 +34,8 @@ INSERT INTO public.status (code, name, description, created_by) VALUES
     ('DISABLED', 'Deshabilitado', 'Elemento desactivado por decisión administrativa', NULL),
     ('PENDING', 'Pendiente', 'Elemento en espera de validación', NULL),
     ('APPROVED', 'Aprobado', 'Elemento aprobado', NULL),
-    ('REJECTED', 'Rejected', 'Elemento rechazado', NULL)
+    ('REJECTED', 'Rejected', 'Elemento rechazado', NULL),
+    ('UNDER_REVIEW', 'Under review', 'Elemento bajo revision administrativa', NULL)
     ON CONFLICT (code) DO NOTHING;
 
 -- Agregar status_id a users
@@ -119,3 +120,4 @@ BEGIN
                    tenant_schema, tenant_schema);
     END LOOP;
 END$$;
+

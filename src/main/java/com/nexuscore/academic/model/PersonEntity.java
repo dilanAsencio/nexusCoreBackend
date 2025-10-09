@@ -1,5 +1,6 @@
 package com.nexuscore.academic.model;
 
+import com.nexuscore.auth.model.UserEntity;
 import com.nexuscore.common.model.StatusEntity;
 import jakarta.persistence.*;
 import lombok.*;
@@ -28,6 +29,7 @@ public class PersonEntity {
     @Column(name = "tenant_id", nullable = false)
     private UUID tenantId;
 
+    //TODO: Make this an entity
     @Column(name = "person_type_id", nullable = false)
     private UUID personTypeId;
 
@@ -111,6 +113,7 @@ public class PersonEntity {
     @JoinColumn(name = "status_id", foreignKey = @ForeignKey(name = "fk_person_status"))
     private StatusEntity status;
 
-    @Column(name = "user_id")
-    private UUID userId;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "user_id")
+    private UserEntity userId;
 }

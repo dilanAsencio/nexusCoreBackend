@@ -11,6 +11,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.time.LocalDate;
+import java.util.UUID;
 
 /**
  * DTO for registering new users via public API.
@@ -81,7 +82,7 @@ public class PublicUserRegisterRequestDto {
     )
     @NotBlank(message = "First name is required")
     @Size(max = 100, message = "First name cannot exceed 100 characters")
-    @JsonProperty("first_name")
+    @JsonProperty("firstName")
     private String firstName;
 
     @Schema(
@@ -92,7 +93,7 @@ public class PublicUserRegisterRequestDto {
     )
     @NotBlank(message = "Last name is required")
     @Size(max = 100, message = "Last name cannot exceed 100 characters")
-    @JsonProperty("last_name")
+    @JsonProperty("lastName")
     private String lastName;
 
     @Schema(
@@ -146,6 +147,14 @@ public class PublicUserRegisterRequestDto {
     @Size(max = 20, message = "Gender cannot exceed 20 characters")
     @JsonProperty("gender")
     private String gender;
+
+    @Schema(
+            description = "Campus ID",
+            example = "UUID"
+    )
+    @NotNull()
+    @JsonProperty("campusId")
+    private UUID campusId;
 
     @AssertTrue(message = "Password and confirmation must match")
     @Schema(hidden = true)

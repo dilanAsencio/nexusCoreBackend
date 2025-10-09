@@ -47,7 +47,7 @@ import java.util.Optional;
 @EnableJpaRepositories(basePackages = {
     "com.nexuscore.auth.repository",
     "com.nexuscore.common.repository",
-    "com.nexuscore.admissions.repository",
+    "com.nexuscore.admission.repository",
     "com.nexuscore.academic.repository",
     "com.nexuscore.routes.repository",
     "com.nexuscore.assets.repository",
