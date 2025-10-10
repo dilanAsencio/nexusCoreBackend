@@ -13,7 +13,7 @@ import com.nexuscore.publiccontent.service.TenantDiscoveryService;
 import com.nexuscore.publiccontent.service.TestimonialService;
 import com.nexuscore.publiccontent.service.AnalyticsService;
 import com.nexuscore.publiccontent.service.TenantBranchService;
-import com.nexuscore.publiccontent.service.TenantWithCampusesService;
+import com.nexuscore.publiccontent.service.TenantCampusService;
 import com.nexuscore.publiccontent.dto.TenantWithCampusesDto;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -66,7 +66,7 @@ public class PublicContentController {
     private final TestimonialService testimonialService;
     private final AnalyticsService analyticsService;
     private final TenantBranchService tenantBranchService;
-    private final TenantWithCampusesService tenantWithCampusesService;
+    private final TenantCampusService tenantCampusService;
 
     /**
      * Constructor for PublicContentController.
@@ -84,14 +84,14 @@ public class PublicContentController {
             TestimonialService testimonialService,
             AnalyticsService analyticsService,
             TenantBranchService tenantBranchService,
-            TenantWithCampusesService tenantWithCampusesService
+            TenantCampusService tenantCampusService
     ) {
         this.publicContentService = publicContentService;
         this.tenantDiscoveryService = tenantDiscoveryService;
         this.testimonialService = testimonialService;
         this.analyticsService = analyticsService;
         this.tenantBranchService = tenantBranchService;
-        this.tenantWithCampusesService = tenantWithCampusesService;
+        this.tenantCampusService = tenantCampusService;
     }
 
     /**
@@ -268,7 +268,7 @@ public class PublicContentController {
                 : Sort.Direction.ASC;
         
         Pageable pageable = PageRequest.of(page, size, Sort.by(sortDirection, sortProperty));
-        return tenantWithCampusesService.getAllTenantsWithCampuses(pageable);
+        return tenantCampusService.getAllTenantsWithCampuses(pageable);
     }
 
     /**
