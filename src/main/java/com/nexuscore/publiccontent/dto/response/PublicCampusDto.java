@@ -1,5 +1,7 @@
 package com.nexuscore.publiccontent.dto.response;
 
+import com.fasterxml.jackson.annotation.JsonCreator;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Builder;
 import lombok.Value;
@@ -85,5 +87,70 @@ public class PublicCampusDto {
     
     @Schema(description = "Indicates if the campus is currently active", example = "true")
     Boolean isActive;
+
+    /**
+     * Constructor for JSON deserialization (required for Redis cache).
+     * <p>
+     * This constructor is necessary because Lombok's @Value generates a private
+     * constructor, which prevents Jackson from deserializing objects from Redis.
+     * The @JsonCreator annotation tells Jackson to use this constructor, and
+     * @JsonProperty annotations map JSON fields to constructor parameters.
+     * </p>
+     *
+     * @param id unique identifier of the campus
+     * @param code unique code for the campus
+     * @param name name of the campus/institution
+     * @param legalName legal name of the institution
+     * @param address full address of the campus
+     * @param maxStudents maximum student capacity
+     * @param branchCount number of branches/locations
+     * @param description description of the institution
+     * @param foundationYear year the institution was founded
+     * @param gender gender type (mixed, male, or female)
+     * @param languages languages taught at the institution
+     * @param religion religious affiliation if any
+     * @param calendarType academic calendar type (A, B, or flexible)
+     * @param mission mission statement of the institution
+     * @param vision vision statement of the institution
+     * @param logoUrl URL of the institution's logo
+     * @param isActive indicates if the campus is active
+     */
+    @JsonCreator
+    public PublicCampusDto(
+            @JsonProperty("id") UUID id,
+            @JsonProperty("code") String code,
+            @JsonProperty("name") String name,
+            @JsonProperty("legalName") String legalName,
+            @JsonProperty("address") String address,
+            @JsonProperty("maxStudents") Integer maxStudents,
+            @JsonProperty("branchCount") Integer branchCount,
+            @JsonProperty("description") String description,
+            @JsonProperty("foundationYear") Integer foundationYear,
+            @JsonProperty("gender") String gender,
+            @JsonProperty("languages") List<String> languages,
+            @JsonProperty("religion") String religion,
+            @JsonProperty("calendarType") String calendarType,
+            @JsonProperty("mission") String mission,
+            @JsonProperty("vision") String vision,
+            @JsonProperty("logoUrl") String logoUrl,
+            @JsonProperty("isActive") Boolean isActive) {
+        this.id = id;
+        this.code = code;
+        this.name = name;
+        this.legalName = legalName;
+        this.address = address;
+        this.maxStudents = maxStudents;
+        this.branchCount = branchCount;
+        this.description = description;
+        this.foundationYear = foundationYear;
+        this.gender = gender;
+        this.languages = languages;
+        this.religion = religion;
+        this.calendarType = calendarType;
+        this.mission = mission;
+        this.vision = vision;
+        this.logoUrl = logoUrl;
+        this.isActive = isActive;
+    }
 }
 

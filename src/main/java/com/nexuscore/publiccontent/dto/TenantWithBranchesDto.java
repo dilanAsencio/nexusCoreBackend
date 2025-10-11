@@ -91,59 +91,122 @@ public record TenantWithBranchesDto(
 ) {
     
     /**
-     * DTO de información básica de una sede.
+     * DTO de información completa de una sede.
      * 
-     * Contiene la información esencial de cada sede o campus
+     * Contiene toda la información disponible de cada sede o campus
      * de la institución educativa.
      */
-    @Schema(description = "DTO de información básica de una sede")
+    @Schema(description = "DTO de información completa de una sede")
     public record BranchDto(
         
-        @Schema(
-            description = "ID único de la sede", 
-            example = "123e4567-e89b-12d3-a456-426614174000",
-            required = true
-        )
+        @Schema(description = "ID único de la sede", example = "123e4567-e89b-12d3-a456-426614174000", required = true)
         @NotNull(message = "El ID de la sede es obligatorio")
         UUID id,
         
-        @Schema(
-            description = "Nombre de la sede", 
-            example = "Sede Principal",
-            required = true
-        )
+        @Schema(description = "Nombre de la sede", example = "Sede Principal", required = true)
         @NotNull(message = "El nombre de la sede es obligatorio")
         @Size(max = 200, message = "El nombre de la sede no puede exceder los 200 caracteres")
         String name,
         
-        @Schema(
-            description = "Dirección completa de la sede", 
-            example = "Calle 123 #45-67, Chapinero"
-        )
+        @Schema(description = "Dirección completa de la sede", example = "Calle 123 #45-67, Chapinero")
         @Size(max = 500, message = "La dirección no puede exceder los 500 caracteres")
         String address,
         
-        @Schema(
-            description = "Ciudad donde está ubicada la sede", 
-            example = "Bogotá"
-        )
+        @Schema(description = "Ciudad donde está ubicada la sede", example = "Bogotá")
         @Size(max = 100, message = "La ciudad de la sede no puede exceder los 100 caracteres")
         String city,
         
-        @Schema(
-            description = "Número de teléfono de la sede", 
-            example = "+57 (1) 234-5678"
-        )
+        @Schema(description = "Número de teléfono de la sede", example = "+57 (1) 234-5678")
         @Size(max = 50, message = "El teléfono no puede exceder los 50 caracteres")
         String phone,
         
-        @Schema(
-            description = "Indica si la sede está activa", 
-            example = "true",
-            required = true
-        )
+        @Schema(description = "Indica si la sede está activa", example = "true", required = true)
         @NotNull(message = "El estado activo de la sede es obligatorio")
-        Boolean isActive
+        Boolean isActive,
+               
+        @Schema(description = "ID del campus al que pertenece la sede")
+        UUID campusId,
         
-    ) {}
+        @Schema(description = "Tipo de vía (Calle, Carrera, Avenida, etc.)", example = "Carrera")
+        String streetType,
+        
+        @Schema(description = "Nombre de la vía", example = "15")
+        String streetName,
+        
+        @Schema(description = "Número principal de la dirección", example = "85")
+        String numberPrimary,
+        
+        @Schema(description = "Complemento del número principal", example = "A")
+        String complementPrimary,
+        
+        @Schema(description = "Número secundario de la dirección", example = "20")
+        String numberSecondary,
+        
+        @Schema(description = "Complemento del número secundario", example = "Piso 3")
+        String complementSecondary,
+        
+        @Schema(description = "Departamento/estado donde está ubicada la sede", example = "Cundinamarca")
+        String department,
+        
+        @Schema(description = "Barrio donde está ubicada la sede", example = "Chapinero")
+        String neighborhood,
+        
+        @Schema(description = "URLs de fotos de la sede")
+        List<String> photos,
+        
+        @Schema(description = "Indica si la sede tiene zonas verdes", example = "true")
+        Boolean hasGreenZones,
+        
+        @Schema(description = "Indica si la sede tiene laboratorios", example = "true")
+        Boolean hasLaboratory,
+        
+        @Schema(description = "Indica si la sede tiene zonas deportivas", example = "false")
+        Boolean hasSportsZones,
+        
+        @Schema(description = "Dirección completa formateada", example = "Carrera 15 #85A-20 Piso 3")
+        String fullAddress,
+        
+        @Schema(description = "Número de fotos disponibles", example = "3")
+        Integer photoCount,
+        
+        @Schema(description = "Lista de características de la sede", example = "[\"Green Zones\", \"Sports Zones\"]")
+        List<String> features,
+        
+        @Schema(description = "Indica si tiene niveles académicos configurados", example = "true")
+        Boolean hasAcademicLevels,
+        
+        @Schema(description = "Indica si tiene grados académicos configurados", example = "true")
+        Boolean hasAcademicGrades,
+        
+        @Schema(description = "Número de niveles académicos", example = "3")
+        Integer academicLevelCount,
+        
+        @Schema(description = "Número de grados académicos", example = "12")
+        Integer academicGradeCount,
+        
+        @Schema(description = "Información básica del campus")
+        CampusBasicInfoDto campusInfo
+        
+    ) {
+        
+        /**
+         * DTO de información básica del campus.
+         */
+        @Schema(description = "Información básica del campus")
+        public record CampusBasicInfoDto(
+            
+            @Schema(description = "ID del campus")
+            UUID id,
+            
+            @Schema(description = "Código del campus")
+            String code,
+            
+            @Schema(description = "Nombre del campus")
+            String name,
+            
+            @Schema(description = "URL del logo del campus")
+            String logoUrl
+            
+        ) {}
+    }
 }
