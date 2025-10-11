@@ -372,7 +372,32 @@ public class PublicContentController {
         return tenantBranchService.listBranches(tenantId);
     }
 
-
+    /**
+     * List branches for a specific campus of a tenant.
+     *
+     * @param tenantId tenant UUID
+     * @param campusId campus UUID
+     * @return list of branches for the specified campus
+     */
+    @Operation(
+        summary = "List branches for a specific campus",
+        description = "Retrieve all active branches for a specific campus of a tenant"
+    )
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "200", description = "Successfully retrieved branches"),
+        @ApiResponse(responseCode = "404", description = "Tenant or campus not found"),
+        @ApiResponse(responseCode = "429", description = "Rate limit exceeded")
+    })
+    @GetMapping("/tenants/{tenantId}/campus/{campusId}/branches")
+    public List<PublicBranchDto> getCampusBranches(
+            @Parameter(description = "Tenant ID", required = true)
+            @PathVariable UUID tenantId,
+            
+            @Parameter(description = "Campus ID", required = true)
+            @PathVariable UUID campusId
+    ) {
+        return tenantBranchService.listBranchesByCampus(tenantId, campusId);
+    }
 
     /**
      * List public testimonials (featured or paginated).

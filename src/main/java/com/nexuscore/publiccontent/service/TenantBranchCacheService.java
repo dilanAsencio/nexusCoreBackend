@@ -232,6 +232,100 @@ public class TenantBranchCacheService {
     }
 
     /**
+     * List branches for a specific campus of a tenant with caching.
+     * <p>
+     * Cached for 10 minutes. Uses compound key for tenant+campus.
+     * </p>
+     *
+     * @param tenantId the tenant UUID
+     * @param campusId the campus UUID
+     * @return list of branch DTOs for the specified campus
+     * @throws SchemaNotFoundException if schema cannot be resolved
+     */
+    @Cacheable(
+        value = "tenant-campus-branches",
+        key = "#tenantId.toString() + '-' + #campusId.toString()"
+    )
+    public List<PublicBranchDto> listBranchesByCampusCached(UUID tenantId, UUID campusId) {
+        log.info("🔴 CACHE MISS - Fetching branches for campus {} of tenant {} from database", campusId, tenantId);
+        
+        tenantSearchRepository.findByIdAndPublic(tenantId)
+            .orElseThrow(() -> new SchemaNotFoundException("tenantId=" + tenantId));
+
+        String schema = resolveSchemaFromTenantConfigs(tenantId);
+
+        String sql = """
+            SELECT 
+                cb.id,
+                cb.name,
+                cb.campus_id,
+                cb.street_type,
+                cb.street_name,
+                cb.number_primary,
+                cb.complement_primary,
+                cb.number_secondary,
+                cb.complement_secondary,
+                cb.department,
+                cb.city,
+                cb.neighborhood,
+                cb.photos,
+                cb.has_green_zones,
+                cb.has_laboratory,
+                cb.has_sports_zones,
+                cb.is_active,
+                c.code AS campus_code,
+                c.name AS campus_name,
+                c.logo_url AS campus_logo_url,
+                CONCAT(
+                    COALESCE(cb.street_type || ' ', ''),
+                    COALESCE(cb.street_name, ''),
+                    CASE WHEN cb.number_primary IS NOT NULL THEN ' #' || cb.number_primary ELSE '' END,
+                    CASE WHEN cb.complement_primary IS NOT NULL THEN cb.complement_primary ELSE '' END,
+                    CASE WHEN cb.number_secondary IS NOT NULL THEN '-' || cb.number_secondary ELSE '' END,
+                    CASE WHEN cb.complement_secondary IS NOT NULL THEN ' ' || cb.complement_secondary ELSE '' END,
+                    CASE WHEN cb.neighborhood IS NOT NULL THEN ', ' || cb.neighborhood ELSE '' END
+                ) AS full_address,
+                CASE 
+                    WHEN cb.photos IS NOT NULL AND jsonb_typeof(cb.photos) = 'array' 
+                    THEN jsonb_array_length(cb.photos)
+                    ELSE 0
+                END AS photo_count,
+                COALESCE(
+                    (SELECT COUNT(DISTINCT al.id) 
+                     FROM %s.academic_level al 
+                     WHERE al.campus_branch_id = cb.id AND al.is_active = true),
+                    0
+                ) AS academic_level_count,
+                COALESCE(
+                    (SELECT COUNT(DISTINCT ag.id) 
+                     FROM %s.academic_grade ag 
+                     INNER JOIN %s.academic_level al ON ag.academic_level_id = al.id
+                     WHERE al.campus_branch_id = cb.id AND ag.is_active = true),
+                    0
+                ) AS academic_grade_count
+            FROM %s.campus_branch cb
+            LEFT JOIN %s.campus c ON cb.campus_id = c.id
+            WHERE cb.campus_id = ? AND cb.is_active = true
+            ORDER BY cb.name ASC
+        """.formatted(schema, schema, schema, schema, schema);
+
+        try {
+            List<PublicBranchDto> branches = jdbcTemplate.query(sql, this::mapRow, campusId);
+            log.info("Found {} branches for campus {} of tenant {} in schema '{}' - SAVED TO CACHE", 
+                     branches.size(), campusId, tenantId, schema);
+            return branches;
+            
+        } catch (DataAccessException ex) {
+            log.error("❌ FULL SQL ERROR for campus {} in schema '{}', tenantId: {}", campusId, schema, tenantId);
+            log.error("❌ Exception type: {}", ex.getClass().getName());
+            log.error("❌ Error message: {}", ex.getMessage());
+            log.error("❌ Root cause: {}", ex.getRootCause() != null ? ex.getRootCause().getMessage() : "null");
+            log.error("❌ Full stack trace:", ex);
+            throw new SchemaNotFoundException(schema, ex);
+        }
+    }
+
+    /**
      * Resolve schema from tenant_configs table.
      *
      * @param tenantId the tenant UUID

@@ -108,6 +108,7 @@ public class CacheConfig {
 
         cacheConfigs.put("tenant-branches", defaultConfig.entryTtl(Duration.ofMinutes(10)));
         cacheConfigs.put("tenant-branch-by-id", defaultConfig.entryTtl(Duration.ofMinutes(10)));
+        cacheConfigs.put("tenant-campus-branches", defaultConfig.entryTtl(Duration.ofMinutes(10)));
 
         cacheConfigs.put("campus-grades", defaultConfig.entryTtl(Duration.ofMinutes(10)));
         cacheConfigs.put("campus-academic-structure", defaultConfig.entryTtl(Duration.ofMinutes(10)));

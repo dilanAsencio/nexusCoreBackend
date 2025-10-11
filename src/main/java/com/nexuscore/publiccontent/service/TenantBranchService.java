@@ -93,6 +93,32 @@ public class TenantBranchService {
     }
 
     /**
+     * List branches for a specific campus of a tenant.
+     * <p>
+     * Delegates to cache service to ensure proper cache interception.
+     * Results are cached for 10 minutes.
+     * </p>
+     *
+     * @param tenantId the tenant UUID
+     * @param campusId the campus UUID
+     * @return list of public branch DTOs for the specified campus
+     * @throws SchemaNotFoundException if schema cannot be resolved
+     */
+    public List<PublicBranchDto> listBranchesByCampus(UUID tenantId, UUID campusId) {
+        log.info("🔵 Listing branches for campus {} of tenant: {}", campusId, tenantId);
+        
+        long startTime = System.currentTimeMillis();
+        List<PublicBranchDto> branches = cacheService.listBranchesByCampusCached(tenantId, campusId);
+        long duration = System.currentTimeMillis() - startTime;
+        
+        String cacheStatus = duration < 50 ? "✅ CACHE HIT" : "🔴 CACHE MISS";
+        log.info("{} - Listed {} branches for campus {} of tenant {} in {}ms", 
+                 cacheStatus, branches.size(), campusId, tenantId, duration);
+        
+        return branches;
+    }
+
+    /**
      * Check if a tenant schema exists and is accessible.
      *
      * @param tenantId the tenant UUID
