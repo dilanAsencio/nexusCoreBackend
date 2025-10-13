@@ -9,6 +9,9 @@ public class StatusConstants {
     public static final String APPROVED = "APPROVED";
     public static final String REJECTED = "REJECTED";
     public static final String UNDER_REVIEW = "UNDER_REVIEW";
+    public static final String DRAFT = "DRAFT";
+    public static final String CLOSED = "CLOSED";
+    public static final String PAUSED = "PAUSED";
 
     private StatusConstants() {}
 }

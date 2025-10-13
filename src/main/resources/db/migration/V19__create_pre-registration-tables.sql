@@ -117,6 +117,9 @@ BEGIN
                     pre_registration_id UUID NOT NULL REFERENCES %I.pre_registration(id) ON DELETE CASCADE,
                     document_type_id UUID NOT NULL REFERENCES %I.document_type(id) ON DELETE RESTRICT,
                     file_name VARCHAR(255) NOT NULL,
+
+
+
                     file_url TEXT NOT NULL,
                     uploaded_at TIMESTAMPTZ DEFAULT now(),
                     is_verified BOOLEAN DEFAULT FALSE,
