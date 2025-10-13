@@ -8,7 +8,6 @@ import com.nexuscore.admission.model.PreRegistrationStatusHistory;
 import com.nexuscore.admission.repository.PreRegistrationDocumentRepository;
 import com.nexuscore.admission.repository.PreRegistrationRepository;
 import com.nexuscore.admission.repository.PreRegistrationStatusHistoryRepository;
-import com.nexuscore.admission.repository.StatusCountProjection;
 import com.nexuscore.admission.specification.PreRegistrationSpecifications;
 import com.nexuscore.common.model.StatusEntity;
 import com.nexuscore.common.repository.StatusRepository;
@@ -20,7 +19,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.OffsetDateTime;
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Collectors;
 

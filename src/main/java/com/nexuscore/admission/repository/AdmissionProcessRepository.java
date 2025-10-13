@@ -1,0 +1,120 @@
+package com.nexuscore.admission.repository;
+
+import com.nexuscore.admission.model.AdmissionProcess;
+import io.lettuce.core.dynamic.annotation.Param;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.stereotype.Repository;
+
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+
+@Repository
+public interface AdmissionProcessRepository extends JpaRepository<AdmissionProcess, UUID>, AdmissionProcessRepositoryCustom {
+
+    @Query(
+            value = """
+        SELECT
+        ap.id AS admission_process_id,
+        ap.name,
+        ap.description,
+        s.name AS status,
+        ap.academic_year,
+        ap.start_date,
+        ap.end_date,
+        ap.requires_interview,
+        ap.requires_evaluation,
+        ap.max_applications,
+        ap.created_at,
+        ap.updated_at,
+        COALESCE(
+          jsonb_agg(DISTINCT jsonb_build_object('campusId', c.id, 'name', c.name))
+          FILTER (WHERE c.id IS NOT NULL),
+          CAST('[]' AS jsonb)
+        ) AS campuses,
+        COALESCE(
+          jsonb_agg(DISTINCT jsonb_build_object('gradeId', ag.id, 'name', ag.name,'academicLevel', ag.name))
+          FILTER (WHERE ag.id IS NOT NULL),
+          CAST('[]' AS jsonb)
+        ) AS grades,
+        COALESCE(
+          jsonb_agg(DISTINCT jsonb_build_object(
+            'documentTypeId', dt.id,
+            'name', apd.name,
+            'code', dt.code,
+            'isRequired', apd.is_required,
+            'allowedFormats', apd.allowed_formats,
+            'maxSizeMB', apd.max_size_mb
+          )) FILTER (WHERE dt.id IS NOT NULL),
+          CAST('[]' AS jsonb)
+        ) AS required_documents,
+        jsonb_build_object(
+          'totalApplications', COALESCE(app_stats.total_applications, 0),
+          'byStatus', COALESCE(app_stats.by_status, CAST('{}' AS jsonb)),
+          'byCampus', COALESCE(app_stats.by_campus, CAST('{}' AS jsonb)),
+          'byGrade', COALESCE(app_stats.by_grade, CAST('{}' AS jsonb))
+        ) AS statistics
+        FROM tenant_democolegio.admission_processes ap
+        LEFT JOIN public.status s ON s.id = ap.status_id
+        LEFT JOIN tenant_democolegio.admission_process_campuses apc ON apc.admission_process_id = ap.id
+        LEFT JOIN campus c ON c.id = apc.campus_id
+        LEFT JOIN tenant_democolegio.admission_process_grades apg ON apg.admission_process_id = ap.id
+        LEFT JOIN academic_grade ag ON ag.id = apg.academic_grade_id
+        LEFT JOIN tenant_democolegio.admission_process_documents apd ON apd.admission_process_id = ap.id
+        LEFT JOIN tenant_democolegio.document_type dt ON dt.id = apd.document_type_id
+        LEFT JOIN LATERAL (
+          SELECT
+            COUNT(aa.id) AS total_applications,
+            (
+              SELECT jsonb_object_agg(t_status.status_code, t_status.cnt)
+              FROM (
+                SELECT s2.code AS status_code, COUNT(*) AS cnt
+                FROM tenant_democolegio.admission_applications aa2
+                LEFT JOIN public.status s2 ON s2.id = aa2.status_id
+                WHERE aa2.admission_process_id = ap.id
+                GROUP BY s2.code
+              ) AS t_status
+            ) AS by_status,
+            (
+              SELECT jsonb_object_agg(t_campus.campus_name, t_campus.cnt)
+              FROM (
+                SELECT c2.name AS campus_name, COUNT(*) AS cnt
+                FROM tenant_democolegio.admission_applications aa3
+                LEFT JOIN campus c2 ON c2.id = aa3.campus_id
+                WHERE aa3.admission_process_id = ap.id
+                GROUP BY c2.name
+              ) AS t_campus
+            ) AS by_campus,
+            (
+              SELECT jsonb_object_agg(t_grade.grade_name, t_grade.cnt)
+              FROM (
+                SELECT ag2.name AS grade_name, COUNT(*) AS cnt
+                FROM tenant_democolegio.admission_applications aa4
+                LEFT JOIN academic_grade ag2 ON ag2.id = aa4.academic_grade_id
+                WHERE aa4.admission_process_id = ap.id
+                GROUP BY ag2.name
+              ) AS t_grade
+            ) AS by_grade
+          FROM tenant_democolegio.admission_applications aa
+          WHERE aa.admission_process_id = ap.id
+          LIMIT 1
+        ) app_stats ON TRUE
+        WHERE ap.id = :admissionProcessId
+          AND ap.tenant_id = :tenantId
+        GROUP BY ap.id, ap.name, ap.description, s.name, 
+                 ap.academic_year, ap.start_date, ap.end_date, 
+                 ap.requires_interview, ap.requires_evaluation, 
+                 ap.max_applications, ap.created_at, ap.updated_at, 
+                 app_stats.total_applications, app_stats.by_status, 
+                 app_stats.by_campus, app_stats.by_grade
+        """,
+            nativeQuery = true
+    )
+    Map<String, Object> findAdmissionProcessDetail(
+            @Param("tenantId") UUID tenantId,
+            @Param("admissionProcessId") UUID admissionProcessId
+    );
+
+    Optional<AdmissionProcess> findByIdAndTenantId(UUID id, UUID tenantId);
+}
