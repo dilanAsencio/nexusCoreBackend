@@ -26,9 +26,9 @@ import java.util.UUID;
  * Provides endpoints for the admissions process, including:
  * </p>
  * <ul>
- *   <li>Querying available grades by campus</li>
- *   <li>Campus capacity and availability information</li>
- *   <li>Academic structure for pre-registration</li>
+ * <li>Querying available grades by campus</li>
+ * <li>Campus capacity and availability information</li>
+ * <li>Academic structure for pre-registration</li>
  * </ul>
  * <p>
  * All endpoints require authentication and appropriate admissions permissions.
@@ -65,30 +65,26 @@ public class AdmissionsController {
      * @param campusId UUID of the campus to query
      * @return ResponseEntity with campus grades information or 404 if not found
      */
-    @Operation(
-        summary = "Get grades by campus for admissions",
-        description = "Retrieves all active grades organized by academic levels for a specific campus. " +
-                      "Used in the admissions pre-registration flow to display available grades. " +
-                      "Requires authentication and admissions permissions."
-    )
+    @Operation(summary = "Get grades by campus for admissions", description = "Retrieves all active grades organized by academic levels for a specific campus. "
+            +
+            "Used in the admissions pre-registration flow to display available grades. " +
+            "Requires authentication and admissions permissions.")
     @ApiResponses(value = {
-        @ApiResponse(responseCode = "200", description = "Successfully retrieved grades for the campus"),
-        @ApiResponse(responseCode = "401", description = "Unauthorized - JWT token missing or invalid"),
-        @ApiResponse(responseCode = "403", description = "Forbidden - User does not have admissions permissions"),
-        @ApiResponse(responseCode = "404", description = "Campus not found or does not belong to user's tenant")
+            @ApiResponse(responseCode = "200", description = "Successfully retrieved grades for the campus"),
+            @ApiResponse(responseCode = "401", description = "Unauthorized - JWT token missing or invalid"),
+            @ApiResponse(responseCode = "403", description = "Forbidden - User does not have admissions permissions"),
+            @ApiResponse(responseCode = "404", description = "Campus not found or does not belong to user's tenant")
     })
     @GetMapping("/campuses/{campusId}/grades")
-    @PreAuthorize("hasAnyAuthority('ADMISSIONS_READ', 'ADMISSIONS_MANAGE')")
+    @PreAuthorize("hasAnyAuthority('ADMISSION_PROCESS:READ', 'VIEW_PRE_REGISTRATIONS', 'REVIEW_PRE_REGISTRATIONS')")
     public ResponseEntity<CampusGradesResponseDto> getGradesByCampus(
-            @Parameter(description = "UUID of the campus to query", required = true)
-            @PathVariable @NotNull UUID campusId
-    ) {
+            @Parameter(description = "UUID of the campus to query", required = true) @PathVariable @NotNull UUID campusId) {
         log.debug("Getting grades for campus: {}", campusId);
 
         CampusGradesResponseDto grades = admissionsService.getGradesByCampus(campusId);
 
-        log.info("Retrieved {} levels with grades for campus: {}", 
-                 grades.getLevels().size(), campusId);
+        log.info("Retrieved {} levels with grades for campus: {}",
+                grades.getLevels().size(), campusId);
 
         return ResponseEntity.ok(grades);
     }
