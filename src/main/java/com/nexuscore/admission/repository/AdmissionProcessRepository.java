@@ -6,6 +6,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
 
+import java.time.LocalDate;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -117,4 +118,25 @@ public interface AdmissionProcessRepository extends JpaRepository<AdmissionProce
     );
 
     Optional<AdmissionProcess> findByIdAndTenantId(UUID id, UUID tenantId);
+
+    /**
+     * Finds all active admission processes for a specific tenant and date range.
+     * Used for parent view to get available processes.
+     *
+     * @param tenantId UUID of the tenant
+     * @param currentDate Current date for filtering active processes
+     * @return List of active admission processes
+     */
+    @Query("""
+        SELECT ap FROM AdmissionProcess ap
+        WHERE ap.tenantId = :tenantId
+        AND ap.isActive = true
+        AND ap.startDate <= :currentDate
+        AND ap.endDate >= :currentDate
+        ORDER BY ap.startDate DESC
+    """)
+    java.util.List<AdmissionProcess> findActiveProcessesByTenantAndDate(
+        @Param("tenantId") UUID tenantId,
+        @Param("currentDate") LocalDate currentDate
+    );
 }
