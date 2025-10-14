@@ -592,4 +592,60 @@ public class EmailService {
             throw new RuntimeException("Failed to send password changed email", e);
         }
     }
+
+    public void sendApprovedApplicationEmail(String parentName, String parentEmail,
+                                             String applicationNumber, String nextSteps) {
+        try {
+            Context context = new Context();
+            context.setVariable("firstName", parentName);
+            context.setVariable("brandName", brandName);
+            context.setVariable("supportEmail", supportEmail);
+            context.setVariable("applicationNumber", applicationNumber);
+            context.setVariable("nextSteps", nextSteps);
+
+            String htmlContent = templateEngine.process("email/approved-application", context);
+            MimeMessage message = mailSender.createMimeMessage();
+            MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
+            helper.setTo(parentEmail);
+            helper.setFrom(fromEmail, brandName);
+            helper.setSubject(String.format("🎉 Solicitud de admisión aprobada - %s", brandName));
+            helper.setText(htmlContent, true);
+
+            mailSender.send(message);
+        } catch (Exception e) {
+            throw new RuntimeException("Failed to send approved application email", e);
+        }
+    }
+
+    public void sendRejectedApplicationEmail(
+            String parentFirstName,
+            String parentEmail,
+            String applicationNumber,
+            String rejectionReason,
+            String rejectionComments
+    ) {
+        try {
+            Context context = new Context();
+            context.setVariable("firstName", parentFirstName);
+            context.setVariable("applicationNumber", applicationNumber);
+            context.setVariable("brandName", brandName); // nombre de la plataforma/colegio
+            context.setVariable("supportEmail", supportEmail);
+            context.setVariable("rejectionReason", rejectionReason);
+            context.setVariable("rejectionComments", rejectionComments != null ? rejectionComments : "Se ha rechazado la solicitud por motivos administrativos.");
+
+            // Procesar template Thymeleaf
+            String htmlContent = templateEngine.process("email/rejected-application", context);
+
+            MimeMessage message = mailSender.createMimeMessage();
+            MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
+            helper.setTo(parentEmail);
+            helper.setFrom(fromEmail, brandName);
+            helper.setSubject(String.format("\u26A0️ Solicitud de admisión rechazada - %s", brandName));
+            helper.setText(htmlContent, true);
+
+            mailSender.send(message);
+        } catch (Exception e) {
+            throw new RuntimeException("Error al enviar el correo de notificación de rechazo de solicitud", e);
+        }
+    }
 }

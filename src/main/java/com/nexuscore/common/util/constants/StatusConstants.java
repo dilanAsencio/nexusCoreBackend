@@ -12,6 +12,7 @@ public class StatusConstants {
     public static final String DRAFT = "DRAFT";
     public static final String CLOSED = "CLOSED";
     public static final String PAUSED = "PAUSED";
+    public static final String IN_PROGRESS = "IN_PROGRESS";
 
     private StatusConstants() {}
 }

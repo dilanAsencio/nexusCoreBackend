@@ -423,6 +423,4 @@ public class AdmissionProcessService {
             default -> false;
         };
     }
-
-
 }

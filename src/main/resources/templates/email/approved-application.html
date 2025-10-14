@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8" />
+    <title>Solicitud de Admisión Aprobada - SecureCore</title>
+    <style>
+        body { font-family: Arial, Helvetica, sans-serif; background:#f4f4f4; margin:0; padding:20px; }
+        .container { max-width:640px; margin:0 auto; background:#fff; padding:28px; border-radius:10px; box-shadow:0 2px 10px rgba(0,0,0,0.06); }
+        .header { text-align:center; margin-bottom:20px; }
+        .brand { font-size:22px; color:#2c3e50; margin:0; }
+        .lead { color:#7f8c8d; margin-top:6px; font-size:14px; }
+        .greeting { color:#2c3e50; font-size:16px; margin:18px 0; }
+        .card { background:#f7fbff; border-left:4px solid #27ae60; padding:18px; border-radius:6px; margin:18px 0; }
+        .muted { color:#95a5a6; font-size:13px; }
+        .footer { text-align:center; margin-top:26px; color:#7f8c8d; font-size:13px; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="header">
+        <h1 class="brand">🎉 ¡Solicitud aprobada! - <span th:text="${brandName}">SecureCore Académico</span></h1>
+        <p class="lead">Nos alegra informarte que tu hijo(a) ha sido aceptado(a).</p>
+    </div>
+
+    <p class="greeting">Hola <strong th:text="${firstName}">Padre de familia</strong>,</p>
+
+    <div class="card">
+        <p>Tu solicitud con número <strong th:text="${applicationNumber}">ADM-2025-001</strong> ha sido aprobada.</p>
+        <p th:text="${nextSteps}">Por favor, sigue las instrucciones enviadas para completar el proceso de matrícula.</p>
+    </div>
+
+    <p class="muted">Si tienes alguna duda, contacta a nuestro equipo de soporte:</p>
+    <p class="muted"><strong th:text="${supportEmail}">soporte@securecore.com</strong></p>
+
+    <div class="footer">
+        <p>Este es un mensaje automático, por favor no respondas directamente.</p>
+        <p>© <span th:text="${brandName}">SecureCore Académico</span></p>
+    </div>
+</div>
+</body>
+</html>
