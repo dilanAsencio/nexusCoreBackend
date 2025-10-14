@@ -3,11 +3,15 @@ package com.nexuscore.admissions.parent.service;
 import com.nexuscore.admission.model.AdmissionApplication;
 import com.nexuscore.admission.model.AdmissionProcess;
 import com.nexuscore.admission.model.AdmissionProcessCampus;
+import com.nexuscore.admission.model.AdmissionProcessDocument;
 import com.nexuscore.admission.model.AdmissionProcessGrade;
 import com.nexuscore.admission.repository.AdmissionApplicationRepository;
 import com.nexuscore.admission.repository.AdmissionProcessCampusRepository;
+import com.nexuscore.admission.repository.AdmissionProcessDocumentRepository;
 import com.nexuscore.admission.repository.AdmissionProcessGradeRepository;
 import com.nexuscore.admission.repository.AdmissionProcessRepository;
+import com.nexuscore.admissions.parent.dto.AdmissionProcessDetailParentResponseDTO;
+import com.nexuscore.admissions.parent.dto.AdmissionProcessDetailParentResponseDTO.RequiredDocumentDTO;
 import com.nexuscore.admissions.parent.dto.AdmissionProcessParentResponseDTO;
 import com.nexuscore.admissions.parent.dto.AdmissionProcessParentResponseDTO.AvailableProcessDTO;
 import com.nexuscore.admissions.parent.dto.AdmissionProcessParentResponseDTO.CampusInfoDTO;
@@ -45,6 +49,7 @@ public class ParentAdmissionService {
     private final AdmissionProcessCampusRepository admissionProcessCampusRepository;
     private final AdmissionProcessGradeRepository admissionProcessGradeRepository;
     private final AcademicLevelRepository academicLevelRepository;
+    private final AdmissionProcessDocumentRepository admissionProcessDocumentRepository;
 
     /**
      * Gets all available admission processes for a parent user.
@@ -92,6 +97,105 @@ public class ParentAdmissionService {
         } catch (Exception e) {
             log.error("Error getting available processes for parent={}: {}", parentId, e.getMessage(), e);
             throw new RuntimeException("Error al obtener los procesos de admisión disponibles", e);
+        }
+    }
+
+    /**
+     * Gets detailed information about a specific admission process.
+     * 
+     * Retrieves complete details including required documents, process steps,
+     * available campuses and grades, and whether the parent has already applied.
+     * 
+     * 
+     * @param admissionProcessId UUID of the admission process
+     * @param tenantId UUID of the tenant
+     * @param parentId UUID of the parent user
+     * @return AdmissionProcessDetailParentResponseDTO with complete process details
+     * @throws IllegalArgumentException if any parameter is null
+     * @throws RuntimeException if process not found
+     */
+    public AdmissionProcessDetailParentResponseDTO getProcessDetail(
+            UUID admissionProcessId, 
+            UUID tenantId, 
+            UUID parentId) {
+        
+        log.info("Getting admission process detail: processId={}, parent={}, tenant={}", 
+                admissionProcessId, parentId, tenantId);
+
+        if (admissionProcessId == null) {
+            log.error("AdmissionProcessId cannot be null");
+            throw new IllegalArgumentException("AdmissionProcessId cannot be null");
+        }
+        if (tenantId == null) {
+            log.error("TenantId cannot be null");
+            throw new IllegalArgumentException("TenantId cannot be null");
+        }
+        if (parentId == null) {
+            log.error("ParentId cannot be null");
+            throw new IllegalArgumentException("ParentId cannot be null");
+        }
+
+        try {
+            AdmissionProcess process = admissionProcessRepository
+                .findByIdAndTenantId(admissionProcessId, tenantId)
+                .orElseThrow(() -> {
+                    log.warn("Admission process not found: processId={}, tenantId={}", 
+                            admissionProcessId, tenantId);
+                    return new RuntimeException("Proceso de admisión no encontrado");
+                });
+
+            log.debug("Found admission process: {}", process.getName());
+
+            List<AdmissionProcessDetailParentResponseDTO.CampusInfoDTO> availableCampuses = 
+                getDetailedCampuses(admissionProcessId);
+            log.debug("Found {} campuses for process detail", availableCampuses.size());
+
+            List<AdmissionProcessDetailParentResponseDTO.GradeInfoDTO> availableGrades = 
+                getDetailedGrades(admissionProcessId, tenantId);
+            log.debug("Found {} grades for process detail", availableGrades.size());
+
+            List<RequiredDocumentDTO> requiredDocuments = 
+                getRequiredDocuments(admissionProcessId);
+            log.debug("Found {} required documents", requiredDocuments.size());
+
+            List<String> processSteps = getProcessSteps(process);
+            log.debug("Process has {} steps", processSteps.size());
+
+            Optional<AdmissionApplication> existingApplication = admissionApplicationRepository
+                .findByTenantIdAndAdmissionProcess_IdAndParentUser_Id(tenantId, admissionProcessId, parentId);
+            
+            boolean hasApplied = existingApplication.isPresent();
+            log.debug("Parent {} hasApplied={} for process {}", parentId, hasApplied, admissionProcessId);
+
+            AdmissionProcessDetailParentResponseDTO response = AdmissionProcessDetailParentResponseDTO.builder()
+                .admissionProcessId(process.getId())
+                .name(process.getName())
+                .description(process.getDescription())
+                .academicYear(process.getAcademicYear())
+                .startDate(process.getStartDate())
+                .endDate(process.getEndDate())
+                .availableCampuses(availableCampuses)
+                .availableGrades(availableGrades)
+                .requiredDocuments(requiredDocuments)
+                .processSteps(processSteps)
+                .requiresInterview(process.getRequiresInterview())
+                .requiresEvaluation(process.getRequiresEvaluation())
+                .hasApplied(hasApplied)
+                .build();
+
+            log.info("Successfully built process detail for processId={}, parent={}", 
+                    admissionProcessId, parentId);
+
+            return response;
+
+        } catch (RuntimeException e) {
+            log.error("Error getting process detail: processId={}, error={}", 
+                    admissionProcessId, e.getMessage(), e);
+            throw e;
+        } catch (Exception e) {
+            log.error("Unexpected error getting process detail: processId={}, error={}", 
+                    admissionProcessId, e.getMessage(), e);
+            throw new RuntimeException("Error al obtener el detalle del proceso de admisión", e);
         }
     }
 
@@ -205,6 +309,133 @@ public class ParentAdmissionService {
                     .build();
             })
             .collect(Collectors.toList());
+    }
+
+    /**
+     * Gets detailed campus information for process detail view.
+     * 
+     * Includes additional information like address.
+     * 
+     * @param admissionProcessId UUID of the admission process
+     * @return List of detailed CampusInfoDTO
+     */
+    private List<AdmissionProcessDetailParentResponseDTO.CampusInfoDTO> getDetailedCampuses(
+            UUID admissionProcessId) {
+        
+        List<AdmissionProcessCampus> processCampuses = admissionProcessCampusRepository
+            .findByAdmissionProcessIdWithCampus(admissionProcessId);
+
+        return processCampuses.stream()
+            .map(pc -> {
+                Campus campus = pc.getCampus();
+                AdmissionProcessDetailParentResponseDTO.CampusInfoDTO dto = 
+                    AdmissionProcessDetailParentResponseDTO.CampusInfoDTO.builder()
+                        .campusId(campus.getId())
+                        .name(campus.getName())
+                        .address(campus.getAddress())
+                        .city(null)
+                        .build();
+                return dto;
+            })
+            .collect(Collectors.toList());
+    }
+
+    /**
+     * Gets detailed grade information for process detail view.
+     * 
+     * Includes academic level and grade order.
+     * 
+     * @param admissionProcessId UUID of the admission process
+     * @param tenantId UUID of the tenant
+     * @return List of detailed GradeInfoDTO
+     */
+    private List<AdmissionProcessDetailParentResponseDTO.GradeInfoDTO> getDetailedGrades(
+            UUID admissionProcessId, UUID tenantId) {
+        
+        List<AdmissionProcessGrade> processGrades = admissionProcessGradeRepository
+            .findByAdmissionProcessIdWithGrade(admissionProcessId);
+
+        Set<UUID> academicLevelIds = processGrades.stream()
+            .map(pg -> pg.getAcademicGrade().getAcademicLevelId())
+            .collect(Collectors.toSet());
+
+        Map<UUID, String> academicLevelNames = new HashMap<>();
+        for (UUID levelId : academicLevelIds) {
+            academicLevelRepository.findByIdAndTenantId(levelId, tenantId)
+                .ifPresent(level -> academicLevelNames.put(levelId, level.getName()));
+        }
+
+        return processGrades.stream()
+            .map(pg -> {
+                AcademicGrade grade = pg.getAcademicGrade();
+                String levelName = academicLevelNames.getOrDefault(
+                    grade.getAcademicLevelId(),
+                    "Nivel no especificado"
+                );
+
+                return AdmissionProcessDetailParentResponseDTO.GradeInfoDTO.builder()
+                    .gradeId(grade.getId())
+                    .name(grade.getName())
+                    .level(levelName)
+                    .order(grade.getGradeOrder())
+                    .build();
+            })
+            .collect(Collectors.toList());
+    }
+
+    /**
+     * Gets required documents for an admission process.
+     * 
+     * @param admissionProcessId UUID of the admission process
+     * @return List of RequiredDocumentDTO
+     */
+    private List<RequiredDocumentDTO> getRequiredDocuments(UUID admissionProcessId) {
+        List<AdmissionProcessDocument> documents = admissionProcessDocumentRepository
+            .findByAdmissionProcess_Id(admissionProcessId);
+
+        return documents.stream()
+            .map(doc -> {
+                RequiredDocumentDTO dto = RequiredDocumentDTO.builder()
+                    .name(doc.getName())
+                    .description(doc.getDescription())
+                    .allowedFormats(doc.getAllowedFormats() != null ? doc.getAllowedFormats() : List.of("PDF", "JPG", "PNG"))
+                    .maxSizeMB(doc.getMaxSizeMb())
+                    .isRequired(doc.getIsRequired())
+                    .build();
+                return dto;
+            })
+            .collect(Collectors.toList());
+    }
+
+    /**
+     * Gets process steps from admission process configuration.
+     * 
+     * Returns a predefined list of steps. This could be customized
+     * in the future to retrieve from database configuration.
+     * 
+     * @param process Admission process entity
+     * @return List of process step descriptions
+     */
+    private List<String> getProcessSteps(AdmissionProcess process) {
+        List<String> steps = new ArrayList<>();
+        
+        steps.add("1. Completar formulario de admisión");
+        steps.add("2. Subir documentos requeridos");
+        steps.add("3. Esperar revisión del equipo de admisiones");
+        
+        if (Boolean.TRUE.equals(process.getRequiresInterview())) {
+            steps.add("4. Entrevista con el equipo académico");
+        }
+        
+        if (Boolean.TRUE.equals(process.getRequiresEvaluation())) {
+            int stepNumber = Boolean.TRUE.equals(process.getRequiresInterview()) ? 5 : 4;
+            steps.add(stepNumber + ". Evaluación académica");
+        }
+        
+        int finalStep = steps.size() + 1;
+        steps.add(finalStep + ". Resultado final de admisión");
+        
+        return steps;
     }
 }
 

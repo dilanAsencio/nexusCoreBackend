@@ -1,5 +1,6 @@
 package com.nexuscore.admissions.parent.controller;
 
+import com.nexuscore.admissions.parent.dto.AdmissionProcessDetailParentResponseDTO;
 import com.nexuscore.admissions.parent.dto.AdmissionProcessParentResponseDTO;
 import com.nexuscore.admissions.parent.service.ParentAdmissionService;
 import com.nexuscore.auth.security.CustomUserPrincipal;
@@ -16,6 +17,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -107,6 +109,98 @@ public class ParentAdmissionController {
 
         } catch (Exception e) {
             log.error("Error getting available admission processes: {}", e.getMessage(), e);
+            return ResponseEntity.status(500).build();
+        }
+    }
+
+    /**
+     * Gets detailed information about a specific admission process.
+     * 
+     * This endpoint retrieves complete details of an admission process including
+     * required documents, process steps, available campuses and grades, and
+     * whether the parent has already applied to this process.
+     * 
+     * Historia de Usuario: HU-ADM-014 - Ver Detalle de Proceso de Admisión (Padre)
+     * 
+     * @param admissionProcessId UUID of the admission process
+     * @return ResponseEntity with AdmissionProcessDetailParentResponseDTO
+     */
+    @GetMapping("/{admissionProcessId}")
+    @PreAuthorize("hasAuthority('PARENT')")
+    @Operation(
+        summary = "Ver detalle de un proceso de admisión",
+        description = "Obtiene información detallada de un proceso de admisión específico, " +
+                     "incluyendo requisitos, documentos necesarios, pasos del proceso y " +
+                     "si el padre ya ha aplicado a este proceso."
+    )
+    @ApiResponses(value = {
+        @ApiResponse(
+            responseCode = "200",
+            description = "Detalle del proceso obtenido exitosamente"
+        ),
+        @ApiResponse(
+            responseCode = "400",
+            description = "ID de proceso inválido"
+        ),
+        @ApiResponse(
+            responseCode = "401",
+            description = "No autenticado - Token JWT inválido o expirado"
+        ),
+        @ApiResponse(
+            responseCode = "403",
+            description = "No autorizado - El usuario no tiene el rol PARENT"
+        ),
+        @ApiResponse(
+            responseCode = "404",
+            description = "Proceso de admisión no encontrado"
+        ),
+        @ApiResponse(
+            responseCode = "500",
+            description = "Error interno del servidor"
+        )
+    })
+    public ResponseEntity<AdmissionProcessDetailParentResponseDTO> getAdmissionProcessDetail(
+            @PathVariable UUID admissionProcessId) {
+        try {
+            UUID tenantId = TenantContext.getTenantId();
+            if (tenantId == null) {
+                log.error("TenantId not found in context");
+                return ResponseEntity.status(500).build();
+            }
+
+            Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+            UUID parentId = extractUserIdFromAuthentication(authentication);
+            
+            if (parentId == null) {
+                log.error("ParentId not found in authentication");
+                return ResponseEntity.status(401).build();
+            }
+
+            log.info("Getting admission process detail: processId={}, parent={}, tenant={}", 
+                    admissionProcessId, parentId, tenantId);
+
+            AdmissionProcessDetailParentResponseDTO response = parentAdmissionService
+                .getProcessDetail(admissionProcessId, tenantId, parentId);
+
+            log.info("Successfully retrieved admission process detail: processId={}, parent={}", 
+                    admissionProcessId, parentId);
+
+            return ResponseEntity.ok(response);
+
+        } catch (IllegalArgumentException e) {
+            log.error("Invalid admission process ID: {}", admissionProcessId, e);
+            return ResponseEntity.badRequest().build();
+
+        } catch (RuntimeException e) {
+            if (e.getMessage() != null && e.getMessage().contains("not found")) {
+                log.warn("Admission process not found: processId={}", admissionProcessId);
+                return ResponseEntity.notFound().build();
+            }
+            log.error("Error getting admission process detail: {}", e.getMessage(), e);
+            return ResponseEntity.status(500).build();
+
+        } catch (Exception e) {
+            log.error("Unexpected error getting admission process detail: {}", e.getMessage(), e);
             return ResponseEntity.status(500).build();
         }
     }
