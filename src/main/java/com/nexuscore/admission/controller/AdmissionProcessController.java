@@ -6,6 +6,7 @@ import com.nexuscore.common.dto.GenericResponse;
 import com.nexuscore.common.exception.InvalidOperationException;
 import com.nexuscore.common.exception.ResourceNotFoundException;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.ArraySchema;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -14,6 +15,12 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
+import org.springdoc.core.annotations.ParameterObject;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PageableDefault;
+import org.springframework.data.web.SortDefault;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -130,7 +137,7 @@ public class AdmissionProcessController {
     }
 
     @PatchMapping("/{admissionProcessId}/status")
-    @PreAuthorize("hasAuthority('ADMISSION_PROCESS:UPDATE')")
+    @PreAuthorize("hasAuthority('ADMISSION_PROCESS:APPROVE')")
     public ResponseEntity<GenericResponse<AdmissionProcessStatusUpdateResponseDTO>> updateStatus(
             @PathVariable UUID admissionProcessId,
             @RequestBody AdmissionProcessStatusUpdateRequestDTO dto) {
