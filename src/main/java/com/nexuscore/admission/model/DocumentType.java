@@ -1,5 +1,6 @@
 package com.nexuscore.admission.model;
 
+import com.nexuscore.auth.model.UserEntity;
 import com.nexuscore.common.model.StatusEntity;
 import jakarta.persistence.*;
 import lombok.*;
@@ -39,19 +40,22 @@ public class DocumentType {
     @Column(name = "created_at", columnDefinition = "timestamptz")
     private OffsetDateTime createdAt;
 
-    @Column(name = "created_by")
-    private UUID createdBy;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "created_by")
+    private UserEntity createdBy;
 
     @Column(name = "updated_at", columnDefinition = "timestamptz")
     private OffsetDateTime updatedAt;
 
-    @Column(name = "updated_by")
-    private UUID updatedBy;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "updated_by")
+    private UserEntity updatedBy;
 
     @Column(name = "deleted_at", columnDefinition = "timestamptz")
     private OffsetDateTime deletedAt;
 
-    @Column(name = "deleted_by")
-    private UUID deletedBy;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "deleted_by")
+    private UserEntity deletedBy;
 }
 
