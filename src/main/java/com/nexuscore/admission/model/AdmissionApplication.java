@@ -44,7 +44,7 @@ public class AdmissionApplication {
     private AdmissionProcess admissionProcess;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "parent_user_id")
+    @JoinColumn(name = "parent_id")
     private UserEntity parentUser;
 
     @ManyToOne(fetch = FetchType.LAZY)
