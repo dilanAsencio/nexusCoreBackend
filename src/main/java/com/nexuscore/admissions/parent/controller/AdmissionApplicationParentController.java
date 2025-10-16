@@ -1,0 +1,205 @@
+package com.nexuscore.admissions.parent.controller;
+
+import com.nexuscore.admissions.parent.dto.CreateAdmissionApplicationRequestDTO;
+import com.nexuscore.admissions.parent.dto.CreateAdmissionApplicationResponseDTO;
+import com.nexuscore.admissions.parent.service.AdmissionApplicationParentService;
+import com.nexuscore.auth.security.CustomUserPrincipal;
+import com.nexuscore.common.util.TenantContext;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.UUID;
+
+/**
+ * REST Controller for parent admission application operations
+ * 
+ * Provides endpoints for parents to create and manage their admission applications.
+ * All endpoints require PARENT role authentication.
+ * 
+ * @author NexusCore Development Team
+ * @version 1.0
+ * @since 2025-10-15
+ */
+@RestController
+@RequestMapping("/api/parent/admission-applications")
+@RequiredArgsConstructor
+@Slf4j
+@Tag(name = "Parent Admission Applications", description = "Endpoints para gestión de solicitudes de admisión por padres")
+@SecurityRequirement(name = "bearerAuth")
+public class AdmissionApplicationParentController {
+
+    private final AdmissionApplicationParentService applicationService;
+
+    /**
+     * Creates a new admission application for the authenticated parent.
+     * 
+     * This endpoint initiates a new admission application process. It validates that:
+     * - The admission process is currently active
+     * - The parent hasn't already applied to the same process
+     * - The selected campus and grade are valid for the process
+     * 
+     * The application is created in DRAFT status, allowing the parent to complete
+     * the required information before final submission.
+     * 
+     * @param requestDTO the admission application creation request
+     * @return ResponseEntity with CreateAdmissionApplicationResponseDTO containing application details
+     */
+    @PostMapping
+    @PreAuthorize("hasAuthority('PARENT')")
+    @Operation(
+        summary = "Iniciar nueva solicitud de admisión",
+        description = "Crea una nueva solicitud de admisión para el padre autenticado. " +
+                     "La solicitud se crea en estado DRAFT y pre-llena los datos del padre. " +
+                     "Valida que el proceso esté activo y que el padre no haya aplicado previamente."
+    )
+    @ApiResponses(value = {
+        @ApiResponse(
+            responseCode = "201",
+            description = "Solicitud creada exitosamente",
+            content = @Content(
+                mediaType = "application/json",
+                schema = @Schema(implementation = CreateAdmissionApplicationResponseDTO.class)
+            )
+        ),
+        @ApiResponse(
+            responseCode = "400",
+            description = "Datos inválidos en la solicitud o reglas de negocio no cumplidas"
+        ),
+        @ApiResponse(
+            responseCode = "401",
+            description = "No autenticado - Token JWT inválido o expirado"
+        ),
+        @ApiResponse(
+            responseCode = "403",
+            description = "No autorizado - El usuario no tiene el rol PARENT"
+        ),
+        @ApiResponse(
+            responseCode = "404",
+            description = "Proceso de admisión, campus o grado no encontrado"
+        ),
+        @ApiResponse(
+            responseCode = "409",
+            description = "Conflicto - El padre ya tiene una solicitud activa para este proceso"
+        ),
+        @ApiResponse(
+            responseCode = "500",
+            description = "Error interno del servidor"
+        )
+    })
+    public ResponseEntity<CreateAdmissionApplicationResponseDTO> createAdmissionApplication(
+            @Valid @RequestBody CreateAdmissionApplicationRequestDTO requestDTO) {
+        try {
+            UUID tenantId = TenantContext.getTenantId();
+            if (tenantId == null) {
+                log.error("TenantId not found in context when creating admission application");
+                return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
+            }
+
+            Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+            UUID parentId = extractUserIdFromAuthentication(authentication);
+            
+            if (parentId == null) {
+                log.error("ParentId not found in authentication when creating admission application");
+                return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+            }
+
+            log.info("Creating admission application: parent={}, process={}, campus={}, grade={}, tenant={}", 
+                    parentId, 
+                    requestDTO.getAdmissionProcessId(), 
+                    requestDTO.getCampusId(), 
+                    requestDTO.getGradeId(),
+                    tenantId);
+
+            CreateAdmissionApplicationResponseDTO response = applicationService
+                .createApplication(requestDTO, parentId, tenantId);
+
+            log.info("Successfully created admission application: applicationId={}, applicationNumber={}, parent={}", 
+                    response.getApplicationId(), 
+                    response.getApplicationNumber(), 
+                    parentId);
+
+            return ResponseEntity.status(HttpStatus.CREATED).body(response);
+
+        } catch (IllegalArgumentException e) {
+            log.error("Invalid arguments when creating admission application: {}", e.getMessage());
+            return ResponseEntity.badRequest().build();
+
+        } catch (IllegalStateException e) {
+            log.warn("Business rule violation when creating admission application: {}", e.getMessage());
+            return ResponseEntity.status(HttpStatus.CONFLICT).build();
+
+        } catch (RuntimeException e) {
+            if (e.getMessage() != null && e.getMessage().contains("not found")) {
+                log.warn("Resource not found when creating admission application: {}", e.getMessage());
+                return ResponseEntity.notFound().build();
+            }
+            log.error("Error creating admission application: {}", e.getMessage(), e);
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
+
+        } catch (Exception e) {
+            log.error("Unexpected error creating admission application: {}", e.getMessage(), e);
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
+        }
+    }
+
+    /**
+     * Extracts user ID from authentication object.
+     * 
+     * Supports both CustomUserPrincipal and JWT principals to handle
+     * different authentication mechanisms.
+     * 
+     * @param authentication the authentication object
+     * @return UUID of the user, or null if not found
+     */
+    private UUID extractUserIdFromAuthentication(Authentication authentication) {
+        if (authentication == null || !authentication.isAuthenticated()) {
+            log.error("User not authenticated");
+            return null;
+        }
+
+        Object principal = authentication.getPrincipal();
+
+        if (principal instanceof CustomUserPrincipal) {
+            CustomUserPrincipal userPrincipal = (CustomUserPrincipal) principal;
+            log.debug("Extracted userId from CustomUserPrincipal: {}", userPrincipal.getId());
+            return userPrincipal.getId();
+        }
+
+        if (principal instanceof org.springframework.security.oauth2.jwt.Jwt) {
+            org.springframework.security.oauth2.jwt.Jwt jwt = (org.springframework.security.oauth2.jwt.Jwt) principal;
+            
+            String userIdStr = jwt.getClaimAsString("user_id");
+            
+            if (userIdStr == null || userIdStr.isEmpty()) {
+                log.error("user_id claim not found in JWT");
+                return null;
+            }
+            
+            try {
+                UUID userId = UUID.fromString(userIdStr);
+                log.debug("Extracted userId from JWT: {}", userId);
+                return userId;
+            } catch (IllegalArgumentException e) {
+                log.error("Invalid user_id format in JWT: {}", userIdStr);
+                return null;
+            }
+        }
+
+        log.error("Unsupported principal type: {}", principal.getClass());
+        return null;
+    }
+}
