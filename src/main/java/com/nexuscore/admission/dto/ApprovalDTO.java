@@ -9,8 +9,7 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 public class ApprovalDTO {
-    private String comments;
 
-    @NotBlank(message = "assignedGrade es obligatorio")
+    private String comments;
     private String assignedGrade;
 }

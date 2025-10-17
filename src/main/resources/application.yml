@@ -116,8 +116,8 @@ logging:
     com.nexuscore.auth: DEBUG
     com.nexuscore.common: DEBUG
     org.springframework.security: DEBUG
-    org.hibernate.SQL: DEBUG
-    org.hibernate.type.descriptor.sql.BasicBinder: info
+    org.hibernate.SQL: false
+    org.hibernate.type.descriptor.sql.BasicBinder: DEBUG
     org.springframework.web: DEBUG
   pattern:
     console: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"

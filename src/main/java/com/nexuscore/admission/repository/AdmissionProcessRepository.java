@@ -44,6 +44,7 @@ public interface AdmissionProcessRepository extends JpaRepository<AdmissionProce
             'documentTypeId', dt.id,
             'name', apd.name,
             'code', dt.code,
+            'description', dt.description,
             'isRequired', apd.is_required,
             'allowedFormats', apd.allowed_formats,
             'maxSizeMB', apd.max_size_mb

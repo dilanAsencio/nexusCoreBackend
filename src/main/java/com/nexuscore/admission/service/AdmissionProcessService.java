@@ -199,11 +199,6 @@ public class AdmissionProcessService {
         UUID tenantId = TenantContext.getTenantId();
         Map<String, Object> row = admissionProcessRepository.findAdmissionProcessDetail(tenantId, admissionProcessId);
 
-        System.out.println("--------------------------------------");
-        System.out.println("--------------------------------------");
-        System.out.println("row: " + row);
-        System.out.println("--------------------------------------");
-        System.out.println("--------------------------------------");
         if (row == null || row.isEmpty()) {
             throw new NoSuchElementException("El proceso de admisión no existe o no pertenece al tenant actual");
         }
