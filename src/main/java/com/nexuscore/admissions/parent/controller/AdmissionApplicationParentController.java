@@ -2,7 +2,10 @@ package com.nexuscore.admissions.parent.controller;
 
 import com.nexuscore.admissions.parent.dto.CreateAdmissionApplicationRequestDTO;
 import com.nexuscore.admissions.parent.dto.CreateAdmissionApplicationResponseDTO;
+import com.nexuscore.admissions.parent.dto.UpdateAdmissionApplicationRequestDTO;
+import com.nexuscore.admissions.parent.dto.UpdateAdmissionApplicationResponseDTO;
 import com.nexuscore.admissions.parent.service.AdmissionApplicationParentService;
+import com.nexuscore.admissions.parent.service.AdmissionApplicationUpdateService;
 import com.nexuscore.auth.security.CustomUserPrincipal;
 import com.nexuscore.common.util.TenantContext;
 import io.swagger.v3.oas.annotations.Operation;
@@ -43,6 +46,7 @@ import java.util.UUID;
 public class AdmissionApplicationParentController {
 
     private final AdmissionApplicationParentService applicationService;
+    private final AdmissionApplicationUpdateService updateService;
 
     /**
      * Creates a new admission application for the authenticated parent.
@@ -152,6 +156,121 @@ public class AdmissionApplicationParentController {
 
         } catch (Exception e) {
             log.error("Unexpected error creating admission application: {}", e.getMessage(), e);
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
+        }
+    }
+
+    /**
+     * Updates an existing admission application for the authenticated parent.
+     * 
+     * This endpoint allows parents to update their admission application form.
+     * It supports both draft saving (without full validations) and complete
+     * form submission with all validations. Only applications in DRAFT or
+     * PENDING_DOCUMENTS status can be edited.
+     * 
+     * @param applicationId the ID of the application to update
+     * @param requestDTO the updated application data
+     * @return ResponseEntity with UpdateAdmissionApplicationResponseDTO containing updated application details
+     */
+    @PutMapping("/{applicationId}")
+    @PreAuthorize("hasAuthority('PARENT')")
+    @Operation(
+        summary = "Actualizar formulario de admisión",
+        description = "Actualiza la información del formulario de admisión. " +
+                     "Permite guardar como borrador (sin validaciones completas) o " +
+                     "guardar con validaciones completas. Solo puede editar si está " +
+                     "en estado DRAFT o PENDING_DOCUMENTS."
+    )
+    @ApiResponses(value = {
+        @ApiResponse(
+            responseCode = "200",
+            description = "Formulario actualizado exitosamente",
+            content = @Content(
+                mediaType = "application/json",
+                schema = @Schema(implementation = UpdateAdmissionApplicationResponseDTO.class)
+            )
+        ),
+        @ApiResponse(
+            responseCode = "400",
+            description = "Datos inválidos en la solicitud o validaciones fallidas"
+        ),
+        @ApiResponse(
+            responseCode = "401",
+            description = "No autenticado - Token JWT inválido o expirado"
+        ),
+        @ApiResponse(
+            responseCode = "403",
+            description = "No autorizado - No es dueño de la solicitud o no tiene rol PARENT"
+        ),
+        @ApiResponse(
+            responseCode = "404",
+            description = "Solicitud de admisión no encontrada"
+        ),
+        @ApiResponse(
+            responseCode = "409",
+            description = "Conflicto - No se puede editar en el estado actual"
+        ),
+        @ApiResponse(
+            responseCode = "500",
+            description = "Error interno del servidor"
+        )
+    })
+    public ResponseEntity<UpdateAdmissionApplicationResponseDTO> updateAdmissionApplication(
+            @PathVariable UUID applicationId,
+            @Valid @RequestBody UpdateAdmissionApplicationRequestDTO requestDTO) {
+        try {
+            UUID tenantId = TenantContext.getTenantId();
+            if (tenantId == null) {
+                log.error("TenantId not found in context when updating admission application");
+                return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
+            }
+
+            Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+            UUID parentId = extractUserIdFromAuthentication(authentication);
+            
+            if (parentId == null) {
+                log.error("ParentId not found in authentication when updating admission application");
+                return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+            }
+
+            log.info("Updating admission application: applicationId={}, parent={}, saveAsDraft={}, tenant={}", 
+                    applicationId, 
+                    parentId,
+                    requestDTO.getSaveAsDraft(),
+                    tenantId);
+
+            UpdateAdmissionApplicationResponseDTO response = updateService
+                .updateApplication(applicationId, requestDTO, parentId);
+
+            log.info("Successfully updated admission application: applicationId={}, completionPercentage={}%, parent={}", 
+                    applicationId, 
+                    response.getCompletionPercentage(), 
+                    parentId);
+
+            return ResponseEntity.ok(response);
+
+        } catch (IllegalArgumentException e) {
+            log.error("Invalid arguments when updating admission application {}: {}", applicationId, e.getMessage());
+            return ResponseEntity.badRequest().build();
+
+        } catch (IllegalStateException e) {
+            log.warn("Business rule violation when updating admission application {}: {}", applicationId, e.getMessage());
+            return ResponseEntity.status(HttpStatus.CONFLICT).build();
+
+        } catch (RuntimeException e) {
+            if (e.getMessage() != null && e.getMessage().contains("not found")) {
+                log.warn("Resource not found when updating admission application {}: {}", applicationId, e.getMessage());
+                return ResponseEntity.notFound().build();
+            }
+            if (e.getMessage() != null && e.getMessage().contains("No tiene permisos")) {
+                log.warn("Permission denied when updating admission application {}: {}", applicationId, e.getMessage());
+                return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+            }
+            log.error("Error updating admission application {}: {}", applicationId, e.getMessage(), e);
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
+
+        } catch (Exception e) {
+            log.error("Unexpected error updating admission application {}: {}", applicationId, e.getMessage(), e);
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
         }
     }
