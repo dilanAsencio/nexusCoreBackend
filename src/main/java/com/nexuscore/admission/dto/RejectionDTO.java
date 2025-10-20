@@ -11,7 +11,6 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 public class RejectionDTO {
     @NotBlank
-    @Size(min = 20, message = "La razón debe tener mínimo 20 caracteres")
     private String reason;
 
     private String comments;

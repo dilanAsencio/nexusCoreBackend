@@ -14,6 +14,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.data.domain.Page;
@@ -52,7 +53,7 @@ public class AdmissionProcessController {
     @PostMapping
     @PreAuthorize("hasAuthority('ADMISSION_PROCESS:CREATE')")
     public ResponseEntity<GenericResponse<AdmissionProcessResponseDTO>> createProcess(
-            @RequestBody @io.swagger.v3.oas.annotations.parameters.RequestBody(
+            @Valid @RequestBody @io.swagger.v3.oas.annotations.parameters.RequestBody(
                     description = "Datos del proceso de admisión",
                     required = true,
                     content = @Content(schema = @Schema(implementation = AdmissionProcessRequestDTO.class))
@@ -119,7 +120,7 @@ public class AdmissionProcessController {
     @PreAuthorize("hasAuthority('ADMISSION_PROCESS:UPDATE')")
     public ResponseEntity<GenericResponse<AdmissionProcessResponseDTO>> updateAdmissionProcess(
             @PathVariable UUID admissionProcessId,
-            @RequestBody AdmissionProcessRequestDTO dto
+            @Valid @RequestBody AdmissionProcessRequestDTO dto
     ) {
         try {
             AdmissionProcessResponseDTO updatedProcess = admissionProcessService.updateAdmissionProcess(admissionProcessId, dto);
