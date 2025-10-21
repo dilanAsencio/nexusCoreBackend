@@ -648,4 +648,75 @@ public class EmailService {
             throw new RuntimeException("Error al enviar el correo de notificación de rechazo de solicitud", e);
         }
     }
+
+    /**
+     * Sends admission application submitted confirmation email to parent.
+     * 
+     * Creates HTML email with branded template containing:
+     * - Confirmation of successful submission
+     * - Application number for tracking
+     * - Next steps in the admission process
+     * - Timeline for review (5 business days)
+     * - Contact information for inquiries
+     * 
+     * This email is sent immediately after the parent submits their
+     * complete admission application and serves as proof of receipt.
+     * 
+     * @param parentEmail Email address of the parent/guardian
+     * @param parentName Full name of the parent for personalization
+     * @param aspirantName Full name of the student applicant
+     * @param applicationNumber Unique application identifier (e.g., ADM-2025-045)
+     * @param processName Name of the admission process (e.g., "Proceso de Admisión 2025")
+     * @param submittedDate Formatted submission date (e.g., "20/10/2024 12:30")
+     * @param institutionName Name of the educational institution
+     * @param institutionEmail Contact email for the institution
+     * @param institutionPhone Contact phone for the institution
+     */
+    @Async
+    public void sendApplicationSubmittedEmail(
+            String parentEmail,
+            String parentName,
+            String aspirantName,
+            String applicationNumber,
+            String processName,
+            String submittedDate,
+            String institutionName,
+            String institutionEmail,
+            String institutionPhone) {
+        
+        log.info("Sending application submitted confirmation email to: {}", parentEmail);
+
+        try {
+            Context context = new Context();
+            context.setVariable("parentName", parentName);
+            context.setVariable("aspirantName", aspirantName);
+            context.setVariable("applicationNumber", applicationNumber);
+            context.setVariable("processName", processName);
+            context.setVariable("submittedDate", submittedDate);
+            context.setVariable("institutionName", institutionName);
+            context.setVariable("institutionEmail", institutionEmail);
+            context.setVariable("institutionPhone", institutionPhone);
+            context.setVariable("brandName", brandName);
+            context.setVariable("supportEmail", supportEmail);
+
+            String htmlContent = templateEngine.process("email/application-submitted", context);
+
+            MimeMessage message = mailSender.createMimeMessage();
+            MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
+
+            helper.setTo(parentEmail);
+            helper.setFrom(fromEmail, brandName);
+            helper.setSubject(String.format("✅ Solicitud de Admisión Recibida - %s", institutionName));
+            helper.setText(htmlContent, true);
+
+            mailSender.send(message);
+
+            log.info("Application submitted confirmation email sent successfully to: {}", parentEmail);
+
+        } catch (MessagingException | UnsupportedEncodingException e) {
+            log.error("Failed to create application submitted email for: {} - Error: {}", parentEmail, e.getMessage());
+        } catch (MailException e) {
+            log.error("Failed to send application submitted email to: {} - Error: {}", parentEmail, e.getMessage());
+        }
+    }
 }

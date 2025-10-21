@@ -2,9 +2,11 @@ package com.nexuscore.admissions.parent.controller;
 
 import com.nexuscore.admissions.parent.dto.CreateAdmissionApplicationRequestDTO;
 import com.nexuscore.admissions.parent.dto.CreateAdmissionApplicationResponseDTO;
+import com.nexuscore.admissions.parent.dto.SubmitAdmissionApplicationResponseDTO;
 import com.nexuscore.admissions.parent.dto.UpdateAdmissionApplicationRequestDTO;
 import com.nexuscore.admissions.parent.dto.UpdateAdmissionApplicationResponseDTO;
 import com.nexuscore.admissions.parent.service.AdmissionApplicationParentService;
+import com.nexuscore.admissions.parent.service.AdmissionApplicationSubmitService;
 import com.nexuscore.admissions.parent.service.AdmissionApplicationUpdateService;
 import com.nexuscore.auth.security.CustomUserPrincipal;
 import com.nexuscore.common.util.TenantContext;
@@ -47,6 +49,7 @@ public class AdmissionApplicationParentController {
 
     private final AdmissionApplicationParentService applicationService;
     private final AdmissionApplicationUpdateService updateService;
+    private final AdmissionApplicationSubmitService submitService;
 
     /**
      * Creates a new admission application for the authenticated parent.
@@ -271,6 +274,128 @@ public class AdmissionApplicationParentController {
 
         } catch (Exception e) {
             log.error("Unexpected error updating admission application {}: {}", applicationId, e.getMessage(), e);
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
+        }
+    }
+
+    /**
+     * Submits a completed admission application for review by the admissions team.
+     * 
+     * This endpoint validates that the application is ready for submission by checking:
+     * - The application is in DRAFT status
+     * - The application is 100% complete
+     * - All required terms and conditions have been accepted
+     * - The admission process is currently active
+     * - All mandatory documents have been uploaded
+     * 
+     * Upon successful validation, the application status is changed to SUBMITTED,
+     * a status history record is created, and confirmation emails are sent to
+     * the parent and admissions team.
+     * 
+     * @param applicationId the ID of the application to submit
+     * @return ResponseEntity with SubmitAdmissionApplicationResponseDTO containing submission confirmation
+     */
+    @PostMapping("/{applicationId}/submit")
+    @PreAuthorize("hasAuthority('PARENT')")
+    @Operation(
+        summary = "Enviar solicitud de admisión",
+        description = "Envía la solicitud completa para revisión del equipo de admisiones. " +
+                     "Valida que la solicitud esté completa (100%), todos los documentos " +
+                     "obligatorios estén cargados, y que se hayan aceptado los términos. " +
+                     "Cambia el estado a SUBMITTED y envía notificaciones por email."
+    )
+    @ApiResponses(value = {
+        @ApiResponse(
+            responseCode = "200",
+            description = "Solicitud enviada exitosamente",
+            content = @Content(
+                mediaType = "application/json",
+                schema = @Schema(implementation = SubmitAdmissionApplicationResponseDTO.class)
+            )
+        ),
+        @ApiResponse(
+            responseCode = "400",
+            description = "Validaciones fallidas - Solicitud incompleta, documentos faltantes o términos no aceptados"
+        ),
+        @ApiResponse(
+            responseCode = "401",
+            description = "No autenticado - Token JWT inválido o expirado"
+        ),
+        @ApiResponse(
+            responseCode = "403",
+            description = "No autorizado - No es dueño de la solicitud o no tiene rol PARENT"
+        ),
+        @ApiResponse(
+            responseCode = "404",
+            description = "Solicitud de admisión no encontrada"
+        ),
+        @ApiResponse(
+            responseCode = "409",
+            description = "Conflicto - Estado no permite envío o proceso de admisión no está activo"
+        ),
+        @ApiResponse(
+            responseCode = "500",
+            description = "Error interno del servidor"
+        )
+    })
+    public ResponseEntity<SubmitAdmissionApplicationResponseDTO> submitAdmissionApplication(
+            @PathVariable UUID applicationId) {
+        try {
+            UUID tenantId = TenantContext.getTenantId();
+            if (tenantId == null) {
+                log.error("TenantId not found in context when submitting admission application");
+                return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
+            }
+
+            Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+            UUID parentId = extractUserIdFromAuthentication(authentication);
+            
+            if (parentId == null) {
+                log.error("ParentId not found in authentication when submitting admission application");
+                return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+            }
+
+            log.info("Submitting admission application: applicationId={}, parent={}, tenant={}", 
+                    applicationId, parentId, tenantId);
+
+            SubmitAdmissionApplicationResponseDTO response = submitService
+                .submitApplication(applicationId, parentId);
+
+            log.info("Successfully submitted admission application: applicationId={}, applicationNumber={}, status={}", 
+                    applicationId, response.getApplicationNumber(), response.getStatus());
+
+            return ResponseEntity.ok(response);
+
+        } catch (IllegalArgumentException e) {
+            log.error("Invalid arguments when submitting admission application {}: {}", applicationId, e.getMessage());
+            return ResponseEntity.badRequest().build();
+
+        } catch (IllegalStateException e) {
+            log.warn("Business rule violation when submitting admission application {}: {}", applicationId, e.getMessage());
+            return ResponseEntity.status(HttpStatus.CONFLICT).build();
+
+        } catch (RuntimeException e) {
+            if (e.getMessage() != null && e.getMessage().contains("not found")) {
+                log.warn("Resource not found when submitting admission application {}: {}", applicationId, e.getMessage());
+                return ResponseEntity.notFound().build();
+            }
+            if (e.getMessage() != null && e.getMessage().contains("No tiene permisos")) {
+                log.warn("Permission denied when submitting admission application {}: {}", applicationId, e.getMessage());
+                return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+            }
+            if (e.getMessage() != null && e.getMessage().contains("no está activo")) {
+                log.warn("Process not active when submitting admission application {}: {}", applicationId, e.getMessage());
+                return ResponseEntity.status(HttpStatus.CONFLICT).build();
+            }
+            if (e.getMessage() != null && e.getMessage().contains("completitud")) {
+                log.warn("Completeness validation failed when submitting admission application {}: {}", applicationId, e.getMessage());
+                return ResponseEntity.badRequest().build();
+            }
+            log.error("Error submitting admission application {}: {}", applicationId, e.getMessage(), e);
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
+
+        } catch (Exception e) {
+            log.error("Unexpected error submitting admission application {}: {}", applicationId, e.getMessage(), e);
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
         }
     }

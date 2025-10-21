@@ -8,6 +8,7 @@ services:
     container_name: nexuscore-backend
     depends_on:
       - redis
+      - mailhog  # ← AGREGAR: esperar a que MailHog esté listo
     environment:
       - SPRING_PROFILES_ACTIVE=dev
       - SPRING_DATASOURCE_URL=jdbc:postgresql://desktop-fr9saee.tail0d85c9.ts.net:5432/nexuscore
@@ -15,6 +16,8 @@ services:
       - SPRING_DATASOURCE_PASSWORD=postgres_admin_2024
       - REDIS_HOST=redis
       - REDIS_PORT=6379
+      - MAIL_HOST=mailhog  # ← AGREGAR: nombre del servicio MailHog
+      - MAIL_PORT=1025     # ← AGREGAR: puerto SMTP
     ports:
       - "8080:8080"
     networks:
@@ -32,8 +35,8 @@ services:
     image: mailhog/mailhog:latest
     container_name: nexuscore-mailhog
     ports:
-      - "1025:1025"
-      - "8025:8025"
+      - "1025:1025"  # SMTP
+      - "8025:8025"  # Web UI
     restart: unless-stopped
     networks:
       - nexuscore-network

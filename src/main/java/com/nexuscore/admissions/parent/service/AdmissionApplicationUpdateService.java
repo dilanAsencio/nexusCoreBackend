@@ -197,6 +197,16 @@ public class AdmissionApplicationUpdateService {
         entity.setSpecialConditions(request.getSpecialConditions());
         entity.setHowDidYouKnow(request.getHowDidYouKnow());
         entity.setObservations(request.getObservations());
+        
+        if (request.getAcceptTerms() != null) {
+            entity.setAcceptedTerms(request.getAcceptTerms());
+            log.debug("Aceptación de términos actualizada: {}", request.getAcceptTerms());
+        }
+        
+        if (request.getAcceptDataProcessing() != null) {
+            entity.setAcceptedDataProcessing(request.getAcceptDataProcessing());
+            log.debug("Aceptación de tratamiento de datos actualizada: {}", request.getAcceptDataProcessing());
+        }
     }
 
     /**

@@ -61,6 +61,18 @@ public class UpdateAdmissionApplicationRequestDTO {
     )
     private Boolean saveAsDraft = false;
 
+    @Schema(
+        description = "Indica si el padre acepta los términos y condiciones de la institución",
+        example = "true"
+    )
+    private Boolean acceptTerms;
+
+    @Schema(
+        description = "Indica si el padre autoriza el tratamiento de datos personales según Ley 1581 de 2012 (Colombia)",
+        example = "true"
+    )
+    private Boolean acceptDataProcessing;
+
     /**
      * DTO para la información del aspirante/estudiante
      */

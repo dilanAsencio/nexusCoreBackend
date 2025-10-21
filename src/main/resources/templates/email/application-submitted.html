@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Solicitud de Admisión Recibida - <span th:text="${institutionName}">Institución Educativa</span></title>
+    <!--[if mso]>
+    <noscript>
+        <xml>
+            <o:OfficeDocumentSettings>
+                <o:PixelsPerInch>96</o:PixelsPerInch>
+            </o:OfficeDocumentSettings>
+        </xml>
+    </noscript>
+    <![endif]-->
+</head>
+<body style="margin: 0; padding: 0; font-family: Arial, Helvetica, sans-serif; background-color: #f4f4f4; -webkit-text-size-adjust: 100%; -ms-text-size-adjust: 100%;">
+    
+    <!-- Contenedor principal -->
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color: #f4f4f4; padding: 20px 0; min-height: 100vh;">
+        <tr>
+            <td align="center" style="padding: 0;">
+                
+                <!-- Email content wrapper -->
+                <table role="presentation" width="600" cellpadding="0" cellspacing="0" style="background-color: #ffffff; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); max-width: 600px; width: 100%;">
+                    
+                    <!-- HEADER -->
+                    <tr>
+                        <td style="background-color: #f8f9fa; padding: 30px; text-align: center; border-radius: 8px 8px 0 0;">
+                            <!-- Logo de la institución -->
+                            <div th:if="${institutionLogoUrl}" style="margin-bottom: 20px;">
+                                <img th:src="${institutionLogoUrl}" 
+                                     alt="Logo de la institución" 
+                                     style="max-width: 150px; height: auto; display: block; margin: 0 auto;">
+                            </div>
+                            
+                            <!-- Título principal -->
+                            <h1 style="color: #28a745; margin: 0; font-size: 28px; font-weight: bold; line-height: 1.2;">
+                                ¡Solicitud de Admisión Recibida!
+                            </h1>
+                            
+                            <!-- Subtítulo -->
+                            <p style="color: #6c757d; margin: 10px 0 0 0; font-size: 16px; font-weight: normal;">
+                                <span th:text="${institutionName}">Institución Educativa</span>
+                            </p>
+                        </td>
+                    </tr>
+                    
+                    <!-- BODY -->
+                    <tr>
+                        <td style="padding: 40px 30px;">
+                            
+                            <!-- Saludo -->
+                            <p style="font-size: 16px; color: #212529; margin: 0 0 20px 0; line-height: 1.5;">
+                                Estimado/a <strong th:text="${parentName}">Padre de Familia</strong>,
+                            </p>
+                            
+                            <!-- Contenido principal -->
+                            <p style="font-size: 15px; color: #495057; line-height: 1.6; margin: 0 0 20px 0;">
+                                Nos complace confirmar que hemos recibido exitosamente la solicitud de admisión para 
+                                <strong th:text="${aspirantName}">Estudiante</strong> al proceso 
+                                <strong th:text="${processName}">Proceso de Admisión</strong>.
+                            </p>
+                            
+                            <p style="font-size: 15px; color: #495057; line-height: 1.6; margin: 0 0 30px 0;">
+                                Su solicitud ha sido registrada en nuestro sistema y será procesada por nuestro equipo de admisiones. 
+                                A continuación, encontrará los detalles de su solicitud:
+                            </p>
+                            
+                            <!-- Caja de información destacada -->
+                            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color: #e7f3ff; border-left: 4px solid #0d6efd; border-radius: 4px; margin: 30px 0;">
+                                <tr>
+                                    <td style="padding: 25px;">
+                                        <h2 style="color: #0d6efd; margin: 0 0 20px 0; font-size: 18px; font-weight: bold;">
+                                            📋 Detalles de su Solicitud
+                                        </h2>
+                                        <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+                                            <tr>
+                                                <td style="padding: 8px 0; color: #495057; font-size: 14px; width: 40%;">
+                                                    <strong>Número de Solicitud:</strong>
+                                                </td>
+                                                <td style="padding: 8px 0; color: #212529; font-size: 14px; text-align: right; width: 60%;">
+                                                    <strong style="color: #0d6efd; font-size: 16px;" th:text="${applicationNumber}">ADM-2025-001</strong>
+                                                </td>
+                                            </tr>
+                                            <tr>
+                                                <td style="padding: 8px 0; color: #495057; font-size: 14px;">
+                                                    <strong>Aspirante:</strong>
+                                                </td>
+                                                <td style="padding: 8px 0; color: #212529; font-size: 14px; text-align: right;" th:text="${aspirantName}">
+                                                    Juan Pérez García
+                                                </td>
+                                            </tr>
+                                            <tr>
+                                                <td style="padding: 8px 0; color: #495057; font-size: 14px;">
+                                                    <strong>Proceso de Admisión:</strong>
+                                                </td>
+                                                <td style="padding: 8px 0; color: #212529; font-size: 14px; text-align: right;" th:text="${processName}">
+                                                    Admisión 2025 - Primaria
+                                                </td>
+                                            </tr>
+                                            <tr>
+                                                <td style="padding: 8px 0; color: #495057; font-size: 14px;">
+                                                    <strong>Fecha de Envío:</strong>
+                                                </td>
+                                                <td style="padding: 8px 0; color: #212529; font-size: 14px; text-align: right;" th:text="${submittedDate}">
+                                                    15/01/2025 14:30
+                                                </td>
+                                            </tr>
+                                        </table>
+                                    </td>
+                                </tr>
+                            </table>
+                            
+                            <!-- Próximos pasos -->
+                            <h2 style="color: #212529; font-size: 20px; margin: 30px 0 15px 0; font-weight: bold;">
+                                🚀 Próximos Pasos
+                            </h2>
+                            <p style="color: #495057; font-size: 15px; line-height: 1.6; margin: 0 0 15px 0;">
+                                Nuestro equipo de admisiones seguirá el siguiente proceso para evaluar la solicitud:
+                            </p>
+                            <ol style="color: #495057; font-size: 15px; line-height: 1.8; padding-left: 20px; margin: 0 0 30px 0;">
+                                <li style="margin-bottom: 8px;">
+                                    <strong>Revisión de documentos</strong> (1-2 días hábiles)<br>
+                                    <span style="color: #6c757d; font-size: 14px;">Verificación de completitud y validez de los documentos adjuntos.</span>
+                                </li>
+                                <li style="margin-bottom: 8px;">
+                                    <strong>Validación de información</strong> (2-3 días hábiles)<br>
+                                    <span style="color: #6c757d; font-size: 14px;">Revisión de los datos proporcionados y cumplimiento de requisitos.</span>
+                                </li>
+                                <li style="margin-bottom: 8px;">
+                                    <strong>Evaluación académica</strong> (3-5 días hábiles)<br>
+                                    <span style="color: #6c757d; font-size: 14px;">Análisis del perfil académico y entrevistas si aplica.</span>
+                                </li>
+                                <li style="margin-bottom: 8px;">
+                                    <strong>Notificación de resultado</strong> (5 días hábiles máximo)<br>
+                                    <span style="color: #6c757d; font-size: 14px;">Comunicación del resultado final por correo electrónico.</span>
+                                </li>
+                            </ol>
+                            
+                            <!-- Nota importante -->
+                            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color: #fff3cd; border-left: 4px solid #ffc107; border-radius: 4px; margin: 30px 0;">
+                                <tr>
+                                    <td style="padding: 20px;">
+                                        <p style="margin: 0; color: #856404; font-size: 14px; line-height: 1.5;">
+                                            <strong>📢 Nota Importante:</strong> Le notificaremos por correo electrónico cada vez que cambie el estado de su solicitud. 
+                                            También puede seguir el progreso ingresando al portal de admisiones con su número de solicitud 
+                                            <strong th:text="${applicationNumber}">ADM-2025-001</strong>.
+                                        </p>
+                                    </td>
+                                </tr>
+                            </table>
+                            
+                            <!-- Información de contacto -->
+                            <div style="background-color: #f8f9fa; border-radius: 4px; padding: 20px; margin: 30px 0; text-align: center;">
+                                <h3 style="color: #212529; margin: 0 0 15px 0; font-size: 16px; font-weight: bold;">
+                                    💬 ¿Necesita ayuda o tiene preguntas?
+                                </h3>
+                                <p style="margin: 0 0 10px 0; color: #6c757d; font-size: 14px;">
+                                    Nuestro equipo de admisiones está disponible para asistirle:
+                                </p>
+                                <p style="margin: 0 0 5px 0; color: #6c757d; font-size: 14px;">
+                                    📧 Email: <a th:href="'mailto:' + ${institutionEmail}" 
+                                               th:text="${institutionEmail}" 
+                                               style="color: #0d6efd; text-decoration: none; font-weight: bold;">admisiones@colegio.edu.co</a>
+                                </p>
+                                <p style="margin: 0 0 5px 0; color: #6c757d; font-size: 14px;">
+                                    📞 Teléfono: <span th:text="${institutionPhone}" style="font-weight: bold;">+57 300 123 4567</span>
+                                </p>
+                                <p style="margin: 10px 0 0 0; color: #6c757d; font-size: 13px;">
+                                    <strong>Horario de atención:</strong> Lunes a Viernes de 8:00 AM a 5:00 PM
+                                </p>
+                            </div>
+                            
+                            <!-- Mensaje de cierre -->
+                            <p style="font-size: 15px; color: #495057; line-height: 1.6; margin: 30px 0 0 0; text-align: center;">
+                                Agradecemos su confianza en <strong th:text="${institutionName}">nuestra institución</strong> y esperamos poder darle la bienvenida a nuestra comunidad educativa.
+                            </p>
+                            
+                        </td>
+                    </tr>
+                    
+                    <!-- FOOTER -->
+                    <tr>
+                        <td style="background-color: #f8f9fa; padding: 30px; text-align: center; border-radius: 0 0 8px 8px; border-top: 1px solid #dee2e6;">
+                            
+                            <!-- Información legal -->
+                            <p style="margin: 0 0 15px 0; color: #6c757d; font-size: 12px; line-height: 1.4;">
+                                Este es un correo electrónico automático generado por nuestro sistema de admisiones. 
+                                Por favor, no responda directamente a este mensaje.
+                            </p>
+                            
+                            <!-- Copyright -->
+                            <p style="margin: 0 0 20px 0; color: #adb5bd; font-size: 12px;">
+                                © <span th:text="${#dates.year(#dates.createNow())}">2025</span> 
+                                <span th:text="${institutionName}">Institución Educativa</span>. 
+                                Todos los derechos reservados.
+                            </p>
+                            
+                            <!-- Separador -->
+                            <div style="border-top: 1px solid #dee2e6; margin: 20px 0; padding: 0;"></div>
+                            
+                            <!-- Información adicional -->
+                            <p style="margin: 0; color: #adb5bd; font-size: 11px; line-height: 1.3;">
+                                Si no solicitó este proceso de admisión, por favor ignore este correo o contacte a nuestro equipo de soporte.
+                            </p>
+                            
+                        </td>
+                    </tr>
+                    
+                </table>
+                
+            </td>
+        </tr>
+    </table>
+    
+    <!-- Media queries para responsive design -->
+    <!--[if !mso]><!-->
+    <style type="text/css">
+        @media only screen and (max-width: 600px) {
+            .email-container {
+                width: 100% !important;
+                max-width: 100% !important;
+            }
+            .email-content {
+                padding: 20px 15px !important;
+            }
+            .email-header {
+                padding: 20px 15px !important;
+            }
+            .email-footer {
+                padding: 20px 15px !important;
+            }
+            h1 {
+                font-size: 24px !important;
+            }
+            h2 {
+                font-size: 18px !important;
+            }
+            .info-table td {
+                display: block !important;
+                width: 100% !important;
+                text-align: left !important;
+                padding: 5px 0 !important;
+            }
+        }
+    </style>
+    <!--<![endif]-->
+    
+</body>
+</html>
