@@ -1,11 +1,13 @@
 package com.nexuscore.admissions.parent.controller;
 
+import com.nexuscore.admissions.parent.dto.AdmissionApplicationDetailParentResponseDTO;
 import com.nexuscore.admissions.parent.dto.CreateAdmissionApplicationRequestDTO;
 import com.nexuscore.admissions.parent.dto.CreateAdmissionApplicationResponseDTO;
 import com.nexuscore.admissions.parent.dto.ParentApplicationListResponseDTO;
 import com.nexuscore.admissions.parent.dto.SubmitAdmissionApplicationResponseDTO;
 import com.nexuscore.admissions.parent.dto.UpdateAdmissionApplicationRequestDTO;
 import com.nexuscore.admissions.parent.dto.UpdateAdmissionApplicationResponseDTO;
+import com.nexuscore.admissions.parent.service.AdmissionApplicationDetailService;
 import com.nexuscore.admissions.parent.service.AdmissionApplicationParentService;
 import com.nexuscore.admissions.parent.service.AdmissionApplicationSubmitService;
 import com.nexuscore.admissions.parent.service.AdmissionApplicationUpdateService;
@@ -54,6 +56,7 @@ public class AdmissionApplicationParentController {
     private final AdmissionApplicationUpdateService updateService;
     private final AdmissionApplicationSubmitService submitService;
     private final ParentApplicationListService listService;
+    private final AdmissionApplicationDetailService detailService;
 
     /**
      * Creates a new admission application for the authenticated parent.
@@ -470,6 +473,106 @@ public class AdmissionApplicationParentController {
 
         } catch (Exception e) {
             log.error("Unexpected error listing admission applications: {}", e.getMessage(), e);
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
+        }
+    }
+
+    /**
+     * Retrieves detailed information of a specific admission application for the authenticated parent.
+     * 
+     * This endpoint provides comprehensive details about a parent's admission application including:
+     * - Complete form information (aspirant, parent, emergency contact)
+     * - Process, campus, and grade details
+     * - Uploaded documents with their status
+     * - Status history timeline (without internal comments)
+     * - Current status with user-friendly labels and descriptions
+     * - Edit/delete permissions based on current status
+     * 
+     * Security: Only the parent who created the application can view its details.
+     * 
+     * @param applicationId the ID of the application to retrieve
+     * @return ResponseEntity with AdmissionApplicationDetailParentResponseDTO containing complete application details
+     */
+    @GetMapping("/{applicationId}")
+    @PreAuthorize("hasAuthority('PARENT')")
+    @Operation(
+        summary = "Ver detalle de mi solicitud de admisión",
+        description = "Obtiene la información completa de una solicitud de admisión específica. " +
+                     "Incluye todos los datos del formulario, documentos cargados, historial de estados " +
+                     "y permisos de edición. Solo puede ver sus propias solicitudes."
+    )
+    @ApiResponses(value = {
+        @ApiResponse(
+            responseCode = "200",
+            description = "Detalle de solicitud obtenido exitosamente",
+            content = @Content(
+                mediaType = "application/json",
+                schema = @Schema(implementation = AdmissionApplicationDetailParentResponseDTO.class)
+            )
+        ),
+        @ApiResponse(
+            responseCode = "401",
+            description = "No autenticado - Token JWT inválido o expirado"
+        ),
+        @ApiResponse(
+            responseCode = "403",
+            description = "No autorizado - No es dueño de la solicitud o no tiene rol PARENT"
+        ),
+        @ApiResponse(
+            responseCode = "404",
+            description = "Solicitud de admisión no encontrada"
+        ),
+        @ApiResponse(
+            responseCode = "500",
+            description = "Error interno del servidor"
+        )
+    })
+    public ResponseEntity<AdmissionApplicationDetailParentResponseDTO> getApplicationDetail(
+            @PathVariable UUID applicationId) {
+        try {
+            UUID tenantId = TenantContext.getTenantId();
+            if (tenantId == null) {
+                log.error("TenantId not found in context when getting application detail");
+                return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
+            }
+
+            Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+            UUID parentId = extractUserIdFromAuthentication(authentication);
+            
+            if (parentId == null) {
+                log.error("ParentId not found in authentication when getting application detail");
+                return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+            }
+
+            log.info("Getting application detail: applicationId={}, parent={}, tenant={}", 
+                    applicationId, parentId, tenantId);
+
+            AdmissionApplicationDetailParentResponseDTO response = detailService
+                .getApplicationDetail(applicationId, parentId);
+
+            log.info("Successfully retrieved application detail: applicationId={}, status={}", 
+                    applicationId, response.getStatus());
+
+            return ResponseEntity.ok(response);
+
+        } catch (IllegalArgumentException e) {
+            log.error("Invalid arguments when getting application detail {}: {}", applicationId, e.getMessage());
+            return ResponseEntity.badRequest().build();
+
+        } catch (RuntimeException e) {
+            if (e.getMessage() != null && e.getMessage().contains("not found")) {
+                log.warn("Application not found when getting detail {}: {}", applicationId, e.getMessage());
+                return ResponseEntity.notFound().build();
+            }
+            if (e.getMessage() != null && e.getMessage().contains("No tiene permisos")) {
+                log.warn("Permission denied when getting application detail {}: {}", applicationId, e.getMessage());
+                return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+            }
+            log.error("Error getting application detail {}: {}", applicationId, e.getMessage(), e);
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
+
+        } catch (Exception e) {
+            log.error("Unexpected error getting application detail {}: {}", applicationId, e.getMessage(), e);
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
         }
     }
