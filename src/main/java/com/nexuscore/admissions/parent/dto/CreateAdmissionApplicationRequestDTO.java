@@ -1,19 +1,20 @@
 package com.nexuscore.admissions.parent.dto;
 
 import io.swagger.v3.oas.annotations.media.Schema;
-import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.*;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.time.LocalDate;
 import java.util.UUID;
 
 @Data
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-@Schema(description = "DTO para iniciar una nueva solicitud de admisión")
+@Schema(description = "Request para crear una nueva solicitud de admisión con datos básicos del estudiante")
 public class CreateAdmissionApplicationRequestDTO {
 
     @NotNull(message = "El ID del proceso de admisión es obligatorio")
@@ -40,9 +41,52 @@ public class CreateAdmissionApplicationRequestDTO {
     )
     private UUID gradeId;
 
+    // ==================== INFORMACIÓN BÁSICA DEL ESTUDIANTE ====================
+    
+    @NotBlank(message = "El nombre del aspirante es obligatorio")
+    @Size(max = 100, message = "El nombre no puede exceder 100 caracteres")
     @Schema(
-        description = "Comentarios o información adicional del padre",
-        example = "Mi hijo tiene experiencia previa en educación bilingüe"
+        description = "Nombre(s) del estudiante aspirante",
+        example = "Daniel José",
+        required = true
+    )
+    private String aspirantFirstName;
+
+    @NotBlank(message = "El apellido del aspirante es obligatorio")
+    @Size(max = 100, message = "El apellido no puede exceder 100 caracteres")
+    @Schema(
+        description = "Apellido(s) del estudiante aspirante",
+        example = "García Méndez",
+        required = true
+    )
+    private String aspirantLastName;
+
+    @NotNull(message = "La fecha de nacimiento es obligatoria")
+    @Past(message = "La fecha de nacimiento debe ser una fecha pasada")
+    @Schema(
+        description = "Fecha de nacimiento del aspirante",
+        example = "2015-05-15",
+        required = true
+    )
+    private LocalDate aspirantDateOfBirth;
+
+    @NotNull(message = "El año académico solicitado es obligatorio")
+    @Min(value = 2024, message = "El año académico debe ser 2024 o posterior")
+    @Max(value = 2100, message = "El año académico no puede ser mayor a 2100")
+    @Schema(
+        description = "Año académico para el cual se solicita admisión",
+        example = "2025",
+        required = true
+    )
+    private Integer yearRequested;
+
+    // ==================== INFORMACIÓN ADICIONAL ====================
+    
+    @Size(max = 500, message = "Los comentarios no pueden exceder 500 caracteres")
+    @Schema(
+        description = "Comentarios u observaciones iniciales del padre",
+        example = "Mi hijo tiene mucho interés en su programa de ciencias",
+        required = false
     )
     private String comments;
 }

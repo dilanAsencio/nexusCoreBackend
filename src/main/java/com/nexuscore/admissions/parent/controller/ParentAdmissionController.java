@@ -6,6 +6,7 @@ import com.nexuscore.admissions.parent.service.ParentAdmissionService;
 import com.nexuscore.auth.security.CustomUserPrincipal;
 import com.nexuscore.common.util.TenantContext;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
@@ -19,6 +20,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.UUID;
@@ -46,10 +48,10 @@ public class ParentAdmissionController {
     /**
      * Gets all available admission processes for the authenticated parent.
      * 
-     * This endpoint retrieves all active admission processes that are currently
-     * accepting applications, including information about available campuses,
-     * grades, and whether the parent has already applied.
+     * Optionally filters by campus ID to show only processes available for a specific campus.
+     * This allows parents to either see all processes or filter by the school they selected.
      * 
+     * @param campusId Optional campus ID to filter processes
      * @return ResponseEntity with AdmissionProcessParentResponseDTO
      */
     @GetMapping
@@ -57,7 +59,7 @@ public class ParentAdmissionController {
     @Operation(
         summary = "Listar procesos de admisión disponibles",
         description = "Obtiene todos los procesos de admisión activos disponibles para el padre autenticado. " +
-                     "Incluye información sobre campus y grados disponibles, así como el estado de aplicación del padre."
+                     "Opcionalmente puede filtrar por campus específico usando el parámetro campusId."
     )
     @ApiResponses(value = {
         @ApiResponse(
@@ -77,7 +79,9 @@ public class ParentAdmissionController {
             description = "Error interno del servidor"
         )
     })
-    public ResponseEntity<AdmissionProcessParentResponseDTO> getAvailableAdmissionProcesses() {
+    public ResponseEntity<AdmissionProcessParentResponseDTO> getAvailableAdmissionProcesses(
+            @Parameter(description = "ID del campus para filtrar procesos (opcional)")
+            @RequestParam(required = false) UUID campusId) {
         try {
             UUID tenantId = TenantContext.getTenantId();
             if (tenantId == null) {
@@ -93,10 +97,17 @@ public class ParentAdmissionController {
                 return ResponseEntity.status(401).build();
             }
 
-            log.info("Getting available admission processes for parent={}, tenant={}", parentId, tenantId);
-
-            AdmissionProcessParentResponseDTO response = parentAdmissionService
-                .getAvailableProcesses(tenantId, parentId);
+            AdmissionProcessParentResponseDTO response;
+            
+            if (campusId != null) {
+                log.info("Getting admission processes filtered by campus={}, parent={}, tenant={}", 
+                        campusId, parentId, tenantId);
+                response = parentAdmissionService.getProcessesByCampus(campusId, tenantId, parentId);
+            } else {
+                log.info("Getting all available admission processes for parent={}, tenant={}", 
+                        parentId, tenantId);
+                response = parentAdmissionService.getAvailableProcesses(tenantId, parentId);
+            }
 
             log.info("Successfully retrieved {} admission processes for parent={}", 
                     response.getAvailableProcesses().size(), parentId);
@@ -107,11 +118,20 @@ public class ParentAdmissionController {
             log.error("Invalid arguments: {}", e.getMessage());
             return ResponseEntity.badRequest().build();
 
+        } catch (RuntimeException e) {
+            if (e.getMessage() != null && e.getMessage().contains("not found")) {
+                log.warn("Resource not found: {}", e.getMessage());
+                return ResponseEntity.notFound().build();
+            }
+            log.error("Error getting admission processes: {}", e.getMessage(), e);
+            return ResponseEntity.status(500).build();
+
         } catch (Exception e) {
-            log.error("Error getting available admission processes: {}", e.getMessage(), e);
+            log.error("Unexpected error getting admission processes: {}", e.getMessage(), e);
             return ResponseEntity.status(500).build();
         }
     }
+
 
     /**
      * Gets detailed information about a specific admission process.

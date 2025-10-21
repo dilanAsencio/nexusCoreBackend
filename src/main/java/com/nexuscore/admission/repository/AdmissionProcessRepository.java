@@ -140,4 +140,24 @@ public interface AdmissionProcessRepository extends JpaRepository<AdmissionProce
         @Param("tenantId") UUID tenantId,
         @Param("currentDate") LocalDate currentDate
     );
+
+    /**
+     * Finds active admission processes for a specific campus.
+     * 
+     * @param campusId ID of the campus
+     * @param tenantId ID of the tenant
+     * @return List of active admission processes for the campus
+     */
+    @Query("SELECT DISTINCT ap FROM AdmissionProcess ap " +
+           "JOIN ap.campuses c " +
+           "WHERE c.id = :campusId " +
+           "AND ap.tenantId = :tenantId " +
+           "AND ap.status.code = 'ACTIVE' " +
+           "AND ap.isActive = true " +
+           "AND ap.startDate <= CURRENT_DATE " +
+           "AND ap.endDate >= CURRENT_DATE " +
+           "ORDER BY ap.createdAt DESC")
+    java.util.List<AdmissionProcess> findActiveProcessesByCampus(
+            @Param("campusId") UUID campusId,
+            @Param("tenantId") UUID tenantId);
 }

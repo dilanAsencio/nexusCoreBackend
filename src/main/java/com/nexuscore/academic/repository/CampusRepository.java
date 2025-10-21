@@ -235,6 +235,11 @@ public interface CampusRepository extends JpaRepository<Campus, UUID>, JpaSpecif
             @Param("excludeId") UUID excludeId);
 
     /**
+     * Checks if a campus exists by ID, tenant, and is active.
+     */
+    boolean existsByIdAndTenantIdAndIsActiveTrue(UUID id, UUID tenantId);
+
+    /**
      * Updates the branch count of a campus.
      */
     @Modifying

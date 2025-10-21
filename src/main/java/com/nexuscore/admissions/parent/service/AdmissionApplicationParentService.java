@@ -20,7 +20,9 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
+import java.time.Period;
 import java.time.Year;
 import java.util.UUID;
 
@@ -322,6 +324,8 @@ public class AdmissionApplicationParentService {
 
         AdmissionApplication application = new AdmissionApplication();
 
+        // ==================== INFORMACIÓN DEL PROCESO Y CONFIGURACIÓN ====================
+        
         application.setId(UUID.randomUUID());
         application.setTenantId(tenantId);
         application.setApplicationNumber(applicationNumber);
@@ -331,48 +335,103 @@ public class AdmissionApplicationParentService {
         application.setParentUser(parentUser);
         application.setStatus(draftStatus);
 
-        application.setAcademicYear(process.getAcademicYear());
+        // Año académico solicitado (del DTO, no del proceso)
+        application.setAcademicYear(requestDTO.getYearRequested());
+        log.debug("Academic year set from request: {}", requestDTO.getYearRequested());
 
+        // ==================== DATOS BÁSICOS DEL ESTUDIANTE (desde DTO) ====================
+        
+        // Nombres del aspirante (trim para eliminar espacios extra)
+        application.setAspirantFirstName(requestDTO.getAspirantFirstName().trim());
+        application.setAspirantLastName(requestDTO.getAspirantLastName().trim());
+        log.debug("Aspirant name set: {} {}", 
+                requestDTO.getAspirantFirstName(), 
+                requestDTO.getAspirantLastName());
+        
+        // Fecha de nacimiento
+        application.setAspirantDateOfBirth(requestDTO.getAspirantDateOfBirth());
+        
+        // Calcular edad del aspirante (para logging y validaciones)
+        int aspirantAge = Period.between(
+                requestDTO.getAspirantDateOfBirth(), 
+                LocalDate.now()
+        ).getYears();
+        log.debug("Aspirant age calculated: {} years old", aspirantAge);
+
+        // ==================== DATOS DEL PADRE (pre-llenados desde UserEntity) ====================
+        
         application.setParentFirstName(parentUser.getFirstName() != null ? parentUser.getFirstName() : "");
         application.setParentLastName(parentUser.getLastName() != null ? parentUser.getLastName() : "");
         application.setParentEmail(parentUser.getEmail());
 
-        application.setAspirantFirstName("");
-        application.setAspirantLastName("");
+        // ==================== CAMPOS QUE SE COMPLETARÁN DESPUÉS ====================
+        
+        // Estos campos se llenarán cuando el padre complete el formulario completo (PUT request):
+        // - aspirantDocumentType, aspirantDocumentNumber, aspirantGender
+        // - parentRelationship, parentDocumentType, parentDocumentNumber, parentPhone, parentAddress
+        // - emergencyContact (name, relationship, phone)
+        // - specialConditions, howDidYouKnow
+        // - acceptedTerms, acceptedDataProcessing
+        
         application.setAspirantDocumentNumber("");
-        application.setAspirantDateOfBirth(null);
         application.setParentRelationship("");
         application.setParentDocumentNumber("");
         application.setParentPhone("");
 
-        application.setCompletionPercentage(10);
+        // ==================== ESTADO Y COMPLETITUD ====================
+        
+        // Porcentaje de completitud inicial: ~25%
+        // Con los datos capturados (nombres, fecha nacimiento, proceso, campus, grado)
+        // tenemos aproximadamente 6-7 campos de ~25-30 campos totales requeridos
+        application.setCompletionPercentage(25);
+        log.debug("Initial completion percentage set: 25%");
 
+        // ==================== AUDITORÍA Y CONTROL ====================
+        
         OffsetDateTime now = OffsetDateTime.now();
         application.setCreatedAt(now);
         application.setUpdatedAt(now);
         application.setCreatedBy(parentUser);
         application.setUpdatedBy(parentUser);
 
+        // Comentarios iniciales (opcional)
         if (requestDTO.getComments() != null && !requestDTO.getComments().isEmpty()) {
-            application.setObservations(requestDTO.getComments());
+            application.setObservations(requestDTO.getComments().trim());
+            log.debug("Initial comments added: {}", requestDTO.getComments());
         }
 
         application.setIsActive(true);
 
-        log.debug("Created application entity: number={}, status={}",
-                applicationNumber, draftStatus.getCode());
+        log.debug("Application entity created successfully: number={}, status={}, aspirant={} {}",
+                applicationNumber, 
+                draftStatus.getCode(),
+                application.getAspirantFirstName(),
+                application.getAspirantLastName());
 
         return application;
     }
 
     /**
-     * Builds the response DTO.
+     * Builds the response DTO with application details.
      */
     private CreateAdmissionApplicationResponseDTO buildResponse(
             AdmissionApplication application,
             AdmissionProcess process,
             Campus campus,
             AcademicGrade grade) {
+
+        // Calcular edad del aspirante (para logging)
+        int aspirantAge = Period.between(
+                application.getAspirantDateOfBirth(),
+                LocalDate.now()
+        ).getYears();
+
+        // Construir nombre completo del aspirante (para logging)
+        String aspirantFullName = application.getAspirantFirstName() + " " + 
+                                application.getAspirantLastName();
+
+        log.debug("Building response for aspirant: {} (age: {}), year: {}", 
+                aspirantFullName, aspirantAge, application.getAcademicYear());
 
         return CreateAdmissionApplicationResponseDTO.builder()
                 .applicationId(application.getId())
@@ -382,7 +441,7 @@ public class AdmissionApplicationParentService {
                 .campusName(campus.getName())
                 .gradeName(grade.getName())
                 .createdAt(application.getCreatedAt().toLocalDateTime())
-                .message("Solicitud iniciada. Por favor complete el formulario.")
+                .message("Solicitud iniciada exitosamente. Por favor complete el formulario.")
                 .nextStepUrl("/admission-applications/" + application.getId() + "/edit")
                 .build();
     }

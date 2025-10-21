@@ -19,6 +19,7 @@ import com.nexuscore.admissions.parent.dto.AdmissionProcessParentResponseDTO.Gra
 import com.nexuscore.academic.model.AcademicGrade;
 import com.nexuscore.academic.model.Campus;
 import com.nexuscore.academic.repository.AcademicLevelRepository;
+import com.nexuscore.academic.repository.CampusRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -50,6 +51,7 @@ public class ParentAdmissionService {
     private final AdmissionProcessGradeRepository admissionProcessGradeRepository;
     private final AcademicLevelRepository academicLevelRepository;
     private final AdmissionProcessDocumentRepository admissionProcessDocumentRepository;
+    private final CampusRepository campusRepository;
 
     /**
      * Gets all available admission processes for a parent user.
@@ -98,6 +100,45 @@ public class ParentAdmissionService {
             log.error("Error getting available processes for parent={}: {}", parentId, e.getMessage(), e);
             throw new RuntimeException("Error al obtener los procesos de admisión disponibles", e);
         }
+    }
+
+    /**
+     * Gets admission processes filtered by a specific campus.
+     * 
+     * @param campusId ID of the campus to filter by
+     * @param tenantId ID of the tenant
+     * @param parentId ID of the authenticated parent
+     * @return DTO with processes for the specific campus
+     */
+    public AdmissionProcessParentResponseDTO getProcessesByCampus(
+            UUID campusId, UUID tenantId, UUID parentId) {
+        
+        log.info("Getting admission processes for campus={}, tenant={}, parent={}", 
+                campusId, tenantId, parentId);
+        
+        // Verificar que el campus existe y pertenece al tenant
+        boolean campusExists = campusRepository.existsByIdAndTenantIdAndIsActiveTrue(
+                campusId, tenantId);
+        
+        if (!campusExists) {
+            throw new RuntimeException("Campus not found or not accessible for tenant");
+        }
+        
+        // Obtener procesos activos filtrados por campus
+        List<AdmissionProcess> processes = admissionProcessRepository
+                .findActiveProcessesByCampus(campusId, tenantId);
+        
+        log.info("Found {} active processes for campus={}", processes.size(), campusId);
+        
+        // Mapear a DTOs
+        LocalDate now = LocalDate.now();
+        List<AvailableProcessDTO> processDTOs = processes.stream()
+                .map(process -> buildAvailableProcessDTO(process, now, tenantId, parentId))
+                .collect(Collectors.toList());
+        
+        return AdmissionProcessParentResponseDTO.builder()
+                .availableProcesses(processDTOs)
+                .build();
     }
 
     /**
@@ -162,10 +203,17 @@ public class ParentAdmissionService {
             log.debug("Process has {} steps", processSteps.size());
 
             Optional<AdmissionApplication> existingApplication = admissionApplicationRepository
-                .findByTenantIdAndAdmissionProcess_IdAndParentUser_Id(tenantId, admissionProcessId, parentId);
+                .findLatestNonCancelledByTenantAndProcessAndParent(
+                    tenantId, 
+                    admissionProcessId, 
+                    parentId, 
+                    "CANCELLED"
+                );
             
             boolean hasApplied = existingApplication.isPresent();
-            log.debug("Parent {} hasApplied={} for process {}", parentId, hasApplied, admissionProcessId);
+            UUID applicationId = existingApplication.map(AdmissionApplication::getId).orElse(null);
+            log.debug("Parent {} hasApplied={} for process {} (applicationId={})", 
+                    parentId, hasApplied, admissionProcessId, applicationId);
 
             AdmissionProcessDetailParentResponseDTO response = AdmissionProcessDetailParentResponseDTO.builder()
                 .admissionProcessId(process.getId())
@@ -226,12 +274,18 @@ public class ParentAdmissionService {
         log.debug("Found {} grades for process {}", availableGrades.size(), process.getId());
 
         Optional<AdmissionApplication> existingApplication = admissionApplicationRepository
-            .findByTenantIdAndAdmissionProcess_IdAndParentUser_Id(tenantId, process.getId(), parentId);
+            .findLatestNonCancelledByTenantAndProcessAndParent(
+                tenantId, 
+                process.getId(), 
+                parentId, 
+                "CANCELLED"
+            );
 
         boolean hasApplied = existingApplication.isPresent();
         UUID myApplicationId = existingApplication.map(AdmissionApplication::getId).orElse(null);
 
-        log.debug("Parent {} hasApplied={} for process {}", parentId, hasApplied, process.getId());
+        log.debug("Parent {} hasApplied={} for process {} (applicationId={})", 
+                parentId, hasApplied, process.getId(), myApplicationId);
 
         return AvailableProcessDTO.builder()
             .admissionProcessId(process.getId())

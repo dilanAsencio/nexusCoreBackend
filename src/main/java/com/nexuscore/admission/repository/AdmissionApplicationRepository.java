@@ -19,19 +19,28 @@ public interface AdmissionApplicationRepository extends JpaRepository<AdmissionA
     boolean existsByAdmissionProcessId(UUID admissionProcessId);
 
     /**
-     * Finds an admission application by tenant, admission process and parent user.
-     * Used to check if a parent has already applied to a specific process.
-     *
-     * @param tenantId UUID of the tenant
-     * @param admissionProcessId UUID of the admission process
-     * @param parentUserId UUID of the parent user
-     * @return Optional containing the application if found
+     * Finds the most recent non-cancelled admission application for a parent and process.
+     * 
+     * If a parent has multiple applications to the same process (shouldn't happen normally,
+     * but can occur in edge cases), this returns the most recent one that is not cancelled.
+     * 
+     * @param tenantId ID of the tenant
+     * @param admissionProcessId ID of the admission process
+     * @param parentUserId ID of the parent user
+     * @param cancelledStatusCode Status code for cancelled applications
+     * @return Optional containing the most recent non-cancelled application, or empty
      */
-    Optional<AdmissionApplication> findByTenantIdAndAdmissionProcess_IdAndParentUser_Id(
-        UUID tenantId,
-        UUID admissionProcessId,
-        UUID parentUserId
-    );
+    @Query("SELECT aa FROM AdmissionApplication aa " +
+           "WHERE aa.tenantId = :tenantId " +
+           "AND aa.admissionProcess.id = :admissionProcessId " +
+           "AND aa.parentUser.id = :parentUserId " +
+           "AND aa.status.code != :cancelledStatusCode " +
+           "ORDER BY aa.createdAt DESC")
+    Optional<AdmissionApplication> findLatestNonCancelledByTenantAndProcessAndParent(
+        @Param("tenantId") UUID tenantId,
+        @Param("admissionProcessId") UUID admissionProcessId,
+        @Param("parentUserId") UUID parentUserId,
+        @Param("cancelledStatusCode") String cancelledStatusCode);
 
     /**
      * Checks if a parent has an existing application for a process (excluding cancelled status).
