@@ -2,12 +2,14 @@ package com.nexuscore.admissions.parent.controller;
 
 import com.nexuscore.admissions.parent.dto.CreateAdmissionApplicationRequestDTO;
 import com.nexuscore.admissions.parent.dto.CreateAdmissionApplicationResponseDTO;
+import com.nexuscore.admissions.parent.dto.ParentApplicationListResponseDTO;
 import com.nexuscore.admissions.parent.dto.SubmitAdmissionApplicationResponseDTO;
 import com.nexuscore.admissions.parent.dto.UpdateAdmissionApplicationRequestDTO;
 import com.nexuscore.admissions.parent.dto.UpdateAdmissionApplicationResponseDTO;
 import com.nexuscore.admissions.parent.service.AdmissionApplicationParentService;
 import com.nexuscore.admissions.parent.service.AdmissionApplicationSubmitService;
 import com.nexuscore.admissions.parent.service.AdmissionApplicationUpdateService;
+import com.nexuscore.admissions.parent.service.ParentApplicationListService;
 import com.nexuscore.auth.security.CustomUserPrincipal;
 import com.nexuscore.common.util.TenantContext;
 import io.swagger.v3.oas.annotations.Operation;
@@ -27,6 +29,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
 import java.util.UUID;
 
 /**
@@ -50,6 +53,7 @@ public class AdmissionApplicationParentController {
     private final AdmissionApplicationParentService applicationService;
     private final AdmissionApplicationUpdateService updateService;
     private final AdmissionApplicationSubmitService submitService;
+    private final ParentApplicationListService listService;
 
     /**
      * Creates a new admission application for the authenticated parent.
@@ -396,6 +400,76 @@ public class AdmissionApplicationParentController {
 
         } catch (Exception e) {
             log.error("Unexpected error submitting admission application {}: {}", applicationId, e.getMessage(), e);
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
+        }
+    }
+
+    /**
+     * Lists all admission applications for the authenticated parent user.
+     * 
+     * This endpoint retrieves all applications created by the parent, showing
+     * summary information including status, completion percentage, and key dates.
+     * Applications are ordered by creation date (most recent first).
+     * 
+     * @return ResponseEntity with List of ParentApplicationListResponseDTO
+     */
+    @GetMapping
+    @PreAuthorize("hasAuthority('PARENT')")
+    @Operation(
+        summary = "Listar mis solicitudes de admisión",
+        description = "Obtiene todas las solicitudes de admisión creadas por el padre autenticado. " +
+                     "Incluye información resumida de cada solicitud: estado, progreso, aspirante, " +
+                     "campus, grado y fechas importantes. Ordenadas por fecha de creación (más recientes primero)."
+    )
+    @ApiResponses(value = {
+        @ApiResponse(
+            responseCode = "200",
+            description = "Listado de solicitudes obtenido exitosamente",
+            content = @Content(
+                mediaType = "application/json",
+                schema = @Schema(implementation = ParentApplicationListResponseDTO.class)
+            )
+        ),
+        @ApiResponse(
+            responseCode = "401",
+            description = "No autenticado - Token JWT inválido o expirado"
+        ),
+        @ApiResponse(
+            responseCode = "403",
+            description = "No autorizado - El usuario no tiene el rol PARENT"
+        ),
+        @ApiResponse(
+            responseCode = "500",
+            description = "Error interno del servidor"
+        )
+    })
+    public ResponseEntity<List<ParentApplicationListResponseDTO>> listMyApplications() {
+        try {
+            UUID tenantId = TenantContext.getTenantId();
+            if (tenantId == null) {
+                log.error("TenantId not found in context when listing admission applications");
+                return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
+            }
+
+            Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+            UUID parentId = extractUserIdFromAuthentication(authentication);
+            
+            if (parentId == null) {
+                log.error("ParentId not found in authentication when listing admission applications");
+                return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+            }
+
+            log.info("Listing admission applications for parent: {}, tenant: {}", parentId, tenantId);
+
+            List<ParentApplicationListResponseDTO> applications = listService.listMyApplications(parentId);
+
+            log.info("Successfully retrieved {} admission applications for parent: {}", 
+                    applications.size(), parentId);
+
+            return ResponseEntity.ok(applications);
+
+        } catch (Exception e) {
+            log.error("Unexpected error listing admission applications: {}", e.getMessage(), e);
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
         }
     }

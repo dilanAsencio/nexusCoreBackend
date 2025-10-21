@@ -8,6 +8,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -88,4 +89,30 @@ public interface AdmissionApplicationRepository extends JpaRepository<AdmissionA
      * @return Optional containing the application if found
      */
     Optional<AdmissionApplication> findByIdAndTenantId(UUID id, UUID tenantId);
+
+    /**
+     * Finds all applications for a specific parent user within a tenant.
+     * Includes eager fetching of related entities to avoid N+1 queries.
+     * Results are ordered by creation date (most recent first).
+     *
+     * @param parentUserId UUID of the parent user
+     * @param tenantId UUID of the tenant
+     * @return List of applications belonging to the parent
+     */
+    @Query("""
+        SELECT DISTINCT a 
+        FROM AdmissionApplication a
+        LEFT JOIN FETCH a.status
+        LEFT JOIN FETCH a.admissionProcess
+        LEFT JOIN FETCH a.campus
+        LEFT JOIN FETCH a.academicGrade
+        WHERE a.parentUser.id = :parentUserId 
+        AND a.tenantId = :tenantId 
+        AND a.isActive = true
+        ORDER BY a.createdAt DESC
+    """)
+    List<AdmissionApplication> findAllByParentUserIdAndTenantId(
+        @Param("parentUserId") UUID parentUserId,
+        @Param("tenantId") UUID tenantId
+    );
 }
