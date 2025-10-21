@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Pre-registro en revisión - NexusCore</title>
+  <style>
+    body { font-family: Arial, Helvetica, sans-serif; background:#f4f4f4; margin:0; padding:20px; }
+    .container { max-width:640px; margin:0 auto; background:#fff; padding:28px; border-radius:10px; box-shadow:0 2px 10px rgba(0,0,0,0.06); }
+    .header { text-align:center; margin-bottom:20px; }
+    .brand { font-size:22px; color:#2c3e50; margin:0; }
+    .lead { color:#7f8c8d; margin-top:6px; font-size:14px; }
+    .greeting { color:#2c3e50; font-size:16px; margin:18px 0; }
+    .card { background:#f7fbff; border-left:4px solid #2980b9; padding:18px; border-radius:6px; margin:18px 0; }
+    .muted { color:#95a5a6; font-size:13px; }
+    .small { font-size:13px; color:#34495e; }
+    .footer { text-align:center; margin-top:26px; color:#7f8c8d; font-size:13px; }
+  </style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <h1 class="brand">Pre-registro en revisión - <span th:text="${brandName}">NexusCore Académico</span></h1>
+    <p class="lead">Estamos evaluando tu solicitud</p>
+  </div>
+
+  <p class="greeting">Hola <strong th:text="${firstName}">Usuario</strong>,</p>
+
+  <p class="small">
+    Queremos informarte que tu <strong>pre-registro ha sido recibido correctamente</strong> y actualmente se encuentra
+    <strong>en proceso de revisión por parte del equipo administrativo</strong>.
+  </p>
+
+  <div class="card">
+    <p style="margin:0; color:#34495e;">
+      Nuestro equipo verificará la información proporcionada para asegurar que cumpla con los requisitos de acceso
+      a la plataforma. Recibirás una notificación en tu correo electrónico cuando tu registro haya sido aprobado
+      o si se requiere información adicional.
+    </p>
+  </div>
+
+  <p class="small">
+    Agradecemos tu paciencia y confianza en <span th:text="${brandName}">NexusCore Académico</span>.
+    Pronto recibirás una respuesta con los próximos pasos.
+  </p>
+
+  <hr style="border:none; border-top:1px solid #ecf0f1; margin:22px 0;">
+  <div class="footer">
+    <p style="margin:6px 0;">¿Tienes dudas? Escríbenos a: <strong th:text="${supportEmail}">support@nexuscore.com</strong></p>
+    <p style="margin:6px 0; font-size:12px; color:#b0b7bd;">
+      Este es un mensaje automático, por favor no respondas directamente.<br/>
+      © <span th:text="${brandName}">NexusCore Académico</span>
+    </p>
+  </div>
+</div>
+</body>
+</html>

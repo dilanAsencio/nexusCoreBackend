@@ -130,9 +130,13 @@ public class OpenApiConfig {
                                 .url("http://demo-colegio.localhost:" + serverPort)
                                 .description("Local demo tenant via subdomain");
 
-                Server developmentServer = new Server()
+                Server developmentServerSH = new Server()
                                 .url("http://144.91.124.50:" + serverPort)
-                                .description("Development server");
+                                .description("Development server - SH");
+
+                Server developmentServer = new Server()
+                        .url("http://desktop-fr9saee.tail0d85c9.ts.net:" + serverPort)
+                        .description("Development server");
 
                 Server stagingServer = new Server()
                                 .url("https://api-staging.nexuscore.com")
@@ -142,7 +146,7 @@ public class OpenApiConfig {
                                 .url("https://api.nexuscore.com")
                                 .description("Production server");
 
-                return List.of(localDemoWitouthDashServer, localDemo, developmentServer, stagingServer,
+                return List.of(localDemoWitouthDashServer, localDemo, developmentServer, developmentServerSH, stagingServer,
                                 productionServer);
         }
 

@@ -101,7 +101,12 @@ public class AdmissionApplicationService {
         AdmissionApplication app = admissionApplicationRepository.findById(applicationId)
                 .orElseThrow(() -> new EntityNotFoundException("La solicitud de admisión no existe"));
 
-        if (app.getStatus().getCode().equalsIgnoreCase(StatusConstants.APPROVED)) {
+        if (
+                !app.getStatus().getCode().equalsIgnoreCase(StatusConstants.PENDING)
+                    && !app.getStatus().getCode().equalsIgnoreCase(StatusConstants.IN_PROGRESS)
+                    && !app.getStatus().getCode().equalsIgnoreCase(StatusConstants.UNDER_REVIEW)
+                    && !app.getStatus().getCode().equalsIgnoreCase(StatusConstants.DRAFT)
+        ) {
             throw new IllegalStateException("La solicitud no puede ser aprobada en su estado actual: " + app.getStatus());
         }
 
@@ -161,8 +166,12 @@ public class AdmissionApplicationService {
                 .orElseThrow(() -> new EntityNotFoundException("La solicitud de admisión no existe"));
 
 
-        if (!app.getStatus().getCode().equalsIgnoreCase(StatusConstants.PENDING)
-                && !app.getStatus().getCode().equalsIgnoreCase(StatusConstants.IN_PROGRESS)) {
+        if (
+                !app.getStatus().getCode().equalsIgnoreCase(StatusConstants.PENDING)
+                        && !app.getStatus().getCode().equalsIgnoreCase(StatusConstants.IN_PROGRESS)
+                        && !app.getStatus().getCode().equalsIgnoreCase(StatusConstants.UNDER_REVIEW)
+                        && !app.getStatus().getCode().equalsIgnoreCase(StatusConstants.DRAFT)
+        ) {
             throw new IllegalStateException("La solicitud no puede ser rechazada en su estado actual: " + app.getStatus().getName());
         }
 

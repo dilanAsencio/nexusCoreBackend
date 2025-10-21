@@ -537,19 +537,9 @@ public class EmailService {
         }
     }
 
-    //TODO: Move all this logic to admission
-    @Transactional
-    public void sendApprovedAccountEmail(String userFirstName, String userEmail) {
+    public void sendApprovedAccountEmail(String userFirstName, String userEmail, String resetToken) {
         try {
-            String resetToken = UUID.randomUUID().toString();
             String resetUrl = String.format("%s/auth/change-password?token=%s", frontendUrl, resetToken);
-            UUID tenantId = TenantContext.getTenantId();
-            userRepository.findByTenantIdAndEmail(tenantId, userEmail)
-                    .ifPresent(user -> {
-                        user.setPasswordResetToken(resetToken);
-                        user.setPasswordResetTokenExpiry(LocalDateTime.now().plusMinutes(30));
-                        userRepository.save(user);
-                    });
 
             Context context = new Context();
             context.setVariable("firstName", userFirstName);
@@ -616,6 +606,29 @@ public class EmailService {
             throw new RuntimeException("Failed to send approved application email", e);
         }
     }
+
+    public void sendUnderReviewEmail(String parentName, String parentEmail) {
+        try {
+            Context context = new Context();
+            context.setVariable("firstName", parentName);
+            context.setVariable("brandName", brandName);
+            context.setVariable("supportEmail", supportEmail);
+
+            String htmlContent = templateEngine.process("email/under-review-account", context);
+
+            MimeMessage message = mailSender.createMimeMessage();
+            MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
+            helper.setTo(parentEmail);
+            helper.setFrom(fromEmail, brandName);
+            helper.setSubject(String.format("Pre-registro en revisión - %s", brandName));
+            helper.setText(htmlContent, true);
+
+            mailSender.send(message);
+        } catch (Exception e) {
+            throw new RuntimeException("Failed to send under review email", e);
+        }
+    }
+
 
     public void sendRejectedApplicationEmail(
             String parentFirstName,

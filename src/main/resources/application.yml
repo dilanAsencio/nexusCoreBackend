@@ -5,6 +5,10 @@ spring:
       on-profile: dev
   main:
     allow-circular-references: true
+  servlet:
+    multipart:
+      max-file-size: ${MAX_FILE_SIZE:10MB}
+      max-request-size: ${MAX_REQUEST_SIZE:10MB}
 
   # Database configuration for development - Remote PostgreSQL
   datasource:
@@ -69,6 +73,13 @@ spring:
           starttls:
             enable: false
 
+file:
+  storage:
+    base-path: ${FILE_STORAGE_PATH:/app/uploads}
+    max-file-size: ${MAX_FILE_SIZE:10MB}
+    allowed-extensions: ${ALLOWED_EXTENSIONS:pdf,jpg,jpeg,png,doc,docx}
+    public-base-url: ${FILE_PUBLIC_URL:/files}
+
 # JWT configuration for development
 jwt:
   secret: ${JWT_SECRET:zkc41jHKjYMUGE7yv1L4zV29y8zMdtbLUcAhHbEDnroy869Qf3S4AHMX40+L9pAJ1zUo6vi31fvJqpNK8wum1w==}
@@ -107,7 +118,7 @@ nexuscore:
       url: "https://www.nexuscore.com/license"
 
   frontend:
-    url: ${FRONTEND_URL:"http://localhost:3000"}
+    url: ${FRONTEND_URL:http://localhost:3000}
 
 # Logging configuration for development
 logging:

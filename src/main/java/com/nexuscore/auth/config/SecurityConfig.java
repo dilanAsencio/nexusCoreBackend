@@ -122,7 +122,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/auth/logout").authenticated()
                         .requestMatchers(HttpMethod.GET, "/api/auth/profile").authenticated()
 
-                        .requestMatchers("/api/parent/**").hasAnyAuthority("PARENT", "ROLE_PARENT")
+                        .requestMatchers("/api/parent/**").authenticated() //.hasAnyAuthority("PARENT", "ROLE_PARENT")
 
                         .requestMatchers("/api/admin/**").hasAnyAuthority("ADMIN", "SUPER_ADMIN")
 
