@@ -376,42 +376,6 @@ public class PublicAuthController {
         }
     }
 
-    @PostMapping("/approved-account")
-    @Operation(summary = "Approved account", description = "Send approved account email")
-    @ApiResponses(value = {
-            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "send successful")
-    })
-    public ResponseEntity<ApiResponse<String>> ApprovedAccount(
-            @Valid @RequestBody PublicAuthRequestDTOs.ApprovedAccount request) {
-
-        try {
-            emailService.sendApprovedAccountEmail(request.getFirstName(), request.getUserEmail());
-            return ResponseEntity.ok(ApiResponse.success("Correo enviado!", null));
-
-        } catch (Exception e) {
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                    .body(ApiResponse.failure("Error interno del servidor."));
-        }
-    }
-
-    @PostMapping("/rejected-account")
-    @Operation(summary = "Rejected account", description = "Send rejected account email")
-    @ApiResponses(value = {
-            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "send successful")
-    })
-    public ResponseEntity<ApiResponse<String>> RejectedAccount(
-            @Valid @RequestBody PublicAuthRequestDTOs.ApprovedAccount request) {
-
-        try {
-            emailService.sendRejectedAccountEmail(request.getFirstName(), request.getUserEmail(), request.getRejectionReason());
-            return ResponseEntity.ok(ApiResponse.success("Correo enviado!", null));
-
-        } catch (Exception e) {
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                    .body(ApiResponse.failure("Error interno del servidor."));
-        }
-    }
-
     @ExceptionHandler(InvalidUserException.class)
     public ResponseEntity<ApiResponse<String>> handleInvalidUser(InvalidUserException e) {
         HttpStatus status = e.getMessage().contains("ya existe") ? HttpStatus.CONFLICT : HttpStatus.BAD_REQUEST;

@@ -111,7 +111,7 @@ DO $$
                 tenant_id UUID NOT NULL,
                 application_number VARCHAR(50) NOT NULL,
                 admission_process_id UUID NOT NULL REFERENCES %I.admission_processes(id) ON DELETE CASCADE,
-                parent_user_id UUID REFERENCES public.users(id) ON DELETE SET NULL,
+                parent_id UUID REFERENCES public.users(id) ON DELETE SET NULL,
                 campus_id UUID REFERENCES %I.campus(id) ON DELETE CASCADE,
                 academic_grade_id UUID REFERENCES %I.academic_grade(id) ON DELETE CASCADE,
                 academic_year INTEGER NOT NULL,
