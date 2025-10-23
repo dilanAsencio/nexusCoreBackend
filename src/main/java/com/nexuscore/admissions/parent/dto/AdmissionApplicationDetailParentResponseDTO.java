@@ -21,6 +21,9 @@ import java.util.UUID;
 @Schema(description = "Información detallada de una solicitud de admisión")
 public class AdmissionApplicationDetailParentResponseDTO {
 
+    @Schema(description = "ID único del proceso de admisión", example = "123e4567-e89b-12d3-a456-426614174000")
+    private UUID admissionProcessId;
+
     @Schema(description = "ID único de la solicitud", example = "123e4567-e89b-12d3-a456-426614174000")
     private UUID applicationId;
 

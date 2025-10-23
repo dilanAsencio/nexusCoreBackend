@@ -124,6 +124,7 @@ public class AdmissionApplicationDetailService {
             List<AdmissionStatusHistory> statusHistory) {
 
         return AdmissionApplicationDetailParentResponseDTO.builder()
+                .admissionProcessId(application.getAdmissionProcess().getId())
                 .applicationId(application.getId())
                 .applicationNumber(application.getApplicationNumber())
                 .status(application.getStatus().getCode())

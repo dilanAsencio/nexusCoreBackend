@@ -18,7 +18,9 @@ import java.util.UUID;
 @NoArgsConstructor
 @AllArgsConstructor
 public class ParentApplicationListResponseDTO {
-    
+
+    private UUID admissionProcessId;
+
     private UUID applicationId;
     
     private String applicationNumber;

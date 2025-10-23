@@ -70,6 +70,7 @@ public class ParentApplicationListService {
                            application.getStatus().getCode() : "UNKNOWN";
         
         return ParentApplicationListResponseDTO.builder()
+            .admissionProcessId(application.getAdmissionProcess().getId())
             .applicationId(application.getId())
             .applicationNumber(application.getApplicationNumber())
             .status(statusCode)
