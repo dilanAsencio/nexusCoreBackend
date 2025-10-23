@@ -450,6 +450,7 @@ public class ParentAdmissionService {
         return documents.stream()
             .map(doc -> {
                 RequiredDocumentDTO dto = RequiredDocumentDTO.builder()
+                    .documentTypeId(doc.getDocumentType().getId())
                     .name(doc.getName())
                     .description(doc.getDescription())
                     .allowedFormats(doc.getAllowedFormats() != null ? doc.getAllowedFormats() : List.of("PDF", "JPG", "PNG"))

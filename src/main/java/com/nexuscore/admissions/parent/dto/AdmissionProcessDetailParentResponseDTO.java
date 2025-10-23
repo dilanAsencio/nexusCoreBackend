@@ -115,7 +115,10 @@ public class AdmissionProcessDetailParentResponseDTO {
     @AllArgsConstructor
     @Schema(description = "Documento requerido para el proceso de admisión")
     public static class RequiredDocumentDTO {
-        
+
+        @Schema(description = "UUID del documento", example = "ec806b3e-11d1-435c-8a8c-ac68e822691b")
+        private UUID documentTypeId;
+
         @Schema(description = "Nombre del documento", example = "Documento de identidad del aspirante")
         private String name;
         
