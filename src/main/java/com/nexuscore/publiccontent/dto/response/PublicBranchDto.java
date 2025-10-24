@@ -49,15 +49,6 @@ public class PublicBranchDto {
     @Schema(description = "Primary email address of the branch", example = "info@campus.edu.co")
     String email;
     
-    @Schema(description = "Full address of the branch", example = "Calle 123 #45-67, Bogotá")
-    String address;
-    
-    @Schema(description = "City where the branch is located", example = "Bogotá")
-    String city;
-    
-    @Schema(description = "Department/state where the branch is located", example = "Cundinamarca")
-    String department;
-    
     @Schema(description = "Latitude coordinate of the branch location", example = "4.6097")
     Double latitude;
     
@@ -69,51 +60,18 @@ public class PublicBranchDto {
     
     @Schema(description = "Indicates if the branch is currently active and operational", example = "true")
     Boolean isActive;
+    
+    @Schema(description = "Complete structured address information")
+    AddressInfo addressInfo;
+    
+    @Schema(description = "Physical facilities available at this branch")
+    FacilitiesInfo facilities;
 
     @Schema(description = "Campus unique identifier", example = "123e4567-e89b-12d3-a456-426614174000")
     UUID campusId;
 
-    @Schema(description = "Street type (e.g., Carrera, Calle, Avenida)", example = "Carrera")
-    String streetType;
-
-    @Schema(description = "Street name", example = "15")
-    String streetName;
-
-    @Schema(description = "Primary address number", example = "85")
-    String numberPrimary;
-
-    @Schema(description = "Primary address complement", example = "A")
-    String complementPrimary;
-
-    @Schema(description = "Secondary address number", example = "20")
-    String numberSecondary;
-
-    @Schema(description = "Secondary address complement", example = "Piso 3")
-    String complementSecondary;
-
-    @Schema(description = "Neighborhood where the branch is located", example = "Chapinero")
-    String neighborhood;
-
     @Schema(description = "Array of photo URLs for the branch", example = "[\"https://example.com/photo1.jpg\"]")
     List<String> photos;
-
-    @Schema(description = "Branch has green zones", example = "true")
-    Boolean hasGreenZones;
-
-    @Schema(description = "Branch has laboratory facilities", example = "true")
-    Boolean hasLaboratory;
-
-    @Schema(description = "Branch has sports facilities", example = "false")
-    Boolean hasSportsZones;
-
-    @Schema(description = "Complete formatted address", example = "Carrera 15 #85A-20 Piso 3, Chapinero")
-    String fullAddress;
-
-    @Schema(description = "Number of photos available", example = "3")
-    Integer photoCount;
-
-    @Schema(description = "Branch features summary", example = "[\"Green Zones\", \"Laboratory\"]")
-    List<String> features;
 
     @Schema(description = "Branch has academic levels configured", example = "true")
     Boolean hasAcademicLevels;
@@ -140,28 +98,14 @@ public class PublicBranchDto {
             @JsonProperty("code") String code,
             @JsonProperty("phone") String phone,
             @JsonProperty("email") String email,
-            @JsonProperty("address") String address,
-            @JsonProperty("city") String city,
-            @JsonProperty("department") String department,
             @JsonProperty("latitude") Double latitude,
             @JsonProperty("longitude") Double longitude,
             @JsonProperty("main") Boolean main,
             @JsonProperty("isActive") Boolean isActive,
+            @JsonProperty("addressInfo") AddressInfo addressInfo,
+            @JsonProperty("facilities") FacilitiesInfo facilities,
             @JsonProperty("campusId") UUID campusId,
-            @JsonProperty("streetType") String streetType,
-            @JsonProperty("streetName") String streetName,
-            @JsonProperty("numberPrimary") String numberPrimary,
-            @JsonProperty("complementPrimary") String complementPrimary,
-            @JsonProperty("numberSecondary") String numberSecondary,
-            @JsonProperty("complementSecondary") String complementSecondary,
-            @JsonProperty("neighborhood") String neighborhood,
             @JsonProperty("photos") List<String> photos,
-            @JsonProperty("hasGreenZones") Boolean hasGreenZones,
-            @JsonProperty("hasLaboratory") Boolean hasLaboratory,
-            @JsonProperty("hasSportsZones") Boolean hasSportsZones,
-            @JsonProperty("fullAddress") String fullAddress,
-            @JsonProperty("photoCount") Integer photoCount,
-            @JsonProperty("features") List<String> features,
             @JsonProperty("hasAcademicLevels") Boolean hasAcademicLevels,
             @JsonProperty("hasAcademicGrades") Boolean hasAcademicGrades,
             @JsonProperty("academicLevelCount") Integer academicLevelCount,
@@ -173,28 +117,14 @@ public class PublicBranchDto {
         this.code = code;
         this.phone = phone;
         this.email = email;
-        this.address = address;
-        this.city = city;
-        this.department = department;
         this.latitude = latitude;
         this.longitude = longitude;
         this.main = main;
         this.isActive = isActive;
+        this.addressInfo = addressInfo;
+        this.facilities = facilities;
         this.campusId = campusId;
-        this.streetType = streetType;
-        this.streetName = streetName;
-        this.numberPrimary = numberPrimary;
-        this.complementPrimary = complementPrimary;
-        this.numberSecondary = numberSecondary;
-        this.complementSecondary = complementSecondary;
-        this.neighborhood = neighborhood;
         this.photos = photos;
-        this.hasGreenZones = hasGreenZones;
-        this.hasLaboratory = hasLaboratory;
-        this.hasSportsZones = hasSportsZones;
-        this.fullAddress = fullAddress;
-        this.photoCount = photoCount;
-        this.features = features;
         this.hasAcademicLevels = hasAcademicLevels;
         this.hasAcademicGrades = hasAcademicGrades;
         this.academicLevelCount = academicLevelCount;
@@ -203,11 +133,15 @@ public class PublicBranchDto {
     }
 
     /**
-     * Basic campus information for branch response.
+     * Enriched campus information for branch response.
+     * <p>
+     * Provides comprehensive campus context including institutional details,
+     * capacity, and academic information.
+     * </p>
      */
     @Value
     @Builder
-    @Schema(description = "Basic campus information")
+    @Schema(description = "Enriched campus information")
     public static class CampusBasicInfo {
         
         @Schema(description = "Campus unique identifier", example = "123e4567-e89b-12d3-a456-426614174001")
@@ -219,8 +153,35 @@ public class PublicBranchDto {
         @Schema(description = "Campus name", example = "Colegio San Patricio")
         String name;
         
+        @Schema(description = "Legal name of the institution", example = "Institución Educativa San Patricio Ltda.")
+        String legalName;
+        
+        @Schema(description = "Campus description", example = "Leading educational institution with 20+ years of experience")
+        String description;
+        
         @Schema(description = "Campus logo URL", example = "https://example.com/logo.png")
         String logoUrl;
+        
+        @Schema(description = "Year the institution was founded", example = "2020")
+        Integer foundationYear;
+        
+        @Schema(description = "Gender type: mixed, male, or female", example = "mixed")
+        String gender;
+        
+        @Schema(description = "Languages taught at the institution", example = "[\"Spanish\", \"English\"]")
+        List<String> languages;
+        
+        @Schema(description = "Religious affiliation if any", example = "Catholic")
+        String religion;
+        
+        @Schema(description = "Academic calendar type: A, B, or flexible", example = "A")
+        String calendarType;
+        
+        @Schema(description = "Maximum student capacity", example = "1000")
+        Integer maxStudents;
+        
+        @Schema(description = "Total number of branches", example = "5")
+        Integer branchCount;
         
         /**
          * Constructor for JSON deserialization.
@@ -230,11 +191,132 @@ public class PublicBranchDto {
                 @JsonProperty("id") UUID id,
                 @JsonProperty("code") String code,
                 @JsonProperty("name") String name,
-                @JsonProperty("logoUrl") String logoUrl) {
+                @JsonProperty("legalName") String legalName,
+                @JsonProperty("description") String description,
+                @JsonProperty("logoUrl") String logoUrl,
+                @JsonProperty("foundationYear") Integer foundationYear,
+                @JsonProperty("gender") String gender,
+                @JsonProperty("languages") List<String> languages,
+                @JsonProperty("religion") String religion,
+                @JsonProperty("calendarType") String calendarType,
+                @JsonProperty("maxStudents") Integer maxStudents,
+                @JsonProperty("branchCount") Integer branchCount) {
             this.id = id;
             this.code = code;
             this.name = name;
+            this.legalName = legalName;
+            this.description = description;
             this.logoUrl = logoUrl;
+            this.foundationYear = foundationYear;
+            this.gender = gender;
+            this.languages = languages;
+            this.religion = religion;
+            this.calendarType = calendarType;
+            this.maxStudents = maxStudents;
+            this.branchCount = branchCount;
+        }
+    }
+    
+    /**
+     * Structured address information for a branch.
+     * <p>
+     * Contains all address components including a pre-formatted full address string.
+     * </p>
+     */
+    @Value
+    @Builder
+    @Schema(description = "Structured address information")
+    public static class AddressInfo {
+        
+        @Schema(description = "Street type (Calle, Carrera, Avenida, etc.)", example = "Carrera")
+        String streetType;
+        
+        @Schema(description = "Street name", example = "15")
+        String streetName;
+        
+        @Schema(description = "Primary address number", example = "85")
+        String numberPrimary;
+        
+        @Schema(description = "Primary address complement", example = "A")
+        String complementPrimary;
+        
+        @Schema(description = "Secondary address number", example = "20")
+        String numberSecondary;
+        
+        @Schema(description = "Secondary address complement", example = "Piso 3")
+        String complementSecondary;
+        
+        @Schema(description = "Neighborhood", example = "Chapinero")
+        String neighborhood;
+        
+        @Schema(description = "City", example = "Bogotá")
+        String city;
+        
+        @Schema(description = "Department/state", example = "Cundinamarca")
+        String department;
+        
+        @Schema(description = "Complete formatted address", example = "Carrera 15 #85A-20 Piso 3, Chapinero, Bogotá, Cundinamarca")
+        String fullAddress;
+        
+        /**
+         * Constructor for JSON deserialization.
+         */
+        @JsonCreator
+        public AddressInfo(
+                @JsonProperty("streetType") String streetType,
+                @JsonProperty("streetName") String streetName,
+                @JsonProperty("numberPrimary") String numberPrimary,
+                @JsonProperty("complementPrimary") String complementPrimary,
+                @JsonProperty("numberSecondary") String numberSecondary,
+                @JsonProperty("complementSecondary") String complementSecondary,
+                @JsonProperty("neighborhood") String neighborhood,
+                @JsonProperty("city") String city,
+                @JsonProperty("department") String department,
+                @JsonProperty("fullAddress") String fullAddress) {
+            this.streetType = streetType;
+            this.streetName = streetName;
+            this.numberPrimary = numberPrimary;
+            this.complementPrimary = complementPrimary;
+            this.numberSecondary = numberSecondary;
+            this.complementSecondary = complementSecondary;
+            this.neighborhood = neighborhood;
+            this.city = city;
+            this.department = department;
+            this.fullAddress = fullAddress;
+        }
+    }
+    
+    /**
+     * Physical facilities information for a branch.
+     * <p>
+     * Indicates which facilities are available at this specific branch.
+     * </p>
+     */
+    @Value
+    @Builder
+    @Schema(description = "Physical facilities information")
+    public static class FacilitiesInfo {
+        
+        @Schema(description = "Has green zones", example = "true")
+        Boolean hasGreenZones;
+        
+        @Schema(description = "Has laboratory facilities", example = "true")
+        Boolean hasLaboratory;
+        
+        @Schema(description = "Has sports facilities", example = "true")
+        Boolean hasSportsZones;
+        
+        /**
+         * Constructor for JSON deserialization.
+         */
+        @JsonCreator
+        public FacilitiesInfo(
+                @JsonProperty("hasGreenZones") Boolean hasGreenZones,
+                @JsonProperty("hasLaboratory") Boolean hasLaboratory,
+                @JsonProperty("hasSportsZones") Boolean hasSportsZones) {
+            this.hasGreenZones = hasGreenZones;
+            this.hasLaboratory = hasLaboratory;
+            this.hasSportsZones = hasSportsZones;
         }
     }
 }

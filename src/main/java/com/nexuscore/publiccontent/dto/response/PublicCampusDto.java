@@ -87,6 +87,18 @@ public class PublicCampusDto {
     
     @Schema(description = "Indicates if the campus is currently active", example = "true")
     Boolean isActive;
+    
+    @Schema(description = "Contact information for the campus")
+    ContactInfo contactInfo;
+    
+    @Schema(description = "URL of a featured photo of the campus", example = "https://cdn.example.com/photos/campus-main.jpg")
+    String featuredPhotoUrl;
+    
+    @Schema(description = "Aggregated facilities available across all branches")
+    Facilities facilities;
+    
+    @Schema(description = "List of unique locations (cities) where the campus has branches")
+    List<Location> locations;
 
     /**
      * Constructor for JSON deserialization (required for Redis cache).
@@ -114,6 +126,10 @@ public class PublicCampusDto {
      * @param vision vision statement of the institution
      * @param logoUrl URL of the institution's logo
      * @param isActive indicates if the campus is active
+     * @param contactInfo contact information for the campus
+     * @param featuredPhotoUrl URL of a featured photo
+     * @param facilities aggregated facilities from all branches
+     * @param locations list of unique city locations
      */
     @JsonCreator
     public PublicCampusDto(
@@ -133,7 +149,11 @@ public class PublicCampusDto {
             @JsonProperty("mission") String mission,
             @JsonProperty("vision") String vision,
             @JsonProperty("logoUrl") String logoUrl,
-            @JsonProperty("isActive") Boolean isActive) {
+            @JsonProperty("isActive") Boolean isActive,
+            @JsonProperty("contactInfo") ContactInfo contactInfo,
+            @JsonProperty("featuredPhotoUrl") String featuredPhotoUrl,
+            @JsonProperty("facilities") Facilities facilities,
+            @JsonProperty("locations") List<Location> locations) {
         this.id = id;
         this.code = code;
         this.name = name;
@@ -151,6 +171,103 @@ public class PublicCampusDto {
         this.vision = vision;
         this.logoUrl = logoUrl;
         this.isActive = isActive;
+        this.contactInfo = contactInfo;
+        this.featuredPhotoUrl = featuredPhotoUrl;
+        this.facilities = facilities;
+        this.locations = locations;
+    }
+    
+    /**
+     * Contact information for a campus.
+     * <p>
+     * Provides phone, email, and website contact details.
+     * </p>
+     */
+    @Value
+    @Builder
+    @Schema(description = "Contact information")
+    public static class ContactInfo {
+        
+        @Schema(description = "Contact phone number", example = "+57 300 555 1234")
+        String phone;
+        
+        @Schema(description = "Contact email address", example = "info@campus.edu.co")
+        String email;
+        
+        @Schema(description = "Institution website URL", example = "https://www.campus.edu.co")
+        String website;
+        
+        @JsonCreator
+        public ContactInfo(
+                @JsonProperty("phone") String phone,
+                @JsonProperty("email") String email,
+                @JsonProperty("website") String website) {
+            this.phone = phone;
+            this.email = email;
+            this.website = website;
+        }
+    }
+    
+    /**
+     * Aggregated facilities information from all branches.
+     * <p>
+     * If ANY branch has a facility, it's considered available for the campus.
+     * </p>
+     */
+    @Value
+    @Builder
+    @Schema(description = "Aggregated facilities information")
+    public static class Facilities {
+        
+        @Schema(description = "Has green zones in at least one branch", example = "true")
+        Boolean hasGreenZones;
+        
+        @Schema(description = "Has laboratory in at least one branch", example = "true")
+        Boolean hasLaboratory;
+        
+        @Schema(description = "Has sports zones in at least one branch", example = "true")
+        Boolean hasSportsZones;
+        
+        @JsonCreator
+        public Facilities(
+                @JsonProperty("hasGreenZones") Boolean hasGreenZones,
+                @JsonProperty("hasLaboratory") Boolean hasLaboratory,
+                @JsonProperty("hasSportsZones") Boolean hasSportsZones) {
+            this.hasGreenZones = hasGreenZones;
+            this.hasLaboratory = hasLaboratory;
+            this.hasSportsZones = hasSportsZones;
+        }
+    }
+    
+    /**
+     * Location information (city and department).
+     * <p>
+     * Represents a unique location where the campus has branches.
+     * </p>
+     */
+    @Value
+    @Builder
+    @Schema(description = "Location information")
+    public static class Location {
+        
+        @Schema(description = "City name", example = "Bogotá")
+        String city;
+        
+        @Schema(description = "Department/state name", example = "Cundinamarca")
+        String department;
+        
+        @Schema(description = "Neighborhood name if available", example = "Chapinero")
+        String neighborhood;
+        
+        @JsonCreator
+        public Location(
+                @JsonProperty("city") String city,
+                @JsonProperty("department") String department,
+                @JsonProperty("neighborhood") String neighborhood) {
+            this.city = city;
+            this.department = department;
+            this.neighborhood = neighborhood;
+        }
     }
 }
 

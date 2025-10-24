@@ -182,12 +182,305 @@ public record TenantWithCampusesDto(
         String calendarType,
         
         @Schema(
+            description = "Religión o afiliación religiosa de la institución", 
+            example = "Catholic"
+        )
+        @Size(max = 100, message = "La religión no puede exceder los 100 caracteres")
+        String religion,
+        
+        @Schema(
+            description = "Descripción detallada de la institución", 
+            example = "El Colegio San Patricio es una institución educativa que promueve..."
+        )
+        @Size(max = 5000, message = "La descripción no puede exceder los 5000 caracteres")
+        String description,
+        
+        @Schema(
+            description = "Misión institucional", 
+            example = "Formar estudiantes íntegros con valores..."
+        )
+        @Size(max = 2000, message = "La misión no puede exceder los 2000 caracteres")
+        String mission,
+        
+        @Schema(
+            description = "Visión institucional", 
+            example = "Ser reconocidos como la mejor institución educativa..."
+        )
+        @Size(max = 2000, message = "La visión no puede exceder los 2000 caracteres")
+        String vision,
+        
+        @Schema(
+            description = "URL del logo del campus", 
+            example = "https://images.nexuscore.com/logos/campus-001.png"
+        )
+        @Size(max = 512, message = "La URL del logo no puede exceder los 512 caracteres")
+        String logoUrl,
+        
+        @Schema(
+            description = "Información de contacto del campus"
+        )
+        ContactInfoDto contactInfo,
+        
+        @Schema(
+            description = "URL de la foto destacada del campus", 
+            example = "https://images.nexuscore.com/photos/campus-principal.jpg"
+        )
+        @Size(max = 512, message = "La URL de la foto no puede exceder los 512 caracteres")
+        String featuredPhotoUrl,
+        
+        @Schema(
+            description = "Características físicas agregadas de todas las sedes del campus"
+        )
+        FacilitiesDto facilities,
+        
+        @Schema(
+            description = "Lista de todas las sedes (branches) del campus",
+            required = true
+        )
+        @NotNull(message = "La lista de sedes es obligatoria")
+        List<BranchDto> branches,
+        
+        @Schema(
+            description = "Lista de ubicaciones únicas donde el campus tiene sedes"
+        )
+        List<LocationDto> locations,
+        
+        @Schema(
             description = "Indica si el campus está activo", 
             example = "true",
             required = true
         )
         @NotNull(message = "El estado activo del campus es obligatorio")
         Boolean isActive
+        
+    ) {}
+    
+    /**
+     * DTO de información de contacto.
+     * 
+     * Contiene los datos de contacto de un campus o institución.
+     */
+    @Schema(description = "DTO de información de contacto")
+    public record ContactInfoDto(
+        
+        @Schema(
+            description = "Número de teléfono de contacto", 
+            example = "+57 300 555 1234"
+        )
+        @Size(max = 50, message = "El teléfono no puede exceder los 50 caracteres")
+        String phone,
+        
+        @Schema(
+            description = "Correo electrónico de contacto", 
+            example = "info@colegio.edu.co"
+        )
+        @Size(max = 255, message = "El email no puede exceder los 255 caracteres")
+        String email,
+        
+        @Schema(
+            description = "Sitio web de la institución", 
+            example = "https://www.colegio.edu.co"
+        )
+        @Size(max = 255, message = "El sitio web no puede exceder los 255 caracteres")
+        String website
+        
+    ) {}
+    
+    /**
+     * DTO de características físicas de las instalaciones.
+     * 
+     * Agrupa las características físicas disponibles en un campus o sede.
+     */
+    @Schema(description = "DTO de características físicas de las instalaciones")
+    public record FacilitiesDto(
+        
+        @Schema(
+            description = "Indica si tiene zonas verdes", 
+            example = "true"
+        )
+        Boolean hasGreenZones,
+        
+        @Schema(
+            description = "Indica si tiene laboratorio", 
+            example = "true"
+        )
+        Boolean hasLaboratory,
+        
+        @Schema(
+            description = "Indica si tiene zonas deportivas", 
+            example = "true"
+        )
+        Boolean hasSportsZones
+        
+    ) {}
+    
+    /**
+     * DTO de información completa de una sede (branch).
+     * 
+     * Contiene todos los detalles de una sede específica de un campus,
+     * incluyendo dirección estructurada, fotos y características.
+     */
+    @Schema(description = "DTO de información completa de una sede (branch)")
+    public record BranchDto(
+        
+        @Schema(
+            description = "ID único de la sede", 
+            example = "456e7890-e12b-34d5-a678-901234567890",
+            required = true
+        )
+        @NotNull(message = "El ID de la sede es obligatorio")
+        UUID id,
+        
+        @Schema(
+            description = "Nombre de la sede", 
+            example = "Sede Norte",
+            required = true
+        )
+        @NotNull(message = "El nombre de la sede es obligatorio")
+        @Size(max = 255, message = "El nombre de la sede no puede exceder los 255 caracteres")
+        String name,
+        
+        @Schema(
+            description = "Dirección completa y estructurada de la sede"
+        )
+        AddressDto address,
+        
+        @Schema(
+            description = "Lista de URLs de fotos de la sede", 
+            example = "[\"https://photos.com/sede1.jpg\", \"https://photos.com/sede2.jpg\"]"
+        )
+        List<String> photos,
+        
+        @Schema(
+            description = "Características físicas de la sede"
+        )
+        FacilitiesDto facilities,
+        
+        @Schema(
+            description = "Indica si la sede está activa", 
+            example = "true",
+            required = true
+        )
+        @NotNull(message = "El estado activo de la sede es obligatorio")
+        Boolean isActive
+        
+    ) {}
+    
+    /**
+     * DTO de dirección estructurada.
+     * 
+     * Proporciona una representación estructurada de una dirección física,
+     * incluyendo todos los componentes detallados y una versión formateada
+     * para visualización.
+     */
+    @Schema(description = "DTO de dirección estructurada")
+    public record AddressDto(
+        
+        @Schema(
+            description = "Tipo de vía (Calle, Carrera, Avenida, etc.)", 
+            example = "Calle"
+        )
+        @Size(max = 20, message = "El tipo de vía no puede exceder los 20 caracteres")
+        String streetType,
+        
+        @Schema(
+            description = "Nombre de la vía", 
+            example = "72"
+        )
+        @Size(max = 255, message = "El nombre de la vía no puede exceder los 255 caracteres")
+        String streetName,
+        
+        @Schema(
+            description = "Número principal de la dirección", 
+            example = "10"
+        )
+        @Size(max = 20, message = "El número principal no puede exceder los 20 caracteres")
+        String numberPrimary,
+        
+        @Schema(
+            description = "Complemento del número principal", 
+            example = "A"
+        )
+        @Size(max = 50, message = "El complemento principal no puede exceder los 50 caracteres")
+        String complementPrimary,
+        
+        @Schema(
+            description = "Número secundario de la dirección", 
+            example = "45"
+        )
+        @Size(max = 20, message = "El número secundario no puede exceder los 20 caracteres")
+        String numberSecondary,
+        
+        @Schema(
+            description = "Complemento del número secundario", 
+            example = "Piso 3"
+        )
+        @Size(max = 50, message = "El complemento secundario no puede exceder los 50 caracteres")
+        String complementSecondary,
+        
+        @Schema(
+            description = "Barrio o localidad", 
+            example = "Chapinero"
+        )
+        @Size(max = 100, message = "El barrio no puede exceder los 100 caracteres")
+        String neighborhood,
+        
+        @Schema(
+            description = "Ciudad", 
+            example = "Bogotá",
+            required = true
+        )
+        @Size(max = 100, message = "La ciudad no puede exceder los 100 caracteres")
+        String city,
+        
+        @Schema(
+            description = "Departamento o estado", 
+            example = "Cundinamarca",
+            required = true
+        )
+        @Size(max = 100, message = "El departamento no puede exceder los 100 caracteres")
+        String department,
+        
+        @Schema(
+            description = "Dirección completa formateada para visualización", 
+            example = "Calle 72 #10A-45 Piso 3, Chapinero, Bogotá, Cundinamarca",
+            required = true
+        )
+        @NotNull(message = "La dirección completa es obligatoria")
+        @Size(max = 1000, message = "La dirección completa no puede exceder los 1000 caracteres")
+        String fullAddress
+        
+    ) {}
+    
+    /**
+     * DTO de información de ubicación.
+     * 
+     * Representa una ubicación única (ciudad, departamento) donde
+     * el campus tiene sedes.
+     */
+    @Schema(description = "DTO de información de ubicación")
+    public record LocationDto(
+        
+        @Schema(
+            description = "Ciudad", 
+            example = "Bogotá"
+        )
+        @Size(max = 100, message = "La ciudad no puede exceder los 100 caracteres")
+        String city,
+        
+        @Schema(
+            description = "Departamento o estado", 
+            example = "Cundinamarca"
+        )
+        @Size(max = 100, message = "El departamento no puede exceder los 100 caracteres")
+        String department,
+        
+        @Schema(
+            description = "Barrio o localidad", 
+            example = "Chapinero"
+        )
+        @Size(max = 100, message = "El barrio no puede exceder los 100 caracteres")
+        String neighborhood
         
     ) {}
 }

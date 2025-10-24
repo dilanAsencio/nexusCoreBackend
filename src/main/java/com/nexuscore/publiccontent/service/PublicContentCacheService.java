@@ -83,37 +83,59 @@ public class PublicContentCacheService {
                             .map(branch -> {
                                 TenantWithBranchesDto.BranchDto.CampusBasicInfoDto campusInfoDto = null;
                                 if (branch.getCampusInfo() != null) {
+                                    PublicBranchDto.CampusBasicInfo campusInfo = branch.getCampusInfo();
                                     campusInfoDto = new TenantWithBranchesDto.BranchDto.CampusBasicInfoDto(
-                                        branch.getCampusInfo().getId(),
-                                        branch.getCampusInfo().getCode(),
-                                        branch.getCampusInfo().getName(),
-                                        branch.getCampusInfo().getLogoUrl()
+                                        campusInfo.getId(),
+                                        campusInfo.getCode(),
+                                        campusInfo.getName(),
+                                        campusInfo.getLegalName(),
+                                        campusInfo.getDescription(),
+                                        campusInfo.getLogoUrl(),
+                                        campusInfo.getFoundationYear(),
+                                        campusInfo.getGender(),
+                                        campusInfo.getLanguages(),
+                                        campusInfo.getReligion(),
+                                        campusInfo.getCalendarType(),
+                                        campusInfo.getMaxStudents(),
+                                        campusInfo.getBranchCount()
+                                    );
+                                }
+                                
+                                TenantWithBranchesDto.AddressDto addressDto = null;
+                                if (branch.getAddressInfo() != null) {
+                                    PublicBranchDto.AddressInfo addr = branch.getAddressInfo();
+                                    addressDto = new TenantWithBranchesDto.AddressDto(
+                                        addr.getStreetType(),
+                                        addr.getStreetName(),
+                                        addr.getNumberPrimary(),
+                                        addr.getComplementPrimary(),
+                                        addr.getNumberSecondary(),
+                                        addr.getComplementSecondary(),
+                                        addr.getNeighborhood(),
+                                        addr.getCity(),
+                                        addr.getDepartment(),
+                                        addr.getFullAddress()
+                                    );
+                                }
+                                
+                                TenantWithBranchesDto.FacilitiesDto facilitiesDto = null;
+                                if (branch.getFacilities() != null) {
+                                    PublicBranchDto.FacilitiesInfo facilities = branch.getFacilities();
+                                    facilitiesDto = new TenantWithBranchesDto.FacilitiesDto(
+                                        facilities.getHasGreenZones(),
+                                        facilities.getHasLaboratory(),
+                                        facilities.getHasSportsZones()
                                     );
                                 }
                                 
                                 return new TenantWithBranchesDto.BranchDto(
                                     branch.getId(),
                                     branch.getName(),
-                                    branch.getAddress(),
-                                    branch.getCity(),
-                                    branch.getPhone(),
                                     branch.getIsActive(),
-                                    branch.getCampusId(),
-                                    branch.getStreetType(),
-                                    branch.getStreetName(),
-                                    branch.getNumberPrimary(),
-                                    branch.getComplementPrimary(),
-                                    branch.getNumberSecondary(),
-                                    branch.getComplementSecondary(),
-                                    branch.getDepartment(),
-                                    branch.getNeighborhood(),
+                                    addressDto,
                                     branch.getPhotos(),
-                                    branch.getHasGreenZones(),
-                                    branch.getHasLaboratory(),
-                                    branch.getHasSportsZones(),
-                                    branch.getFullAddress(),
-                                    branch.getPhotoCount(),
-                                    branch.getFeatures(),
+                                    facilitiesDto,
+                                    branch.getCampusId(),
                                     branch.getHasAcademicLevels(),
                                     branch.getHasAcademicGrades(),
                                     branch.getAcademicLevelCount(),

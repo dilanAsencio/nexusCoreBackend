@@ -82,23 +82,19 @@ public class TenantBranchCacheService {
                 cb.has_laboratory,
                 cb.has_sports_zones,
                 cb.is_active,
+                c.id AS campus_id,
                 c.code AS campus_code,
                 c.name AS campus_name,
+                c.legal_name AS campus_legal_name,
+                c.description AS campus_description,
                 c.logo_url AS campus_logo_url,
-                CONCAT(
-                    COALESCE(cb.street_type || ' ', ''),
-                    COALESCE(cb.street_name, ''),
-                    CASE WHEN cb.number_primary IS NOT NULL THEN ' #' || cb.number_primary ELSE '' END,
-                    CASE WHEN cb.complement_primary IS NOT NULL THEN cb.complement_primary ELSE '' END,
-                    CASE WHEN cb.number_secondary IS NOT NULL THEN '-' || cb.number_secondary ELSE '' END,
-                    CASE WHEN cb.complement_secondary IS NOT NULL THEN ' ' || cb.complement_secondary ELSE '' END,
-                    CASE WHEN cb.neighborhood IS NOT NULL THEN ', ' || cb.neighborhood ELSE '' END
-                ) AS full_address,
-                CASE 
-                    WHEN cb.photos IS NOT NULL AND jsonb_typeof(cb.photos) = 'array' 
-                    THEN jsonb_array_length(cb.photos)
-                    ELSE 0
-                END AS photo_count,
+                c.foundation_year AS campus_foundation_year,
+                c.gender AS campus_gender,
+                c.languages AS campus_languages,
+                c.religion AS campus_religion,
+                c.calendar_type AS campus_calendar_type,
+                c.max_students AS campus_max_students,
+                c.branch_count AS campus_branch_count,
                 COALESCE(
                     (SELECT COUNT(DISTINCT al.id) 
                      FROM %s.academic_level al 
@@ -175,23 +171,19 @@ public class TenantBranchCacheService {
                 cb.has_laboratory,
                 cb.has_sports_zones,
                 cb.is_active,
+                c.id AS campus_id,
                 c.code AS campus_code,
                 c.name AS campus_name,
+                c.legal_name AS campus_legal_name,
+                c.description AS campus_description,
                 c.logo_url AS campus_logo_url,
-                CONCAT(
-                    COALESCE(cb.street_type || ' ', ''),
-                    COALESCE(cb.street_name, ''),
-                    CASE WHEN cb.number_primary IS NOT NULL THEN ' #' || cb.number_primary ELSE '' END,
-                    CASE WHEN cb.complement_primary IS NOT NULL THEN cb.complement_primary ELSE '' END,
-                    CASE WHEN cb.number_secondary IS NOT NULL THEN '-' || cb.number_secondary ELSE '' END,
-                    CASE WHEN cb.complement_secondary IS NOT NULL THEN ' ' || cb.complement_secondary ELSE '' END,
-                    CASE WHEN cb.neighborhood IS NOT NULL THEN ', ' || cb.neighborhood ELSE '' END
-                ) AS full_address,
-                CASE 
-                    WHEN cb.photos IS NOT NULL AND jsonb_typeof(cb.photos) = 'array' 
-                    THEN jsonb_array_length(cb.photos)
-                    ELSE 0
-                END AS photo_count,
+                c.foundation_year AS campus_foundation_year,
+                c.gender AS campus_gender,
+                c.languages AS campus_languages,
+                c.religion AS campus_religion,
+                c.calendar_type AS campus_calendar_type,
+                c.max_students AS campus_max_students,
+                c.branch_count AS campus_branch_count,
                 COALESCE(
                     (SELECT COUNT(DISTINCT al.id) 
                      FROM %s.academic_level al 
@@ -273,23 +265,19 @@ public class TenantBranchCacheService {
                 cb.has_laboratory,
                 cb.has_sports_zones,
                 cb.is_active,
+                c.id AS campus_id,
                 c.code AS campus_code,
                 c.name AS campus_name,
+                c.legal_name AS campus_legal_name,
+                c.description AS campus_description,
                 c.logo_url AS campus_logo_url,
-                CONCAT(
-                    COALESCE(cb.street_type || ' ', ''),
-                    COALESCE(cb.street_name, ''),
-                    CASE WHEN cb.number_primary IS NOT NULL THEN ' #' || cb.number_primary ELSE '' END,
-                    CASE WHEN cb.complement_primary IS NOT NULL THEN cb.complement_primary ELSE '' END,
-                    CASE WHEN cb.number_secondary IS NOT NULL THEN '-' || cb.number_secondary ELSE '' END,
-                    CASE WHEN cb.complement_secondary IS NOT NULL THEN ' ' || cb.complement_secondary ELSE '' END,
-                    CASE WHEN cb.neighborhood IS NOT NULL THEN ', ' || cb.neighborhood ELSE '' END
-                ) AS full_address,
-                CASE 
-                    WHEN cb.photos IS NOT NULL AND jsonb_typeof(cb.photos) = 'array' 
-                    THEN jsonb_array_length(cb.photos)
-                    ELSE 0
-                END AS photo_count,
+                c.foundation_year AS campus_foundation_year,
+                c.gender AS campus_gender,
+                c.languages AS campus_languages,
+                c.religion AS campus_religion,
+                c.calendar_type AS campus_calendar_type,
+                c.max_students AS campus_max_students,
+                c.branch_count AS campus_branch_count,
                 COALESCE(
                     (SELECT COUNT(DISTINCT al.id) 
                      FROM %s.academic_level al 
@@ -343,31 +331,32 @@ public class TenantBranchCacheService {
     }
 
     /**
-     * Map ResultSet row to PublicBranchDto.
+     * Map ResultSet row to PublicBranchDto with structured data.
+     * 
+     * This method constructs the new structured DTOs (AddressInfo, FacilitiesInfo,
+     * enriched CampusBasicInfo) from the ResultSet.
+     *
+     * @param rs the result set
+     * @param rowNum row number
+     * @return mapped PublicBranchDto
+     * @throws SQLException if database access fails
      */
     private PublicBranchDto mapRow(ResultSet rs, int rowNum) throws SQLException {
         List<String> photos = extractPhotosArray(rs, "photos");
         
-        List<String> features = new ArrayList<>();
-        if (Boolean.TRUE.equals(rs.getObject("has_green_zones") != null ? rs.getBoolean("has_green_zones") : false)) {
-            features.add("Green Zones");
-        }
-        if (Boolean.TRUE.equals(rs.getObject("has_laboratory") != null ? rs.getBoolean("has_laboratory") : false)) {
-            features.add("Laboratory");
-        }
-        if (Boolean.TRUE.equals(rs.getObject("has_sports_zones") != null ? rs.getBoolean("has_sports_zones") : false)) {
-            features.add("Sports Zones");
-        }
+        PublicBranchDto.AddressInfo addressInfo = buildAddressInfo(rs);
+        
+        PublicBranchDto.FacilitiesInfo facilities = PublicBranchDto.FacilitiesInfo.builder()
+                .hasGreenZones(getBoolean(rs, "has_green_zones"))
+                .hasLaboratory(getBoolean(rs, "has_laboratory"))
+                .hasSportsZones(getBoolean(rs, "has_sports_zones"))
+                .build();
         
         UUID campusId = toUuid(rs, "campus_id");
         PublicBranchDto.CampusBasicInfo campusInfo = null;
+        
         if (campusId != null) {
-            campusInfo = PublicBranchDto.CampusBasicInfo.builder()
-                    .id(campusId)
-                    .code(rs.getString("campus_code"))
-                    .name(rs.getString("campus_name"))
-                    .logoUrl(rs.getString("campus_logo_url"))
-                    .build();
+            campusInfo = buildEnrichedCampusInfo(rs, campusId);
         }
         
         int academicLevelCount = rs.getInt("academic_level_count");
@@ -376,37 +365,211 @@ public class TenantBranchCacheService {
         return PublicBranchDto.builder()
                 .id(toUuid(rs, "id"))
                 .name(rs.getString("name"))
-                .code(rs.getString("campus_id"))
+                .code(rs.getString("campus_code"))
                 .phone(null)
                 .email(null)
-                .address(rs.getString("full_address"))
-                .city(rs.getString("city"))
-                .department(rs.getString("department"))
                 .latitude(null)
                 .longitude(null)
                 .main(campusId != null)
-                .isActive(rs.getObject("is_active") != null ? rs.getBoolean("is_active") : null)
+                .isActive(getBoolean(rs, "is_active"))
+                .addressInfo(addressInfo)
+                .facilities(facilities)
                 .campusId(campusId)
-                .streetType(rs.getString("street_type"))
-                .streetName(rs.getString("street_name"))
-                .numberPrimary(rs.getString("number_primary"))
-                .complementPrimary(rs.getString("complement_primary"))
-                .numberSecondary(rs.getString("number_secondary"))
-                .complementSecondary(rs.getString("complement_secondary"))
-                .neighborhood(rs.getString("neighborhood"))
                 .photos(photos)
-                .hasGreenZones(rs.getObject("has_green_zones") != null ? rs.getBoolean("has_green_zones") : null)
-                .hasLaboratory(rs.getObject("has_laboratory") != null ? rs.getBoolean("has_laboratory") : null)
-                .hasSportsZones(rs.getObject("has_sports_zones") != null ? rs.getBoolean("has_sports_zones") : null)
-                .fullAddress(rs.getString("full_address"))
-                .photoCount(rs.getInt("photo_count"))
-                .features(features)
                 .hasAcademicLevels(academicLevelCount > 0)
                 .hasAcademicGrades(academicGradeCount > 0)
                 .academicLevelCount(academicLevelCount)
                 .academicGradeCount(academicGradeCount)
                 .campusInfo(campusInfo)
                 .build();
+    }
+
+    /**
+     * Builds AddressInfo DTO from ResultSet with formatted full address.
+     *
+     * @param rs the result set
+     * @return structured AddressInfo DTO
+     * @throws SQLException if database access fails
+     */
+    private PublicBranchDto.AddressInfo buildAddressInfo(ResultSet rs) throws SQLException {
+        String streetType = rs.getString("street_type");
+        String streetName = rs.getString("street_name");
+        String numberPrimary = rs.getString("number_primary");
+        String complementPrimary = rs.getString("complement_primary");
+        String numberSecondary = rs.getString("number_secondary");
+        String complementSecondary = rs.getString("complement_secondary");
+        String neighborhood = rs.getString("neighborhood");
+        String city = rs.getString("city");
+        String department = rs.getString("department");
+        
+        String fullAddress = buildFullAddress(
+            streetType, streetName, 
+            numberPrimary, complementPrimary,
+            numberSecondary, complementSecondary,
+            neighborhood, city, department
+        );
+        
+        return PublicBranchDto.AddressInfo.builder()
+                .streetType(streetType)
+                .streetName(streetName)
+                .numberPrimary(numberPrimary)
+                .complementPrimary(complementPrimary)
+                .numberSecondary(numberSecondary)
+                .complementSecondary(complementSecondary)
+                .neighborhood(neighborhood)
+                .city(city)
+                .department(department)
+                .fullAddress(fullAddress)
+                .build();
+    }
+
+    /**
+     * Builds a formatted full address string from components.
+     * Format: "Calle 72 #10A-45 Piso 3, Chapinero, Bogotá, Cundinamarca"
+     *
+     * @param streetType type of street
+     * @param streetName street name
+     * @param numberPrimary primary number
+     * @param complementPrimary primary complement
+     * @param numberSecondary secondary number
+     * @param complementSecondary secondary complement
+     * @param neighborhood neighborhood name
+     * @param city city name
+     * @param department department name
+     * @return formatted full address
+     */
+    private String buildFullAddress(
+            String streetType, String streetName,
+            String numberPrimary, String complementPrimary,
+            String numberSecondary, String complementSecondary,
+            String neighborhood, String city, String department) {
+        
+        StringBuilder address = new StringBuilder();
+        
+        // Street portion
+        if (streetType != null && !streetType.isBlank()) {
+            address.append(streetType).append(" ");
+        }
+        if (streetName != null && !streetName.isBlank()) {
+            address.append(streetName).append(" ");
+        }
+        if (numberPrimary != null && !numberPrimary.isBlank()) {
+            address.append("#").append(numberPrimary);
+            if (complementPrimary != null && !complementPrimary.isBlank()) {
+                address.append(complementPrimary);
+            }
+        }
+        if (numberSecondary != null && !numberSecondary.isBlank()) {
+            address.append("-").append(numberSecondary);
+            if (complementSecondary != null && !complementSecondary.isBlank()) {
+                address.append(" ").append(complementSecondary);
+            }
+        }
+        
+        // Locality portion
+        if (neighborhood != null && !neighborhood.isBlank()) {
+            if (address.length() > 0) address.append(", ");
+            address.append(neighborhood);
+        }
+        if (city != null && !city.isBlank()) {
+            if (address.length() > 0) address.append(", ");
+            address.append(city);
+        }
+        if (department != null && !department.isBlank()) {
+            if (address.length() > 0) address.append(", ");
+            address.append(department);
+        }
+        
+        return address.toString().trim();
+    }
+
+    /**
+     * Builds enriched CampusBasicInfo from ResultSet.
+     * Extracts all campus-related fields including languages array.
+     *
+     * @param rs the result set
+     * @param campusId the campus UUID
+     * @return enriched CampusBasicInfo DTO
+     * @throws SQLException if database access fails
+     */
+    private PublicBranchDto.CampusBasicInfo buildEnrichedCampusInfo(
+            ResultSet rs, 
+            UUID campusId) throws SQLException {
+        
+        List<String> languages = extractLanguagesArray(rs, "campus_languages");
+        
+        return PublicBranchDto.CampusBasicInfo.builder()
+                .id(campusId)
+                .code(rs.getString("campus_code"))
+                .name(rs.getString("campus_name"))
+                .legalName(rs.getString("campus_legal_name"))
+                .description(rs.getString("campus_description"))
+                .logoUrl(rs.getString("campus_logo_url"))
+                .foundationYear(getNullableInteger(rs, "campus_foundation_year"))
+                .gender(rs.getString("campus_gender"))
+                .languages(languages)
+                .religion(rs.getString("campus_religion"))
+                .calendarType(rs.getString("campus_calendar_type"))
+                .maxStudents(getNullableInteger(rs, "campus_max_students"))
+                .branchCount(getNullableInteger(rs, "campus_branch_count"))
+                .build();
+    }
+
+    /**
+     * Extract languages array from PostgreSQL array column.
+     *
+     * @param rs the result set
+     * @param columnName column name
+     * @return list of language strings
+     * @throws SQLException if database access fails
+     */
+    private List<String> extractLanguagesArray(ResultSet rs, String columnName) throws SQLException {
+        try {
+            java.sql.Array languagesArray = rs.getArray(columnName);
+            if (languagesArray != null) {
+                Object[] languagesObj = (Object[]) languagesArray.getArray();
+                if (languagesObj != null && languagesObj.length > 0) {
+                    List<String> languages = new ArrayList<>();
+                    for (Object lang : languagesObj) {
+                        if (lang != null) {
+                            languages.add(lang.toString());
+                        }
+                    }
+                    return languages;
+                }
+            }
+        } catch (Exception e) {
+            log.debug("Could not extract languages array from column '{}': {}", columnName, e.getMessage());
+        }
+        return List.of();
+    }
+
+    /**
+     * Safely gets a boolean value from ResultSet, handling nulls.
+     *
+     * @param rs the result set
+     * @param columnName column name
+     * @return boolean value or false if null
+     * @throws SQLException if database access fails
+     */
+    private Boolean getBoolean(ResultSet rs, String columnName) throws SQLException {
+        Object obj = rs.getObject(columnName);
+        if (obj == null) return false;
+        return rs.getBoolean(columnName);
+    }
+
+    /**
+     * Safely gets an integer value from ResultSet, handling nulls.
+     *
+     * @param rs the result set
+     * @param columnName column name
+     * @return Integer value or null if null
+     * @throws SQLException if database access fails
+     */
+    private Integer getNullableInteger(ResultSet rs, String columnName) throws SQLException {
+        Object obj = rs.getObject(columnName);
+        if (obj == null) return null;
+        return rs.getInt(columnName);
     }
 
     /**
@@ -417,14 +580,6 @@ public class TenantBranchCacheService {
         if (obj == null) return null;
         if (obj instanceof UUID uuid) return uuid;
         return UUID.fromString(obj.toString());
-    }
-
-    /**
-     * Safely get nullable Double from ResultSet.
-     */
-    private Double getNullableDouble(ResultSet rs, String columnName) throws SQLException {
-        Object obj = rs.getObject(columnName);
-        return obj == null ? null : rs.getDouble(columnName);
     }
 
     /**
