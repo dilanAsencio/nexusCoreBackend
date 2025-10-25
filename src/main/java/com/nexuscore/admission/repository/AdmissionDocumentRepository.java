@@ -1,6 +1,7 @@
 package com.nexuscore.admission.repository;
 
 import com.nexuscore.admission.model.AdmissionDocument;
+import com.nexuscore.common.model.StatusEntity;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
@@ -37,4 +38,6 @@ public interface AdmissionDocumentRepository extends JpaRepository<AdmissionDocu
      * @return Cantidad de documentos que cumplen los criterios
      */
     long countByApplication_IdAndIsRequiredAndStatus_Id(UUID applicationId, Boolean isRequired, UUID statusId);
+
+    List<AdmissionDocument> findByApplication_IdAndStatus(UUID applicationId, StatusEntity status);
 }

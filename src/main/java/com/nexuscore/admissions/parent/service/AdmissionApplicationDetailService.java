@@ -7,6 +7,11 @@ import com.nexuscore.admission.repository.AdmissionApplicationRepository;
 import com.nexuscore.admission.repository.AdmissionDocumentRepository;
 import com.nexuscore.admission.repository.AdmissionStatusHistoryRepository;
 import com.nexuscore.admissions.parent.dto.AdmissionApplicationDetailParentResponseDTO;
+import com.nexuscore.common.exception.ErrorCode;
+import com.nexuscore.common.exception.ResourceNotFoundException;
+import com.nexuscore.common.model.StatusEntity;
+import com.nexuscore.common.repository.StatusRepository;
+import com.nexuscore.common.util.constants.StatusConstants;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -40,6 +45,7 @@ public class AdmissionApplicationDetailService {
     private final AdmissionApplicationRepository applicationRepository;
     private final AdmissionDocumentRepository documentRepository;
     private final AdmissionStatusHistoryRepository statusHistoryRepository;
+    private final StatusRepository statusRepository;
 
     /**
      * Retrieves detailed information of an admission application for a parent.
@@ -67,7 +73,11 @@ public class AdmissionApplicationDetailService {
 
         AdmissionApplication application = validateAndGetApplication(applicationId, parentId);
 
-        List<AdmissionDocument> documents = documentRepository.findByApplication_Id(applicationId);
+        StatusEntity statusActive = statusRepository.findByCode(StatusConstants.ACTIVE)
+                .orElseThrow(() -> new ResourceNotFoundException("No se encontró el estado con el ID especificado.", ErrorCode.NOT_FOUND)
+        );
+
+        List<AdmissionDocument> documents = documentRepository.findByApplication_IdAndStatus(applicationId, statusActive);
         List<AdmissionStatusHistory> statusHistory = statusHistoryRepository
                 .findByApplication_IdOrderByChangedAtAsc(applicationId);
 

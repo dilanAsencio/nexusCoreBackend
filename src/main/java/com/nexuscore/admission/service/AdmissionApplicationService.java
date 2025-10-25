@@ -1,8 +1,5 @@
 package com.nexuscore.admission.service;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.nexuscore.academic.repository.AcademicGradeRepository;
-import com.nexuscore.academic.repository.CampusRepository;
 import com.nexuscore.admission.dto.*;
 import com.nexuscore.admission.model.AdmissionApplication;
 import com.nexuscore.admission.model.AdmissionComment;
