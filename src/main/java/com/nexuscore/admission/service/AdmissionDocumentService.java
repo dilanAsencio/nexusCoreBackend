@@ -115,15 +115,14 @@ public class AdmissionDocumentService {
         document.setStatus(inactiveStatus);
         documentRepository.save(document);
 
-        int completionPercentage = 1;
-        application.setCompletionPercentage(completionPercentage);
+//        int completionPercentage = 1;
+//        application.setCompletionPercentage(completionPercentage);
         applicationRepository.save(application);
 
         return DeleteDocumentResponseDTO.builder()
                 .message("Documento eliminado exitosamente")
                 .applicationId(applicationId)
                 .documentId(documentId)
-                .completionPercentage(completionPercentage)
                 .build();
     }
 }

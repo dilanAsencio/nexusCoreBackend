@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.nexuscore.admission.dto.*;
 import com.nexuscore.common.exception.ErrorCode;
 import com.nexuscore.common.exception.ResourceNotFoundException;
+import com.nexuscore.common.util.constants.StatusConstants;
 import jakarta.persistence.*;
 import org.springframework.data.domain.*;
 import org.springframework.stereotype.Repository;
@@ -283,13 +284,15 @@ public class AdmissionApplicationRepositoryImpl implements AdmissionApplicationR
         FROM admission_documents d
         INNER JOIN document_type dt ON d.document_type_id = dt.id
         INNER JOIN public.status s ON d.status_id = s.id
-        WHERE d.application_id = :applicationId
+        WHERE d.application_id = :applicationId 
+        AND d.status_id = (SELECT id FROM public.status s WHERE s.code = :statusActive) 
         ORDER BY d.uploaded_at DESC
     """;
 
         @SuppressWarnings("unchecked")
         List<Object[]> rows = entityManager.createNativeQuery(sql)
                 .setParameter("applicationId", applicationId)
+                .setParameter("statusActive", StatusConstants.ACTIVE)
                 .getResultList();
 
         List<DocumentDetailDTO> docs = new ArrayList<>();

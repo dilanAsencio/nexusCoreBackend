@@ -231,7 +231,10 @@ public class AdmissionApplicationDetailParentResponseDTO {
     @AllArgsConstructor
     @Schema(description = "Información de documento cargado")
     public static class DocumentInfoDTO {
-        
+
+        @Schema(description = "ID del tipo de documento", example = "123e4567-e89b-12d3-a456-426614174004")
+        private UUID documentTypeId;
+
         @Schema(description = "ID del documento", example = "123e4567-e89b-12d3-a456-426614174004")
         private UUID documentId;
         

@@ -250,6 +250,7 @@ public class AdmissionApplicationDetailService {
     private List<AdmissionApplicationDetailParentResponseDTO.DocumentInfoDTO> buildDocumentsInfo(List<AdmissionDocument> documents) {
         return documents.stream()
                 .map(doc -> AdmissionApplicationDetailParentResponseDTO.DocumentInfoDTO.builder()
+                        .documentTypeId(doc.getDocumentType().getId())
                         .documentId(doc.getId())
                         .name(doc.getName())
                         .fileName(doc.getFileName())
