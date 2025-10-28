@@ -6,13 +6,13 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
 /**
  * DTO de respuesta con información detallada de un proceso de admisión para padres
- * Historia de Usuario: HU-ADM-014
  */
 @Data
 @Builder
@@ -104,6 +104,9 @@ public class AdmissionProcessDetailParentResponseDTO {
         
         @Schema(description = "Orden del grado", example = "1")
         private Integer order;
+        
+        @Schema(description = "Valor/costo del grado académico", example = "1500000.00")
+        private BigDecimal value;
     }
 
     /**

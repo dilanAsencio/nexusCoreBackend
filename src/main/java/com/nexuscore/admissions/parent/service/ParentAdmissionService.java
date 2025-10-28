@@ -15,10 +15,11 @@ import com.nexuscore.admissions.parent.dto.AdmissionProcessDetailParentResponseD
 import com.nexuscore.admissions.parent.dto.AdmissionProcessParentResponseDTO;
 import com.nexuscore.admissions.parent.dto.AdmissionProcessParentResponseDTO.AvailableProcessDTO;
 import com.nexuscore.admissions.parent.dto.AdmissionProcessParentResponseDTO.CampusInfoDTO;
-import com.nexuscore.admissions.parent.dto.AdmissionProcessParentResponseDTO.GradeInfoDTO;
 import com.nexuscore.academic.model.AcademicGrade;
 import com.nexuscore.academic.model.Campus;
+import com.nexuscore.academic.model.CampusBranch;
 import com.nexuscore.academic.repository.AcademicLevelRepository;
+import com.nexuscore.academic.repository.CampusBranchRepository;
 import com.nexuscore.academic.repository.CampusRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -52,6 +53,7 @@ public class ParentAdmissionService {
     private final AcademicLevelRepository academicLevelRepository;
     private final AdmissionProcessDocumentRepository admissionProcessDocumentRepository;
     private final CampusRepository campusRepository;
+    private final CampusBranchRepository campusBranchRepository;
 
     /**
      * Gets all available admission processes for a parent user.
@@ -188,7 +190,7 @@ public class ParentAdmissionService {
             log.debug("Found admission process: {}", process.getName());
 
             List<AdmissionProcessDetailParentResponseDTO.CampusInfoDTO> availableCampuses = 
-                getDetailedCampuses(admissionProcessId);
+                getDetailedCampuses(admissionProcessId, tenantId);
             log.debug("Found {} campuses for process detail", availableCampuses.size());
 
             List<AdmissionProcessDetailParentResponseDTO.GradeInfoDTO> availableGrades = 
@@ -267,10 +269,10 @@ public class ParentAdmissionService {
         Long daysRemaining = ChronoUnit.DAYS.between(currentDate, process.getEndDate());
         log.debug("Days remaining for process {}: {}", process.getId(), daysRemaining);
 
-        List<CampusInfoDTO> availableCampuses = getAvailableCampuses(process.getId());
+        List<AdmissionProcessParentResponseDTO.CampusInfoDTO> availableCampuses = getAvailableCampuses(process.getId(), tenantId);
         log.debug("Found {} campuses for process {}", availableCampuses.size(), process.getId());
 
-        List<GradeInfoDTO> availableGrades = getAvailableGrades(process.getId(), tenantId);
+        List<AdmissionProcessParentResponseDTO.GradeInfoDTO> availableGrades = getAvailableGrades(process.getId(), tenantId);
         log.debug("Found {} grades for process {}", availableGrades.size(), process.getId());
 
         Optional<AdmissionApplication> existingApplication = admissionApplicationRepository
@@ -305,23 +307,43 @@ public class ParentAdmissionService {
     }
 
     /**
-     * Gets available campuses for an admission process.
+     * Gets available campus branches (sedes) for an admission process.
+     * 
+     * Retrieves branches from the academic grades associated with the process.
+     * Each grade belongs to an academic level, which belongs to a campus branch.
      * 
      * @param admissionProcessId UUID of the admission process
-     * @return List of CampusInfoDTO
+     * @param tenantId UUID of the tenant
+     * @return List of CampusInfoDTO with branch information
      */
-    private List<CampusInfoDTO> getAvailableCampuses(UUID admissionProcessId) {
-        List<AdmissionProcessCampus> processCampuses = admissionProcessCampusRepository
-            .findByAdmissionProcessIdWithCampus(admissionProcessId);
+    private List<AdmissionProcessParentResponseDTO.CampusInfoDTO> getAvailableCampuses(
+            UUID admissionProcessId, UUID tenantId) {
+        
+        List<AdmissionProcessGrade> processGrades = admissionProcessGradeRepository
+            .findByAdmissionProcessIdWithGrade(admissionProcessId);
 
-        return processCampuses.stream()
-            .map(pc -> {
-                Campus campus = pc.getCampus();
-                return CampusInfoDTO.builder()
-                    .campusId(campus.getId())
-                    .name(campus.getName())
-                    .build();
-            })
+        Set<UUID> academicLevelIds = processGrades.stream()
+            .map(pg -> pg.getAcademicGrade().getAcademicLevelId())
+            .collect(Collectors.toSet());
+
+        Map<UUID, UUID> levelToBranchMap = new HashMap<>();
+        for (UUID levelId : academicLevelIds) {
+            academicLevelRepository.findByIdAndTenantId(levelId, tenantId)
+                .ifPresent(level -> levelToBranchMap.put(levelId, level.getCampusBranchId()));
+        }
+
+        Set<UUID> campusBranchIds = new HashSet<>(levelToBranchMap.values());
+
+        List<CampusBranch> campusBranches = campusBranchRepository.findAllById(campusBranchIds);
+
+        return campusBranches.stream()
+            .filter(CampusBranch::isActive)
+            .map(branch -> AdmissionProcessParentResponseDTO.CampusInfoDTO.builder()
+                .campusId(branch.getId())
+                .name(branch.getName())
+                .address(branch.getFullAddress())
+                .build())
+            .sorted((a, b) -> a.getName().compareToIgnoreCase(b.getName()))
             .collect(Collectors.toList());
     }
 
@@ -334,7 +356,9 @@ public class ParentAdmissionService {
      * @param tenantId UUID of the tenant
      * @return List of GradeInfoDTO
      */
-    private List<GradeInfoDTO> getAvailableGrades(UUID admissionProcessId, UUID tenantId) {
+    private List<AdmissionProcessParentResponseDTO.GradeInfoDTO> getAvailableGrades(
+            UUID admissionProcessId, UUID tenantId) {
+        
         List<AdmissionProcessGrade> processGrades = admissionProcessGradeRepository
             .findByAdmissionProcessIdWithGrade(admissionProcessId);
 
@@ -356,41 +380,57 @@ public class ParentAdmissionService {
                     "Nivel no especificado"
                 );
 
-                return GradeInfoDTO.builder()
+                return AdmissionProcessParentResponseDTO.GradeInfoDTO.builder()
                     .gradeId(grade.getId())
                     .name(grade.getName())
                     .academicLevel(academicLevelName)
+                    .value(grade.getValor())
                     .build();
             })
             .collect(Collectors.toList());
     }
 
     /**
-     * Gets detailed campus information for process detail view.
+     * Gets detailed campus branch information for process detail view.
      * 
-     * Includes additional information like address.
+     * Includes complete address information from campus branches.
      * 
      * @param admissionProcessId UUID of the admission process
+     * @param tenantId UUID of the tenant
      * @return List of detailed CampusInfoDTO
      */
     private List<AdmissionProcessDetailParentResponseDTO.CampusInfoDTO> getDetailedCampuses(
-            UUID admissionProcessId) {
+            UUID admissionProcessId, UUID tenantId) {
         
-        List<AdmissionProcessCampus> processCampuses = admissionProcessCampusRepository
-            .findByAdmissionProcessIdWithCampus(admissionProcessId);
+        // Get all grades associated with the process
+        List<AdmissionProcessGrade> processGrades = admissionProcessGradeRepository
+            .findByAdmissionProcessIdWithGrade(admissionProcessId);
 
-        return processCampuses.stream()
-            .map(pc -> {
-                Campus campus = pc.getCampus();
-                AdmissionProcessDetailParentResponseDTO.CampusInfoDTO dto = 
-                    AdmissionProcessDetailParentResponseDTO.CampusInfoDTO.builder()
-                        .campusId(campus.getId())
-                        .name(campus.getName())
-                        .address(campus.getAddress())
-                        .city(null)
-                        .build();
-                return dto;
-            })
+        // Get academic level IDs from the grades
+        Set<UUID> academicLevelIds = processGrades.stream()
+            .map(pg -> pg.getAcademicGrade().getAcademicLevelId())
+            .collect(Collectors.toSet());
+
+        // Get academic levels to obtain campus branch IDs
+        Map<UUID, UUID> levelToBranchMap = new HashMap<>();
+        for (UUID levelId : academicLevelIds) {
+            academicLevelRepository.findByIdAndTenantId(levelId, tenantId)
+                .ifPresent(level -> levelToBranchMap.put(levelId, level.getCampusBranchId()));
+        }
+
+        Set<UUID> campusBranchIds = new HashSet<>(levelToBranchMap.values());
+
+        List<CampusBranch> campusBranches = campusBranchRepository.findAllById(campusBranchIds);
+
+        return campusBranches.stream()
+            .filter(CampusBranch::isActive)
+            .map(branch -> AdmissionProcessDetailParentResponseDTO.CampusInfoDTO.builder()
+                .campusId(branch.getId())
+                .name(branch.getName())
+                .address(branch.getFullAddress())
+                .city(branch.getCity())
+                .build())
+            .sorted((a, b) -> a.getName().compareToIgnoreCase(b.getName()))
             .collect(Collectors.toList());
     }
 
@@ -432,6 +472,7 @@ public class ParentAdmissionService {
                     .name(grade.getName())
                     .level(levelName)
                     .order(grade.getGradeOrder())
+                    .value(grade.getValor())
                     .build();
             })
             .collect(Collectors.toList());

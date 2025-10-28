@@ -7,6 +7,7 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
@@ -104,6 +105,9 @@ public class AdmissionProcessParentResponseDTO {
         @Schema(description = "Nombre del campus", example = "Campus Principal")
         @NotNull
         private String name;
+        
+        @Schema(description = "Dirección completa del campus", example = "Calle 123 #45-67, Bogotá")
+        private String address;
     }
 
     /**
@@ -127,6 +131,9 @@ public class AdmissionProcessParentResponseDTO {
         @Schema(description = "Nivel académico", example = "Primaria")
         @NotNull
         private String academicLevel;
+        
+        @Schema(description = "Valor/costo del grado académico", example = "1500000.00")
+        private BigDecimal value;
     }
 }
 
