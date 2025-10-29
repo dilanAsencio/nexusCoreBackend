@@ -132,16 +132,16 @@ public class AdmissionApplication {
      * Indica si el padre aceptó los términos y condiciones de la institución.
      * Requerido para enviar la solicitud (submit).
      */
-    @Column(name = "accepted_terms")
-    @Builder.Default
-    private Boolean acceptedTerms = false;
+//    @Column(name = "accepted_terms")
+//    @Builder.Default
+//    private Boolean acceptedTerms = false;
 
     /**
      * Indica si el padre autorizó el tratamiento de datos personales
      */
-    @Column(name = "accepted_data_processing")
-    @Builder.Default
-    private Boolean acceptedDataProcessing = false;
+//    @Column(name = "accepted_data_processing")
+//    @Builder.Default
+//    private Boolean acceptedDataProcessing = false;
 
     @Column(name = "submitted_at")
     private OffsetDateTime submittedAt;
