@@ -260,7 +260,7 @@ public class ParentAdmissionService {
         Long daysRemaining = ChronoUnit.DAYS.between(currentDate, process.getEndDate());
         log.debug("Days remaining for process {}: {}", process.getId(), daysRemaining);
 
-        List<AdmissionProcessParentResponseDTO.CampusInfoDTO> availableCampuses = getAvailableCampuses(process.getId(), tenantId);
+        List<AdmissionProcessParentResponseDTO.CampusBranchInfoDTO> availableCampuses = getAvailableCampusesBranches(process.getId(), tenantId);
         log.debug("Found {} campuses for process {}", availableCampuses.size(), process.getId());
 
         List<AdmissionProcessParentResponseDTO.GradeInfoDTO> availableGrades = getAvailableGrades(process.getId(), tenantId);
@@ -307,7 +307,7 @@ public class ParentAdmissionService {
      * @param tenantId UUID of the tenant
      * @return List of CampusInfoDTO with branch information
      */
-    private List<AdmissionProcessParentResponseDTO.CampusInfoDTO> getAvailableCampuses(
+    private List<AdmissionProcessParentResponseDTO.CampusBranchInfoDTO> getAvailableCampusesBranches(
             UUID admissionProcessId, UUID tenantId) {
         
         List<AdmissionProcessGrade> processGrades = admissionProcessGradeRepository
@@ -329,8 +329,8 @@ public class ParentAdmissionService {
 
         return campusBranches.stream()
             .filter(CampusBranch::isActive)
-            .map(branch -> AdmissionProcessParentResponseDTO.CampusInfoDTO.builder()
-                .campusId(branch.getId())
+            .map(branch -> AdmissionProcessParentResponseDTO.CampusBranchInfoDTO.builder()
+                .campusBranchId(branch.getId())
                 .name(branch.getName())
                 .address(branch.getFullAddress())
                 .build())

@@ -67,7 +67,7 @@ public class AdmissionProcessParentResponseDTO {
         private Long daysRemaining;
 
         @Schema(description = "Lista de campus disponibles para este proceso")
-        private List<CampusInfoDTO> availableCampuses;
+        private List<CampusBranchInfoDTO> availableCampuses;
 
         @Schema(description = "Lista de grados disponibles para este proceso")
         private List<GradeInfoDTO> availableGrades;
@@ -96,11 +96,11 @@ public class AdmissionProcessParentResponseDTO {
     @NoArgsConstructor
     @AllArgsConstructor
     @Schema(description = "Información básica de un campus")
-    public static class CampusInfoDTO {
+    public static class CampusBranchInfoDTO {
 
         @Schema(description = "ID único del campus", example = "123e4567-e89b-12d3-a456-426614174002")
         @NotNull
-        private UUID campusId;
+        private UUID campusBranchId;
 
         @Schema(description = "Nombre del campus", example = "Campus Principal")
         @NotNull
