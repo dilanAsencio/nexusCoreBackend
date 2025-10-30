@@ -199,12 +199,12 @@ public class AdmissionApplicationUpdateService {
         entity.setObservations(request.getObservations());
         
         if (request.getAcceptTerms() != null) {
-            entity.setAcceptedTerms(request.getAcceptTerms());
+//            entity.setAcceptedTerms(request.getAcceptTerms());
             log.debug("Aceptación de términos actualizada: {}", request.getAcceptTerms());
         }
         
         if (request.getAcceptDataProcessing() != null) {
-            entity.setAcceptedDataProcessing(request.getAcceptDataProcessing());
+//            entity.setAcceptedDataProcessing(request.getAcceptDataProcessing());
             log.debug("Aceptación de tratamiento de datos actualizada: {}", request.getAcceptDataProcessing());
         }
     }
