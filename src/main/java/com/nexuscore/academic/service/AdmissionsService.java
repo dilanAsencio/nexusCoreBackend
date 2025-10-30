@@ -17,8 +17,10 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 /**
  * Service for admissions module operations.
@@ -186,5 +188,38 @@ public class AdmissionsService {
                  grade.getName(), grade.getMaxCapacity(), enrolledStudents, availableSlots);
         
         return Math.max(0, availableSlots);
+    }
+
+    public List<CampusGradesResponseDto.GradeDto> getGradesByBranchId(UUID campusBranchId) {
+        UUID tenantId = TenantContext.getTenantId();
+
+        List<AcademicLevel> levels = academicLevelRepository
+                .findByCampusBranchIdAndTenantIdAndIsActiveTrueOrderByLevelOrder(campusBranchId, tenantId);
+
+        if (levels.isEmpty()) {
+            log.debug("No campus levels for campusBranch {} tenant: {}", campusBranchId, tenantId);
+            return Collections.emptyList();
+        }
+
+        List<UUID> levelIds = levels.stream()
+                .map(AcademicLevel::getId)
+                .toList();
+
+        List<AcademicGrade> grades = academicGradeRepository
+                .findByAcademicLevelIdInAndTenantIdAndIsActiveTrueOrderByGradeOrder(levelIds, tenantId);
+
+        if (grades.isEmpty()) {
+            log.debug("No grades for levels {} tenant: {}", levelIds, tenantId);
+            return Collections.emptyList();
+        }
+
+        return grades.stream()
+                .map(grade -> CampusGradesResponseDto.GradeDto.builder()
+                        .gradeId(grade.getId())
+                        .gradeName(grade.getName())
+                        .gradeOrder(grade.getGradeOrder())
+                        .availableSlots(calculateAvailableSlots(grade))
+                        .build())
+                .toList();
     }
 }

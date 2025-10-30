@@ -9,6 +9,7 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.time.LocalDateTime;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -551,4 +552,6 @@ public interface AcademicGradeRepository extends JpaRepository<AcademicGrade, UU
     Page<AcademicGrade> findByMaxPrice(@Param("maxPrice") BigDecimal maxPrice,
                                      @Param("tenantId") UUID tenantId, 
                                      Pageable pageable);
+
+    List<AcademicGrade> findByAcademicLevelIdInAndTenantIdAndIsActiveTrueOrderByGradeOrder(Collection<UUID> academicLevelIds, UUID tenantId);
 }
