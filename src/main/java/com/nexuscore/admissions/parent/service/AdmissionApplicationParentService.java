@@ -6,9 +6,9 @@ import com.nexuscore.admission.model.AdmissionProcess;
 import com.nexuscore.admission.repository.AdmissionApplicationRepository;
 import com.nexuscore.admission.repository.AdmissionProcessRepository;
 import com.nexuscore.academic.model.AcademicGrade;
-import com.nexuscore.academic.model.Campus;
+import com.nexuscore.academic.model.CampusBranch;
 import com.nexuscore.academic.repository.AcademicGradeRepository;
-import com.nexuscore.academic.repository.CampusRepository;
+import com.nexuscore.academic.repository.CampusBranchRepository;
 import com.nexuscore.admissions.parent.dto.CreateAdmissionApplicationRequestDTO;
 import com.nexuscore.admissions.parent.dto.CreateAdmissionApplicationResponseDTO;
 import com.nexuscore.auth.model.UserEntity;
@@ -43,7 +43,7 @@ public class AdmissionApplicationParentService {
 
     private final AdmissionApplicationRepository applicationRepository;
     private final AdmissionProcessRepository processRepository;
-    private final CampusRepository campusRepository;
+    private final CampusBranchRepository campusBranchRepository;
     private final AcademicGradeRepository gradeRepository;
     private final UserRepository userRepository;
     private final StatusRepository statusRepository;
@@ -80,7 +80,7 @@ public class AdmissionApplicationParentService {
                 requestDTO.getAdmissionProcessId(),
                 tenantId);
 
-        Campus campus = validateAndGetCampus(
+        CampusBranch campusBranch = validateAndGetCampusBranch(
                 requestDTO.getCampusId(),
                 tenantId);
 
@@ -103,7 +103,7 @@ public class AdmissionApplicationParentService {
                 requestDTO,
                 parentUser,
                 process,
-                campus,
+                campusBranch,
                 grade,
                 draftStatus,
                 applicationNumber,
@@ -117,7 +117,7 @@ public class AdmissionApplicationParentService {
                 parentUserId,
                 process.getId());
 
-        return buildResponse(savedApplication, process, campus, grade);
+        return buildResponse(savedApplication, process, campusBranch, grade);
     }
 
     /**
@@ -193,22 +193,22 @@ public class AdmissionApplicationParentService {
     /**
      * Validates and retrieves the campus.
      */
-    private Campus validateAndGetCampus(UUID campusId, UUID tenantId) {
-        Campus campus = campusRepository
-                .findByIdAndTenantId(campusId, tenantId)
+    private CampusBranch validateAndGetCampusBranch(UUID campusBranchId, UUID tenantId) {
+        CampusBranch campusBranch = campusBranchRepository
+                .findById(campusBranchId)
                 .orElseThrow(() -> {
-                    log.error("Campus not found: campusId={}, tenantId={}", campusId, tenantId);
-                    return new RuntimeException("Campus not found");
+                    log.error("Campus branch not found: campusBranchId={}", campusBranchId);
+                    return new RuntimeException("Campus branch not found");
                 });
 
-        if (!campus.isActive()) {
-            log.warn("Campus is not active: campusId={}", campusId);
-            throw new IllegalStateException("Selected campus is not currently available");
+        if (!campusBranch.isActive()) {
+            log.warn("Campus branch is not active: campusBranchId={}", campusBranchId);
+            throw new IllegalStateException("Selected campus branch is not currently available");
         }
 
-        log.debug("Campus validated: campusId={}, name={}", campus.getId(), campus.getName());
+        log.debug("Campus branch validated: campusBranchId={}, name={}", campusBranch.getId(), campusBranch.getName());
 
-        return campus;
+        return campusBranch;
     }
 
     /**
@@ -316,7 +316,7 @@ public class AdmissionApplicationParentService {
             CreateAdmissionApplicationRequestDTO requestDTO,
             UserEntity parentUser,
             AdmissionProcess process,
-            Campus campus,
+            CampusBranch campusBranch,
             AcademicGrade grade,
             StatusEntity draftStatus,
             String applicationNumber,
@@ -330,7 +330,7 @@ public class AdmissionApplicationParentService {
         application.setTenantId(tenantId);
         application.setApplicationNumber(applicationNumber);
         application.setAdmissionProcess(process);
-        application.setCampus(campus);
+        application.setCampusBranch(campusBranch);
         application.setAcademicGrade(grade);
         application.setParentUser(parentUser);
         application.setStatus(draftStatus);
@@ -417,7 +417,7 @@ public class AdmissionApplicationParentService {
     private CreateAdmissionApplicationResponseDTO buildResponse(
             AdmissionApplication application,
             AdmissionProcess process,
-            Campus campus,
+            CampusBranch campusBranch,
             AcademicGrade grade) {
 
         // Calcular edad del aspirante (para logging)
@@ -438,7 +438,7 @@ public class AdmissionApplicationParentService {
                 .applicationNumber(application.getApplicationNumber())
                 .status(application.getStatus().getCode())
                 .processName(process.getName())
-                .campusName(campus.getName())
+                .campusName(campusBranch.getName())
                 .gradeName(grade.getName())
                 .createdAt(application.getCreatedAt().toLocalDateTime())
                 .message("Solicitud iniciada exitosamente. Por favor complete el formulario.")

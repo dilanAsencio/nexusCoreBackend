@@ -102,7 +102,7 @@ public class ParentAdmissionController {
             if (campusId != null) {
                 log.info("Getting admission processes filtered by campus={}, parent={}, tenant={}", 
                         campusId, parentId, tenantId);
-                response = parentAdmissionService.getProcessesByCampus(campusId, tenantId, parentId);
+                response = parentAdmissionService.getProcessesByCampusBranch(campusId, tenantId, parentId);
             } else {
                 log.info("Getting all available admission processes for parent={}, tenant={}", 
                         parentId, tenantId);

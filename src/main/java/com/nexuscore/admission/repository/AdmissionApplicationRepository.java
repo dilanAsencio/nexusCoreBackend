@@ -113,7 +113,7 @@ public interface AdmissionApplicationRepository extends JpaRepository<AdmissionA
         FROM AdmissionApplication a
         LEFT JOIN FETCH a.status
         LEFT JOIN FETCH a.admissionProcess
-        LEFT JOIN FETCH a.campus
+        LEFT JOIN FETCH a.campusBranch
         LEFT JOIN FETCH a.academicGrade
         WHERE a.parentUser.id = :parentUserId 
         AND a.tenantId = :tenantId 

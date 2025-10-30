@@ -51,6 +51,11 @@ public interface CampusBranchRepository extends JpaRepository<CampusBranch, UUID
     boolean existsByNameAndCampusId(String name, UUID campusId);
 
     /**
+     * Checks if an active branch exists by ID
+     */
+    boolean existsByIdAndIsActiveTrue(UUID id);
+
+    /**
      * Checks if a branch with the given name exists in the campus, excluding a specific ID
      */
     boolean existsByNameAndCampusIdAndIdNot(String name, UUID campusId, UUID excludeId);

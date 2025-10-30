@@ -53,23 +53,21 @@ public class PublicUserRegisterRequestDto {
     private String email;
 
     @Schema(
-            description = "User password (minimum 8 characters)",
-            required = true,
+            description = "User password (minimum 8 characters if provided)",
+            required = false,
             minLength = 8,
             maxLength = 100
     )
-    @NotBlank(message = "Password is required")
     @Size(min = 8, max = 100, message = "Password must be between 8 and 100 characters")
     @JsonProperty(value = "password", access = Access.WRITE_ONLY)
     private String password;
 
     @Schema(
-            description = "Password confirmation (must match password)",
-            required = true,
+            description = "Password confirmation (must match password if provided)",
+            required = false,
             minLength = 8,
             maxLength = 100
     )
-    @NotBlank(message = "Password confirmation is required")
     @Size(min = 8, max = 100, message = "Password confirmation must be between 8 and 100 characters")
     @JsonProperty(value = "passwordConfirmation", access = Access.WRITE_ONLY)
     private String passwordConfirmation;
@@ -159,9 +157,14 @@ public class PublicUserRegisterRequestDto {
     @AssertTrue(message = "Password and confirmation must match")
     @Schema(hidden = true)
     public boolean isPasswordMatching() {
+        if (password == null && passwordConfirmation == null) {
+            return true;
+        }
+        
         if (password == null || passwordConfirmation == null) {
             return false;
         }
+        
         return password.equals(passwordConfirmation);
     }
 }

@@ -1,7 +1,7 @@
 package com.nexuscore.admission.model;
 
 import com.nexuscore.academic.model.AcademicGrade;
-import com.nexuscore.academic.model.Campus;
+import com.nexuscore.academic.model.CampusBranch;
 import com.nexuscore.auth.model.UserEntity;
 import com.nexuscore.common.model.StatusEntity;
 import jakarta.persistence.*;
@@ -48,8 +48,8 @@ public class AdmissionApplication {
     private UserEntity parentUser;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "campus_id")
-    private Campus campus;
+    @JoinColumn(name = "campus_branch_id")
+    private CampusBranch campusBranch;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "academic_grade_id")

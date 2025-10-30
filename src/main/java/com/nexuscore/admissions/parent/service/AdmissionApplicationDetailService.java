@@ -173,11 +173,12 @@ public class AdmissionApplicationDetailService {
      */
     private AdmissionApplicationDetailParentResponseDTO.CampusInfoDTO buildCampusInfo(AdmissionApplication application) {
         return AdmissionApplicationDetailParentResponseDTO.CampusInfoDTO.builder()
-                .campusId(application.getCampus().getId())
-                .name(application.getCampus().getName())
-                .address(application.getCampus().getAddress() != null ? 
-                    application.getCampus().getAddress() : "")
-                .city("") // City field not yet available in Campus model
+                .campusId(application.getCampusBranch().getId())
+                .name(application.getCampusBranch().getName())
+                .address(application.getCampusBranch().getFullAddress() != null ? 
+                    application.getCampusBranch().getFullAddress() : "")
+                .city(application.getCampusBranch().getCity() != null ? 
+                    application.getCampusBranch().getCity() : "")
                 .build();
     }
 

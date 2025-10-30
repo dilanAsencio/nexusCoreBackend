@@ -1,6 +1,6 @@
 package com.nexuscore.admission.model;
 
-import com.nexuscore.academic.model.Campus;
+import com.nexuscore.academic.model.CampusBranch;
 import com.nexuscore.auth.model.UserEntity;
 import com.nexuscore.common.model.StatusEntity;
 import com.nexuscore.common.util.JsonbConverter;
@@ -11,9 +11,7 @@ import org.hibernate.type.SqlTypes;
 
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
-import java.util.HashSet;
 import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
 
 @Entity
@@ -61,16 +59,14 @@ public class AdmissionProcess {
     @Column(name = "max_applications")
     private Integer maxApplications;
 
-    // ==================== RELACIÓN CON CAMPUSES ====================
     
-    @ManyToMany(fetch = FetchType.LAZY)
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinTable(
-        name = "admission_process_campuses",
+        name = "admission_process_campus_branches",
         joinColumns = @JoinColumn(name = "admission_process_id"),
-        inverseJoinColumns = @JoinColumn(name = "campus_id")
+        inverseJoinColumns = @JoinColumn(name = "campus_branch_id")
     )
-    @Builder.Default
-    private Set<Campus> campuses = new HashSet<>();
+    private CampusBranch campusBranch;
 
     @Convert(converter = JsonbConverter.class)
     @JdbcTypeCode(SqlTypes.JSON)

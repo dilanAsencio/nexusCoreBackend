@@ -30,8 +30,8 @@ public interface AdmissionProcessRepository extends JpaRepository<AdmissionProce
         ap.created_at,
         ap.updated_at,
         COALESCE(
-          jsonb_agg(DISTINCT jsonb_build_object('campusId', c.id, 'name', c.name))
-          FILTER (WHERE c.id IS NOT NULL),
+          jsonb_agg(DISTINCT jsonb_build_object('campusId', cb.id, 'name', cb.name))
+          FILTER (WHERE cb.id IS NOT NULL),
           CAST('[]' AS jsonb)
         ) AS campuses,
         COALESCE(
@@ -59,8 +59,8 @@ public interface AdmissionProcessRepository extends JpaRepository<AdmissionProce
         ) AS statistics
         FROM tenant_democolegio.admission_processes ap
         LEFT JOIN public.status s ON s.id = ap.status_id
-        LEFT JOIN tenant_democolegio.admission_process_campuses apc ON apc.admission_process_id = ap.id
-        LEFT JOIN campus c ON c.id = apc.campus_id
+        LEFT JOIN tenant_democolegio.admission_process_campus_branches apcb ON apcb.admission_process_id = ap.id
+        LEFT JOIN campus_branch cb ON cb.id = apcb.campus_branch_id
         LEFT JOIN tenant_democolegio.admission_process_grades apg ON apg.admission_process_id = ap.id
         LEFT JOIN academic_grade ag ON ag.id = apg.academic_grade_id
         LEFT JOIN tenant_democolegio.admission_process_documents apd ON apd.admission_process_id = ap.id
@@ -79,14 +79,14 @@ public interface AdmissionProcessRepository extends JpaRepository<AdmissionProce
               ) AS t_status
             ) AS by_status,
             (
-              SELECT jsonb_object_agg(t_campus.campus_name, t_campus.cnt)
+              SELECT jsonb_object_agg(t_campus_branch.campus_branch_name, t_campus_branch.cnt)
               FROM (
-                SELECT c2.name AS campus_name, COUNT(*) AS cnt
+                SELECT cb2.name AS campus_branch_name, COUNT(*) AS cnt
                 FROM tenant_democolegio.admission_applications aa3
-                LEFT JOIN campus c2 ON c2.id = aa3.campus_id
+                LEFT JOIN tenant_democolegio.campus_branch cb2 ON cb2.id = aa3.campus_branch_id
                 WHERE aa3.admission_process_id = ap.id
-                GROUP BY c2.name
-              ) AS t_campus
+                GROUP BY cb2.name
+              ) AS t_campus_branch
             ) AS by_campus,
             (
               SELECT jsonb_object_agg(t_grade.grade_name, t_grade.cnt)
@@ -142,15 +142,14 @@ public interface AdmissionProcessRepository extends JpaRepository<AdmissionProce
     );
 
     /**
-     * Finds active admission processes for a specific campus.
+     * Finds active admission processes for a specific campus branch.
      * 
-     * @param campusId ID of the campus
+     * @param campusBranchId ID of the campus branch
      * @param tenantId ID of the tenant
-     * @return List of active admission processes for the campus
+     * @return List of active admission processes for the campus branch
      */
     @Query("SELECT DISTINCT ap FROM AdmissionProcess ap " +
-           "JOIN ap.campuses c " +
-           "WHERE c.id = :campusId " +
+           "WHERE ap.campusBranch.id = :campusBranchId " +
            "AND ap.tenantId = :tenantId " +
            "AND ap.status.code = 'ACTIVE' " +
            "AND ap.isActive = true " +
@@ -158,6 +157,6 @@ public interface AdmissionProcessRepository extends JpaRepository<AdmissionProce
            "AND ap.endDate >= CURRENT_DATE " +
            "ORDER BY ap.createdAt DESC")
     java.util.List<AdmissionProcess> findActiveProcessesByCampus(
-            @Param("campusId") UUID campusId,
+            @Param("campusBranchId") UUID campusBranchId,
             @Param("tenantId") UUID tenantId);
 }

@@ -2,11 +2,9 @@ package com.nexuscore.admissions.parent.service;
 
 import com.nexuscore.admission.model.AdmissionApplication;
 import com.nexuscore.admission.model.AdmissionProcess;
-import com.nexuscore.admission.model.AdmissionProcessCampus;
 import com.nexuscore.admission.model.AdmissionProcessDocument;
 import com.nexuscore.admission.model.AdmissionProcessGrade;
 import com.nexuscore.admission.repository.AdmissionApplicationRepository;
-import com.nexuscore.admission.repository.AdmissionProcessCampusRepository;
 import com.nexuscore.admission.repository.AdmissionProcessDocumentRepository;
 import com.nexuscore.admission.repository.AdmissionProcessGradeRepository;
 import com.nexuscore.admission.repository.AdmissionProcessRepository;
@@ -14,13 +12,10 @@ import com.nexuscore.admissions.parent.dto.AdmissionProcessDetailParentResponseD
 import com.nexuscore.admissions.parent.dto.AdmissionProcessDetailParentResponseDTO.RequiredDocumentDTO;
 import com.nexuscore.admissions.parent.dto.AdmissionProcessParentResponseDTO;
 import com.nexuscore.admissions.parent.dto.AdmissionProcessParentResponseDTO.AvailableProcessDTO;
-import com.nexuscore.admissions.parent.dto.AdmissionProcessParentResponseDTO.CampusInfoDTO;
 import com.nexuscore.academic.model.AcademicGrade;
-import com.nexuscore.academic.model.Campus;
 import com.nexuscore.academic.model.CampusBranch;
 import com.nexuscore.academic.repository.AcademicLevelRepository;
 import com.nexuscore.academic.repository.CampusBranchRepository;
-import com.nexuscore.academic.repository.CampusRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -48,11 +43,9 @@ public class ParentAdmissionService {
 
     private final AdmissionProcessRepository admissionProcessRepository;
     private final AdmissionApplicationRepository admissionApplicationRepository;
-    private final AdmissionProcessCampusRepository admissionProcessCampusRepository;
     private final AdmissionProcessGradeRepository admissionProcessGradeRepository;
     private final AcademicLevelRepository academicLevelRepository;
     private final AdmissionProcessDocumentRepository admissionProcessDocumentRepository;
-    private final CampusRepository campusRepository;
     private final CampusBranchRepository campusBranchRepository;
 
     /**
@@ -105,32 +98,30 @@ public class ParentAdmissionService {
     }
 
     /**
-     * Gets admission processes filtered by a specific campus.
+     * Gets admission processes filtered by a specific campus branch.
      * 
-     * @param campusId ID of the campus to filter by
+     * @param campusBranchId ID of the campus branch to filter by
      * @param tenantId ID of the tenant
      * @param parentId ID of the authenticated parent
-     * @return DTO with processes for the specific campus
+     * @return DTO with processes for the specific campus branch
      */
-    public AdmissionProcessParentResponseDTO getProcessesByCampus(
-            UUID campusId, UUID tenantId, UUID parentId) {
+    public AdmissionProcessParentResponseDTO getProcessesByCampusBranch(
+            UUID campusBranchId, UUID tenantId, UUID parentId) {
         
-        log.info("Getting admission processes for campus={}, tenant={}, parent={}", 
-                campusId, tenantId, parentId);
+        log.info("Getting admission processes for campusBranch={}, tenant={}, parent={}", 
+                campusBranchId, tenantId, parentId);
         
-        // Verificar que el campus existe y pertenece al tenant
-        boolean campusExists = campusRepository.existsByIdAndTenantIdAndIsActiveTrue(
-                campusId, tenantId);
+        boolean campusBranchExists = campusBranchRepository.existsByIdAndIsActiveTrue(
+                campusBranchId);
         
-        if (!campusExists) {
-            throw new RuntimeException("Campus not found or not accessible for tenant");
+        if (!campusBranchExists) {
+            throw new RuntimeException("Campus branch not found or not accessible");
         }
         
-        // Obtener procesos activos filtrados por campus
         List<AdmissionProcess> processes = admissionProcessRepository
-                .findActiveProcessesByCampus(campusId, tenantId);
+                .findActiveProcessesByCampus(campusBranchId, tenantId);
         
-        log.info("Found {} active processes for campus={}", processes.size(), campusId);
+        log.info("Found {} active processes for campusBranch={}", processes.size(), campusBranchId);
         
         // Mapear a DTOs
         LocalDate now = LocalDate.now();

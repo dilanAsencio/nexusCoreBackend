@@ -77,7 +77,7 @@ public class ParentApplicationListService {
             .statusLabel(statusLabel)
             .processName(application.getAdmissionProcess().getName())
             .aspirantName(aspirantName)
-            .campusName(application.getCampus().getName())
+            .campusName(application.getCampusBranch().getName())
             .gradeName(application.getAcademicGrade().getName())
             .academicYear(application.getAcademicYear())
             .completionPercentage(application.getCompletionPercentage())

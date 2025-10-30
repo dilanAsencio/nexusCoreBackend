@@ -14,7 +14,13 @@ public class AdmissionProcessRequestDTO {
     private Integer academicYear;
     private String startDate;
     private String endDate;
-    private List<String> campuses;
+    
+    /**
+     * List of campus branch IDs (sedes) for this admission process.
+     * Each ID should be a valid UUID string representing a campus branch.
+     */
+    private List<String> campusBranches;
+    
     private List<String> grades;
     private List<RequiredDocumentRequestDTO> requiredDocuments;
     private boolean requiresInterview;

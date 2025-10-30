@@ -3,9 +3,9 @@ package com.nexuscore.admission.service;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.nexuscore.academic.model.AcademicGrade;
-import com.nexuscore.academic.model.Campus;
+import com.nexuscore.academic.model.CampusBranch;
 import com.nexuscore.academic.repository.AcademicGradeRepository;
-import com.nexuscore.academic.repository.CampusRepository;
+import com.nexuscore.academic.repository.CampusBranchRepository;
 import com.nexuscore.admission.dto.*;
 import com.nexuscore.admission.model.*;
 import com.nexuscore.admission.repository.*;
@@ -21,17 +21,14 @@ import com.nexuscore.common.util.TenantContext;
 import com.nexuscore.common.util.constants.StatusConstants;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
-import org.apache.coyote.BadRequestException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 
-import java.sql.Timestamp;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
-import java.time.format.DateTimeFormatter;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -40,10 +37,10 @@ import java.util.stream.Collectors;
 public class AdmissionProcessService {
 
     private final AdmissionProcessRepository admissionProcessRepository;
-    private final AdmissionProcessCampusRepository processCampusRepository;
+    private final AdmissionProcessCampusBranchRepository processCampusBranchRepository;
     private final AdmissionProcessGradeRepository processGradeRepository;
     private final AdmissionProcessDocumentRepository processDocumentRepository;
-    private final CampusRepository campusRepository;
+    private final CampusBranchRepository campusBranchRepository;
     private final AcademicGradeRepository gradeRepository;
     private final StatusRepository statusRepository;
     private final UserRepository  userRepository;
@@ -63,12 +60,12 @@ public class AdmissionProcessService {
             throw new InvalidOperationException("La fecha de finalización debe ser posterior a la de inicio.");
         }
 
-        List<UUID> campusIds = request.getCampuses().stream()
+        List<UUID> campusBranchIds = request.getCampusBranches().stream()
                 .map(UUID::fromString)
                 .collect(Collectors.toList());
-        List<Campus> campuses = campusRepository.findAllById(campusIds);
-        if (campuses.size() != campusIds.size()) {
-            throw new ResourceNotFoundException("Uno o más campus no existen en el sistema.", ErrorCode.CAMPUS_002);
+        List<CampusBranch> campusBranches = campusBranchRepository.findAllById(campusBranchIds);
+        if (campusBranches.size() != campusBranchIds.size()) {
+            throw new ResourceNotFoundException("Una o más sedes no existen en el sistema.", ErrorCode.CAMPUS_002);
         }
 
         List<UUID> gradeIds = request.getGrades().stream()
@@ -104,12 +101,12 @@ public class AdmissionProcessService {
 
         admissionProcessRepository.save(process);
 
-        campuses.forEach(campus -> {
-            AdmissionProcessCampus admissionProcessCampus = AdmissionProcessCampus.builder()
+        campusBranches.forEach(campusBranch -> {
+            AdmissionProcessCampusBranch admissionProcessCampusBranch = AdmissionProcessCampusBranch.builder()
                     .admissionProcess(process)
-                    .campus(campus)
+                    .campusBranch(campusBranch)
                     .build();
-            processCampusRepository.save(admissionProcessCampus);
+            processCampusBranchRepository.save(admissionProcessCampusBranch);
         });
 
         grades.forEach(grade -> {
@@ -295,16 +292,15 @@ public class AdmissionProcessService {
 
             admissionProcessRepository.save(process);
 
-            // Actualizar Campuses
-            if (dto.getCampuses() != null) {
-                processCampusRepository.deleteAllByAdmissionProcessId(admissionProcessId);
-                processCampusRepository.flush();
-                Set<Campus> campuses = campusRepository.findAllById(
-                        dto.getCampuses().stream().map(UUID::fromString).collect(Collectors.toSet())
+            if (dto.getCampusBranches() != null) {
+                processCampusBranchRepository.deleteAllByAdmissionProcessId(admissionProcessId);
+                processCampusBranchRepository.flush();
+                Set<CampusBranch> campusBranches = campusBranchRepository.findAllById(
+                        dto.getCampusBranches().stream().map(UUID::fromString).collect(Collectors.toSet())
                 ).stream().collect(Collectors.toSet());
-                campuses.forEach(c -> processCampusRepository.save(AdmissionProcessCampus.builder()
+                campusBranches.forEach(cb -> processCampusBranchRepository.save(AdmissionProcessCampusBranch.builder()
                         .admissionProcess(process)
-                        .campus(c)
+                        .campusBranch(cb)
                         .build()));
             }
 

@@ -1,6 +1,6 @@
 package com.nexuscore.admission.model;
 
-import com.nexuscore.academic.model.Campus;
+import com.nexuscore.academic.model.CampusBranch;
 import jakarta.persistence.*;
 import lombok.*;
 import java.time.OffsetDateTime;
@@ -8,9 +8,9 @@ import java.util.UUID;
 
 @Entity
 @Table(
-        name = "admission_process_campuses",
+        name = "admission_process_campus_branches",
         uniqueConstraints = {
-                @UniqueConstraint(name = "unique_proc_campus", columnNames = {"admission_process_id", "campus_id"})
+                @UniqueConstraint(name = "unique_process_campus_branch", columnNames = {"admission_process_id"})
         }
 )
 @Getter
@@ -18,7 +18,7 @@ import java.util.UUID;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-public class AdmissionProcessCampus {
+public class AdmissionProcessCampusBranch {
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
@@ -30,9 +30,11 @@ public class AdmissionProcessCampus {
     private AdmissionProcess admissionProcess;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "campus_id", nullable = false)
-    private Campus campus;
+    @JoinColumn(name = "campus_branch_id", nullable = false)
+    private CampusBranch campusBranch;
 
+    @Builder.Default
     @Column(name = "created_at", columnDefinition = "TIMESTAMPTZ DEFAULT now()")
     private OffsetDateTime createdAt = OffsetDateTime.now();
 }
+
