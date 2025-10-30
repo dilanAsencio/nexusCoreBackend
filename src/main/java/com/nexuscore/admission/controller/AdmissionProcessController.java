@@ -138,7 +138,7 @@ public class AdmissionProcessController {
     }
 
     @PatchMapping("/{admissionProcessId}/status")
-    @PreAuthorize("hasAuthority('ADMISSION_PROCESS:APPROVE')")
+    @PreAuthorize("hasAuthority('ADMISSION_PROCESS:UPDATE')")
     public ResponseEntity<GenericResponse<AdmissionProcessStatusUpdateResponseDTO>> updateStatus(
             @PathVariable UUID admissionProcessId,
             @RequestBody AdmissionProcessStatusUpdateRequestDTO dto) {

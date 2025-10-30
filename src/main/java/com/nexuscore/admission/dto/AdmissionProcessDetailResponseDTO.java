@@ -21,7 +21,8 @@ public class AdmissionProcessDetailResponseDTO {
     private Boolean requiresInterview;
     private Boolean requiresEvaluation;
     private Integer maxApplications;
-    private List<Map<String, Object>> campuses;
+    private UUID campusId;
+    private List<Map<String, Object>> campusesBranches;
     private List<Map<String, Object>> grades;
     private List<Map<String, Object>> requiredDocuments;
     private Map<String, Object> statistics;
