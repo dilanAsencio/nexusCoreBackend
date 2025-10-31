@@ -40,7 +40,7 @@ public class AdmissionApplicationService {
     public Map<String, Object> listAdmissionApplications(
             UUID processId,
             String status,
-            UUID campusId,
+            UUID campusBranchId,
             UUID gradeId,
             String createdAtFrom,
             String createdAtTo,
@@ -49,7 +49,7 @@ public class AdmissionApplicationService {
     ) {
         UUID tenantId = TenantContext.getTenantId();
         Page<AdmissionApplicationResponseDTO> page = admissionApplicationRepository.findAllFiltered(
-                tenantId, processId, status, campusId, gradeId, createdAtFrom, createdAtTo, search, pageable
+                tenantId, processId, status, campusBranchId, gradeId, createdAtFrom, createdAtTo, search, pageable
         );
 
         Map<String, Object> response = new HashMap<>();

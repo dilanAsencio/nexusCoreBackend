@@ -208,6 +208,7 @@ public class AdmissionApplicationDetailService {
         return AdmissionApplicationDetailParentResponseDTO.AspirantInfoDTO.builder()
                 .firstName(application.getAspirantFirstName())
                 .lastName(application.getAspirantLastName())
+                .documentTypeId(application.getAspirantDocumentType().getId())
                 .documentNumber(application.getAspirantDocumentNumber())
                 .dateOfBirth(application.getAspirantDateOfBirth() != null ? 
                     application.getAspirantDateOfBirth().format(DateTimeFormatter.ISO_LOCAL_DATE) : null)
@@ -223,9 +224,11 @@ public class AdmissionApplicationDetailService {
                 .firstName(application.getParentFirstName())
                 .lastName(application.getParentLastName())
                 .email(application.getParentEmail())
+                .documentTypeId(application.getParentDocumentType().getId())
                 .documentNumber(application.getParentDocumentNumber())
                 .phone(application.getParentPhone())
                 .relationship(application.getParentRelationship())
+                .address(application.getParentAddress())
                 .build();
     }
 

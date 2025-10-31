@@ -31,7 +31,7 @@ public class AdmissionApplicationRepositoryImpl implements AdmissionApplicationR
             UUID tenantId,
             UUID processId,
             String status,
-            UUID campusId,
+            UUID campusBranchId,
             UUID gradeId,
             String createdAtFrom,
             String createdAtTo,
@@ -55,9 +55,13 @@ public class AdmissionApplicationRepositoryImpl implements AdmissionApplicationR
                     'phone', a.parent_phone
                 ) AS parent,
                 json_build_object(
-                    'campusId', a.campus_id,
+                    'campusId', cb.campus_id,
                     'name', c.name
                 ) AS campus,
+                json_build_object(
+                    'campusId', a.campus_branch_id,
+                    'name', cb.name
+                ) AS campusBranch,
                 json_build_object(
                     'gradeId', a.academic_grade_id,
                     'name', g.name
@@ -70,14 +74,15 @@ public class AdmissionApplicationRepositoryImpl implements AdmissionApplicationR
             FROM admission_applications a
             JOIN admission_processes ap ON ap.id = a.admission_process_id
             LEFT JOIN public.status ps ON ps.id = a.status_id
-            LEFT JOIN campus c ON c.id = a.campus_id
+            LEFT JOIN campus_branch cb ON c.id = a.campus_branch_id
+            LEFT JOIN campus c ON c.id = cb.campus_id
             LEFT JOIN academic_grade g ON g.id = a.academic_grade_id
             WHERE a.tenant_id = :tenantId
         """);
 
         if (processId != null) sql.append(" AND a.admission_process_id = :processId");
         if (status != null) sql.append(" AND ps.name = :status");
-        if (campusId != null) sql.append(" AND a.campus_id = :campusId");
+        if (campusBranchId != null) sql.append(" AND a.campus_branch_id = :campusBranchId");
         if (gradeId != null) sql.append(" AND a.academic_grade_id = :gradeId");
         if (createdAtFrom != null) sql.append(" AND a.created_at >= CAST(:createdAtFrom AS TIMESTAMPTZ)");
         if (createdAtTo != null) sql.append(" AND a.created_at <= CAST(:createdAtTo AS TIMESTAMPTZ)");
@@ -90,7 +95,7 @@ public class AdmissionApplicationRepositoryImpl implements AdmissionApplicationR
         query.setParameter("tenantId", tenantId);
         if (processId != null) query.setParameter("processId", processId);
         if (status != null) query.setParameter("status", status);
-        if (campusId != null) query.setParameter("campusId", campusId);
+        if (campusBranchId != null) query.setParameter("campusBranchId", campusBranchId);
         if (gradeId != null) query.setParameter("gradeId", gradeId);
         if (createdAtFrom != null) query.setParameter("createdAtFrom", createdAtFrom);
         if (createdAtTo != null) query.setParameter("createdAtTo", createdAtTo);
@@ -275,13 +280,13 @@ public class AdmissionApplicationRepositoryImpl implements AdmissionApplicationR
         SELECT 
             d.id AS document_id,
             d.name AS name,
-            dt.id as documentTypeId,
             dt.description AS description,
             s.name AS status,
             d.file_name AS file_name,
             d.file_url AS file_url,
             d.uploaded_at AS uploaded_at,
-            d.is_required AS is_required
+            d.is_required AS is_required,
+            dt.id as documentTypeId
         FROM admission_documents d
         INNER JOIN document_type dt ON d.document_type_id = dt.id
         INNER JOIN public.status s ON d.status_id = s.id
@@ -307,6 +312,7 @@ public class AdmissionApplicationRepositoryImpl implements AdmissionApplicationR
             d.setFileUrl((String) r[5]);
             d.setUploadedAt(convertToOffsetDateTime(r[6]));
             d.setIsRequired((Boolean) r[7]);
+            d.setDocumentId((UUID) r[8]);
             docs.add(d);
         }
         return docs;

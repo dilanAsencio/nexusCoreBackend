@@ -52,7 +52,7 @@ public class AdmissionApplicationController {
     public ResponseEntity<GenericResponse<Map<String, Object>>> listAdmissionApplications(
             @RequestParam(required = false) UUID processId,
             @RequestParam(required = false) String status,
-            @RequestParam(required = false) UUID campusId,
+            @RequestParam(required = false) UUID campusBranchId,
             @RequestParam(required = false) UUID gradeId,
             @RequestParam(required = false) String createdAtFrom,
             @RequestParam(required = false) String createdAtTo,
@@ -64,7 +64,7 @@ public class AdmissionApplicationController {
     ) {
         try {
             Map<String, Object> result = admissionApplicationService.listAdmissionApplications(
-                    processId, status, campusId, gradeId, createdAtFrom, createdAtTo, search, pageable
+                    processId, status, campusBranchId, gradeId, createdAtFrom, createdAtTo, search, pageable
             );
 
             return ResponseEntity.ok(

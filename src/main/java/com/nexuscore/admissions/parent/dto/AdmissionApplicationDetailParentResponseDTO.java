@@ -9,6 +9,7 @@ import lombok.NoArgsConstructor;
 import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 /**
@@ -163,7 +164,10 @@ public class AdmissionApplicationDetailParentResponseDTO {
         
         @Schema(description = "Apellidos del aspirante", example = "Pérez García")
         private String lastName;
-        
+
+        @Schema(description = "ID del tipo de documento", example = "123e4567-e89b-12d3-a456-426614174002")
+        private UUID documentTypeId;
+
         @Schema(description = "Número de documento", example = "12345678")
         private String documentNumber;
         
@@ -192,7 +196,10 @@ public class AdmissionApplicationDetailParentResponseDTO {
         
         @Schema(description = "Email del padre/madre", example = "maria.garcia@email.com")
         private String email;
-        
+
+        @Schema(description = "ID del tipo de documento", example = "123e4567-e89b-12d3-a456-426614174002")
+        private UUID documentTypeId;
+
         @Schema(description = "Número de documento", example = "87654321")
         private String documentNumber;
         
@@ -201,6 +208,8 @@ public class AdmissionApplicationDetailParentResponseDTO {
         
         @Schema(description = "Relación con el aspirante", example = "Madre")
         private String relationship;
+
+        private Map<String, Object> address;
     }
 
     /**

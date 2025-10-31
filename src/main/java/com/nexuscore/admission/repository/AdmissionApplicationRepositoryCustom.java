@@ -13,7 +13,7 @@ public interface AdmissionApplicationRepositoryCustom {
             UUID tenantId,
             UUID processId,
             String status,
-            UUID campusId,
+            UUID campusBranchId,
             UUID gradeId,
             String createdAtFrom,
             String createdAtTo,
