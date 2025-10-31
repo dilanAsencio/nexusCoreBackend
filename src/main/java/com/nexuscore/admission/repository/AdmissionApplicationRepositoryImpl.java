@@ -59,7 +59,7 @@ public class AdmissionApplicationRepositoryImpl implements AdmissionApplicationR
                     'name', c.name
                 ) AS campus,
                 json_build_object(
-                    'campusId', a.campus_branch_id,
+                    'campusBranchId', a.campus_branch_id,
                     'name', cb.name
                 ) AS campusBranch,
                 json_build_object(
@@ -74,7 +74,7 @@ public class AdmissionApplicationRepositoryImpl implements AdmissionApplicationR
             FROM admission_applications a
             JOIN admission_processes ap ON ap.id = a.admission_process_id
             LEFT JOIN public.status ps ON ps.id = a.status_id
-            LEFT JOIN campus_branch cb ON c.id = a.campus_branch_id
+            LEFT JOIN campus_branch cb ON cb.id = a.campus_branch_id
             LEFT JOIN campus c ON c.id = cb.campus_id
             LEFT JOIN academic_grade g ON g.id = a.academic_grade_id
             WHERE a.tenant_id = :tenantId
@@ -117,12 +117,13 @@ public class AdmissionApplicationRepositoryImpl implements AdmissionApplicationR
                         .aspirant(parseJson(r[4], AspirantDTO.class))
                         .parent(parseJson(r[5], ParentDTO.class))
                         .campus(parseJson(r[6], CampusDTO.class))
-                        .grade(parseJson(r[7], GradeDTO.class))
-                        .completionPercentage(r[8] != null ? ((Number) r[8]).intValue() : 0)
-                        .documentsUploaded(r[9] != null ? ((Number) r[9]).intValue() : 0)
-                        .documentsRequired(r[10] != null ? ((Number) r[10]).intValue() : 0)
-                        .createdAt(convertToOffsetDateTime(r[11]))
-                        .lastActivity(convertToOffsetDateTime(r[12]))
+                        .campusBranch(parseJson(r[7], AdmissionApplicationResponseDTO.CampusBranchDTO.class))
+                        .grade(parseJson(r[8], GradeDTO.class))
+                        .completionPercentage(r[9] != null ? ((Number) r[9]).intValue() : 0)
+                        .documentsUploaded(r[10] != null ? ((Number) r[10]).intValue() : 0)
+                        .documentsRequired(r[11] != null ? ((Number) r[11]).intValue() : 0)
+                        .createdAt(convertToOffsetDateTime(r[12]))
+                        .lastActivity(convertToOffsetDateTime(r[13]))
                         .build());
             } catch (Exception e) {
                 log.error("Error parsing row: {}", Arrays.toString(r), e);
