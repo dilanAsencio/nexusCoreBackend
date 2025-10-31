@@ -8,6 +8,7 @@ import java.util.UUID;
 public class DocumentDetailDTO {
     private UUID documentId;
     private String name;
+    private UUID documentTypeId;
     private String description;
     private String status;
     private String fileName;

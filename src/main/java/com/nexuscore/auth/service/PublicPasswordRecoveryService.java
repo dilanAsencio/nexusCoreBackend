@@ -86,6 +86,7 @@ public class PublicPasswordRecoveryService {
             user.setPasswordChangedAt(LocalDateTime.now());
             user.setUpdatedAt(LocalDateTime.now());
             user.setUpdatedBy(user.getId());
+            user.setIsFirstLogin(false);
             user.setIsActive(true);
             user.setEmailVerified(true);
             user.setStatus(status);

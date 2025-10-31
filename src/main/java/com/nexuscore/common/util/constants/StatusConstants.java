@@ -13,6 +13,7 @@ public class StatusConstants {
     public static final String CLOSED = "CLOSED";
     public static final String PAUSED = "PAUSED";
     public static final String IN_PROGRESS = "IN_PROGRESS";
+    public static final String UPLOADED = "UPLOADED";
 
     private StatusConstants() {}
 }

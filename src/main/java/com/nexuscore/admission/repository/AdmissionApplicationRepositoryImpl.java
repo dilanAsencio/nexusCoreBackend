@@ -275,6 +275,7 @@ public class AdmissionApplicationRepositoryImpl implements AdmissionApplicationR
         SELECT 
             d.id AS document_id,
             d.name AS name,
+            dt.id as documentTypeId,
             dt.description AS description,
             s.name AS status,
             d.file_name AS file_name,
@@ -292,7 +293,7 @@ public class AdmissionApplicationRepositoryImpl implements AdmissionApplicationR
         @SuppressWarnings("unchecked")
         List<Object[]> rows = entityManager.createNativeQuery(sql)
                 .setParameter("applicationId", applicationId)
-                .setParameter("statusActive", StatusConstants.ACTIVE)
+                .setParameter("statusActive", StatusConstants.UPLOADED)
                 .getResultList();
 
         List<DocumentDetailDTO> docs = new ArrayList<>();

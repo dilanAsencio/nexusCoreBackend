@@ -45,7 +45,7 @@ public class AdmissionDocumentService {
                 .orElseThrow(() -> new IllegalArgumentException("Solicitud no encontrada"));
         var documentType = documentTypeRepository.findById(documentTypeId)
                 .orElseThrow(() -> new IllegalArgumentException("Tipo de documento no válido"));
-        var status = statusRepository.findByCode(StatusConstants.ACTIVE)
+        var status = statusRepository.findByCode(StatusConstants.UPLOADED)
                 .orElseThrow(() -> new IllegalArgumentException("Estado no encontrado"));
 
         UUID tenantId = TenantContext.getTenantId();
@@ -66,6 +66,7 @@ public class AdmissionDocumentService {
                 .mimeType(fileStored.getMimeType())
                 .uploadedAt(java.time.OffsetDateTime.now())
                 .uploadedBy(user)
+                .isRequired(true)
                 .build();
         documentRepository.save(document);
 

@@ -73,11 +73,11 @@ public class AdmissionApplicationDetailService {
 
         AdmissionApplication application = validateAndGetApplication(applicationId, parentId);
 
-        StatusEntity statusActive = statusRepository.findByCode(StatusConstants.ACTIVE)
+        StatusEntity statusUploaded = statusRepository.findByCode(StatusConstants.UPLOADED)
                 .orElseThrow(() -> new ResourceNotFoundException("No se encontró el estado con el ID especificado.", ErrorCode.NOT_FOUND)
         );
 
-        List<AdmissionDocument> documents = documentRepository.findByApplication_IdAndStatus(applicationId, statusActive);
+        List<AdmissionDocument> documents = documentRepository.findByApplication_IdAndStatus(applicationId, statusUploaded);
         List<AdmissionStatusHistory> statusHistory = statusHistoryRepository
                 .findByApplication_IdOrderByChangedAtAsc(applicationId);
 

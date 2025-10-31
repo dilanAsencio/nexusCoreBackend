@@ -1,9 +1,12 @@
 package com.nexuscore.admissions.parent.service;
 
+import com.nexuscore.admission.model.DocumentType;
+import com.nexuscore.admission.repository.DocumentTypeRepository;
 import com.nexuscore.admissions.parent.dto.*;
 import com.nexuscore.admissions.parent.validation.*;
 import com.nexuscore.admission.model.AdmissionApplication;
 import com.nexuscore.admission.repository.AdmissionApplicationRepository;
+import com.nexuscore.common.exception.ErrorCode;
 import com.nexuscore.common.exception.ResourceNotFoundException;
 import com.nexuscore.common.exception.InvalidOperationException;
 import com.nexuscore.common.util.TenantContext;
@@ -33,6 +36,7 @@ import java.util.UUID;
 public class AdmissionApplicationUpdateService {
 
     private final AdmissionApplicationRepository applicationRepository;
+    private final DocumentTypeRepository documentTypeRepository;
 
     /**
      * Actualiza una solicitud de admisión existente.
@@ -154,11 +158,11 @@ public class AdmissionApplicationUpdateService {
             entity.setAspirantFirstName(aspirant.getFirstName());
             entity.setAspirantLastName(aspirant.getLastName());
             
-            // TODO: Implementar conversión de documentType String a UUID
-            // if (aspirant.getDocumentType() != null) {
-            //     UUID documentTypeId = documentTypeMapper.getUUIDByCode(aspirant.getDocumentType());
-            //     entity.setAspirantDocumentTypeId(documentTypeId);
-            // }
+             if (aspirant.getDocumentType() != null) {
+                 DocumentType aspirantDocumentType = documentTypeRepository.findById(UUID.fromString(aspirant.getDocumentType()))
+                         .orElseThrow(() -> new ResourceNotFoundException("No se encontró el tipo de documento del aspirante", ErrorCode.NOT_FOUND));
+                 entity.setAspirantDocumentType(aspirantDocumentType);
+             }
             
             entity.setAspirantDocumentNumber(aspirant.getDocumentNumber());
             entity.setAspirantDateOfBirth(aspirant.getDateOfBirth());
@@ -171,11 +175,11 @@ public class AdmissionApplicationUpdateService {
             entity.setParentLastName(parent.getLastName());
             entity.setParentRelationship(parent.getRelationship());
             
-            // TODO: Implementar conversión de documentType String a UUID
-            // if (parent.getDocumentType() != null) {
-            //     UUID documentTypeId = documentTypeMapper.getUUIDByCode(parent.getDocumentType());
-            //     entity.setParentDocumentTypeId(documentTypeId);
-            // }
+             if (parent.getDocumentType() != null) {
+                 DocumentType aspirantDocumentType = documentTypeRepository.findById(UUID.fromString(parent.getDocumentType()))
+                         .orElseThrow(() -> new ResourceNotFoundException("No se encontró el tipo de documento del padre", ErrorCode.NOT_FOUND));
+                 entity.setAspirantDocumentType(aspirantDocumentType);
+             }
             
             entity.setParentDocumentNumber(parent.getDocumentNumber());
             entity.setParentPhone(parent.getPhone());

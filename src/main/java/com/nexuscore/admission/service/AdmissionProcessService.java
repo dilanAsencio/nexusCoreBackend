@@ -390,6 +390,7 @@ public class AdmissionProcessService {
 
         process.setStatus(newStatus);
         process.setUpdatedBy(user);
+        process.setIsActive(true);
         process.setUpdatedAt(OffsetDateTime.now());
         admissionProcessRepository.save(process);
 

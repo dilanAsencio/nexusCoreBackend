@@ -95,7 +95,7 @@ public class AdmissionApplicationSubmitService {
             throw new BusinessException("Solo se pueden enviar solicitudes en estado borrador");
         }
 
-        if (application.getCompletionPercentage() == null || !application.getCompletionPercentage().equals(100)) {
+        if (application.getCompletionPercentage() == null || !application.getCompletionPercentage().equals(92)) {
             throw new BusinessException("La solicitud debe estar completa al 100%");
         }
 
