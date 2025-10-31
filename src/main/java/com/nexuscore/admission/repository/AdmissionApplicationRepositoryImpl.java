@@ -2,8 +2,6 @@ package com.nexuscore.admission.repository;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.nexuscore.admission.dto.*;
-import com.nexuscore.common.exception.ErrorCode;
-import com.nexuscore.common.exception.ResourceNotFoundException;
 import com.nexuscore.common.util.constants.StatusConstants;
 import jakarta.persistence.*;
 import org.springframework.data.domain.*;
@@ -12,7 +10,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.*;
 
@@ -149,22 +146,24 @@ public class AdmissionApplicationRepositoryImpl implements AdmissionApplicationR
                     ap.id AS proc_id,
                     ap.name AS proc_name,
                     ap.academic_year AS proc_academic_year,
-                    a.campus_id,
+                    c.id,
                     c.name AS campus_name,
+                    cb.id,
+                    cb.name AS cambus_branch_name,
                     a.academic_grade_id,
                     g.name AS grade_name,
                     g.name AS grade_academic_level,
                     a.academic_year AS year_requested,
                     a.aspirant_first_name,
                     a.aspirant_last_name,
-                    adt.code AS aspirant_document_type,
+                    adt.id AS aspirant_document_type,
                     a.aspirant_document_number,
                     a.aspirant_date_of_birth,
                     a.aspirant_gender,
                     a.parent_first_name,
                     a.parent_last_name,
                     a.parent_relationship,
-                    pdt.code AS parent_document_type,
+                    pdt.id AS parent_document_type,
                     a.parent_document_number,
                     a.parent_phone,
                     a.parent_email,
@@ -182,7 +181,8 @@ public class AdmissionApplicationRepositoryImpl implements AdmissionApplicationR
                 FROM admission_applications a
                 LEFT JOIN admission_processes ap ON ap.id = a.admission_process_id
                 LEFT JOIN public.status ps ON ps.id = a.status_id
-                LEFT JOIN campus c ON c.id = a.campus_id
+                LEFT JOIN campus_branch cb ON cb.id = a.campus_branch_id
+                LEFT JOIN campus c ON c.id = cb.campus_id
                 LEFT JOIN academic_grade g ON g.id = a.academic_grade_id
                 LEFT JOIN document_type adt ON adt.id = a.aspirant_document_type_id
                 LEFT JOIN document_type pdt ON pdt.id = a.parent_document_type_id
@@ -217,6 +217,11 @@ public class AdmissionApplicationRepositoryImpl implements AdmissionApplicationR
             campus.setName((String) row[idx++]);
             dto.setCampus(campus);
 
+            AdmissionApplicationResponseDTO.CampusBranchDTO campusBranch = new AdmissionApplicationResponseDTO.CampusBranchDTO();
+            campusBranch.setCampusBranchId((UUID) row[idx++]);
+            campusBranch.setName((String) row[idx++]);
+            dto.setCampusBranch(campusBranch);
+
             // --- Grado ---
             GradeDTO grade = new GradeDTO();
             grade.setGradeId((UUID) row[idx++]);
@@ -230,7 +235,7 @@ public class AdmissionApplicationRepositoryImpl implements AdmissionApplicationR
             AspirantDetailDTO aspirant = new AspirantDetailDTO();
             aspirant.setFirstName((String) row[idx++]);
             aspirant.setLastName((String) row[idx++]);
-            aspirant.setDocumentType((String) row[idx++]);
+            aspirant.setDocumentType((UUID) row[idx++]);
             aspirant.setDocumentNumber((String) row[idx++]);
             aspirant.setDateOfBirth((Date) row[idx++]);
             aspirant.setGender((String) row[idx++]);
@@ -241,7 +246,7 @@ public class AdmissionApplicationRepositoryImpl implements AdmissionApplicationR
             parent.setFirstName((String) row[idx++]);
             parent.setLastName((String) row[idx++]);
             parent.setRelationship((String) row[idx++]);
-            parent.setDocumentType((String) row[idx++]);
+            parent.setDocumentTypeId((UUID) row[idx++]);
             parent.setDocumentNumber((String) row[idx++]);
             parent.setPhone((String) row[idx++]);
             parent.setEmail((String) row[idx++]);
@@ -313,7 +318,7 @@ public class AdmissionApplicationRepositoryImpl implements AdmissionApplicationR
             d.setFileUrl((String) r[5]);
             d.setUploadedAt(convertToOffsetDateTime(r[6]));
             d.setIsRequired((Boolean) r[7]);
-            d.setDocumentId((UUID) r[8]);
+            d.setDocumentTypeId((UUID) r[8]);
             docs.add(d);
         }
         return docs;

@@ -12,6 +12,7 @@ public class AdmissionApplicationDetailResponseDTO {
     private String status;
     private ProcessDTO process;
     private CampusDTO campus;
+    private AdmissionApplicationResponseDTO.CampusBranchDTO campusBranch;
     private GradeDTO grade;
     private Integer yearRequested;
     private AspirantDetailDTO aspirant;
