@@ -14,6 +14,8 @@ public class StatusConstants {
     public static final String PAUSED = "PAUSED";
     public static final String IN_PROGRESS = "IN_PROGRESS";
     public static final String UPLOADED = "UPLOADED";
+    public static final String SUBMITTED = "SUBMITTED";
+
 
     private StatusConstants() {}
 }

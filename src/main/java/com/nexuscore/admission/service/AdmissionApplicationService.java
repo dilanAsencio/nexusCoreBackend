@@ -103,6 +103,7 @@ public class AdmissionApplicationService {
                     && !app.getStatus().getCode().equalsIgnoreCase(StatusConstants.IN_PROGRESS)
                     && !app.getStatus().getCode().equalsIgnoreCase(StatusConstants.UNDER_REVIEW)
                     && !app.getStatus().getCode().equalsIgnoreCase(StatusConstants.DRAFT)
+                    && !app.getStatus().getCode().equalsIgnoreCase(StatusConstants.SUBMITTED)
         ) {
             throw new IllegalStateException("La solicitud no puede ser aprobada en su estado actual: " + app.getStatus());
         }
@@ -168,6 +169,7 @@ public class AdmissionApplicationService {
                         && !app.getStatus().getCode().equalsIgnoreCase(StatusConstants.IN_PROGRESS)
                         && !app.getStatus().getCode().equalsIgnoreCase(StatusConstants.UNDER_REVIEW)
                         && !app.getStatus().getCode().equalsIgnoreCase(StatusConstants.DRAFT)
+                        && !app.getStatus().getCode().equalsIgnoreCase(StatusConstants.SUBMITTED)
         ) {
             throw new IllegalStateException("La solicitud no puede ser rechazada en su estado actual: " + app.getStatus().getName());
         }
