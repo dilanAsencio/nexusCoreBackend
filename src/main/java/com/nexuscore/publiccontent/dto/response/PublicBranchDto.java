@@ -174,9 +174,6 @@ public class PublicBranchDto {
         @Schema(description = "Religious affiliation if any", example = "Catholic")
         String religion;
         
-        @Schema(description = "Academic calendar type: A, B, or flexible", example = "A")
-        String calendarType;
-        
         @Schema(description = "Maximum student capacity", example = "1000")
         Integer maxStudents;
         
@@ -198,7 +195,6 @@ public class PublicBranchDto {
                 @JsonProperty("gender") String gender,
                 @JsonProperty("languages") List<String> languages,
                 @JsonProperty("religion") String religion,
-                @JsonProperty("calendarType") String calendarType,
                 @JsonProperty("maxStudents") Integer maxStudents,
                 @JsonProperty("branchCount") Integer branchCount) {
             this.id = id;
@@ -211,7 +207,6 @@ public class PublicBranchDto {
             this.gender = gender;
             this.languages = languages;
             this.religion = religion;
-            this.calendarType = calendarType;
             this.maxStudents = maxStudents;
             this.branchCount = branchCount;
         }

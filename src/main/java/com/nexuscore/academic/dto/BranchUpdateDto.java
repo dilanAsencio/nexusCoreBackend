@@ -8,6 +8,7 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 @Data
@@ -63,6 +64,12 @@ public class BranchUpdateDto {
     @Schema(description = "Academic calendar type", example = "A", allowableValues = {"A", "B", "flexible"})
     @JsonProperty("calendar_type")
     private String calendarType;
+
+    @JsonProperty("longitude")
+    private BigDecimal longitude;
+
+    @JsonProperty("latitude")
+    private BigDecimal latitude;
 
     @Size(max = 100, message = "Neighborhood must not exceed 100 characters")
     @Schema(description = "Neighborhood", example = "Chapinero")

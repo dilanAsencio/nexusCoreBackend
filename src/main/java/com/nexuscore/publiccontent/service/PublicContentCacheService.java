@@ -95,7 +95,6 @@ public class PublicContentCacheService {
                                         campusInfo.getGender(),
                                         campusInfo.getLanguages(),
                                         campusInfo.getReligion(),
-                                        campusInfo.getCalendarType(),
                                         campusInfo.getMaxStudents(),
                                         campusInfo.getBranchCount()
                                     );

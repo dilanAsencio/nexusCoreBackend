@@ -3,6 +3,7 @@ package com.nexuscore.common.config;
 import com.nexuscore.common.util.TenantContext;
 import org.hibernate.context.spi.CurrentTenantIdentifierResolver;
 import org.hibernate.engine.jdbc.connections.spi.MultiTenantConnectionProvider;
+import org.springframework.boot.autoconfigure.domain.EntityScan;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.data.domain.AuditorAware;
@@ -57,6 +58,20 @@ import java.util.Optional;
     "com.nexuscore.schedules.repository",
     "com.nexuscore.payment.repository",
     "com.nexuscore.publiccontent.repository"
+})
+@EntityScan(basePackages = {
+        "com.nexuscore.auth.repository",
+        "com.nexuscore.common.repository",
+        "com.nexuscore.admission.repository",
+        "com.nexuscore.academic.repository",
+        "com.nexuscore.routes.repository",
+        "com.nexuscore.assets.repository",
+        "com.nexuscore.access.repository",
+        "com.nexuscore.combo_card.repository",
+        "com.nexuscore.logistics.repository",
+        "com.nexuscore.schedules.repository",
+        "com.nexuscore.payment.repository",
+        "com.nexuscore.publiccontent.repository"
 })
 @EnableJpaAuditing(auditorAwareRef = "auditorProvider")
 @EnableTransactionManagement

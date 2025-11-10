@@ -2,12 +2,14 @@ package com.nexuscore.academic.dto;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.persistence.Column;
 import jakarta.validation.constraints.*;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 @Data
@@ -66,6 +68,12 @@ public class BranchCreateDto {
     @Schema(description = "Academic calendar type", example = "A", allowableValues = {"A", "B", "flexible"})
     @JsonProperty("calendar_type")
     private String calendarType;
+
+    @JsonProperty("longitude")
+    private BigDecimal longitude;
+
+    @JsonProperty("latitude")
+    private BigDecimal latitude;
 
     @Size(max = 100, message = "Neighborhood must not exceed 100 characters")
     @Schema(description = "Neighborhood", example = "Chapinero")

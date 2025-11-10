@@ -222,7 +222,6 @@ public class TenantCampusCacheService {
             getNullableInteger(rs, "foundation_year"),
             rs.getString("gender"),
             languages,
-            rs.getString("calendar_type"),
             rs.getString("religion"),
             rs.getString("description"),
             rs.getString("mission"),

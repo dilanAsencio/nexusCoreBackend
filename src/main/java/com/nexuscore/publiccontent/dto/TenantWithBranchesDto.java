@@ -224,14 +224,7 @@ public record TenantWithBranchesDto(
             )
             @Size(max = 100, message = "La religión no puede exceder los 100 caracteres")
             String religion,
-            
-            @Schema(
-                description = "Tipo de calendario: A, B, o flexible", 
-                example = "A"
-            )
-            @Size(max = 50, message = "El tipo de calendario no puede exceder los 50 caracteres")
-            String calendarType,
-            
+
             @Schema(
                 description = "Capacidad máxima de estudiantes", 
                 example = "1000"

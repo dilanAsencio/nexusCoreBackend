@@ -10,6 +10,7 @@ import org.hibernate.annotations.UpdateTimestamp;
 import org.hibernate.type.SqlTypes;
 import org.springframework.util.StringUtils;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -101,6 +102,12 @@ public class CampusBranch {
     @Column(name = "calendar_type", length = 50)
     @Pattern(regexp = "^(A|B|flexible)$", message = "Calendar type must be: A, B, or flexible")
     private String calendarType;
+
+    @Column(name = "longitude", precision = 10, scale = 6)
+    private BigDecimal longitude;
+
+    @Column(name = "latitude", precision = 10, scale = 6)
+    private BigDecimal latitude;
 
     /*
      * BRANCH PHOTOS

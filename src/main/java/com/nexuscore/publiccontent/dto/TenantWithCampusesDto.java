@@ -173,14 +173,7 @@ public record TenantWithCampusesDto(
             example = "[\"Spanish\", \"English\"]"
         )
         List<String> languages,
-        
-        @Schema(
-            description = "Tipo de calendario: A, B, o flexible", 
-            example = "A"
-        )
-        @Size(max = 50, message = "El tipo de calendario no puede exceder los 50 caracteres")
-        String calendarType,
-        
+
         @Schema(
             description = "Religión o afiliación religiosa de la institución", 
             example = "Catholic"

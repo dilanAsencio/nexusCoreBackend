@@ -66,6 +66,8 @@ public class CampusBranchService {
                 .department(createDto.getDepartment())
                 .city(createDto.getCity())
                 .calendarType(createDto.getCalendarType())
+                .longitude(createDto.getLongitude())
+                .latitude(createDto.getLatitude())
                 .neighborhood(createDto.getNeighborhood())
                 .photos(createDto.getPhotos() != null ? createDto.getPhotos() : new ArrayList<>())
                 .hasGreenZones(createDto.getHasGreenZones() != null ? createDto.getHasGreenZones() : false)
@@ -412,6 +414,12 @@ public class CampusBranchService {
         if (updateDto.getCalendarType() != null) {
             branch.setCalendarType(updateDto.getCalendarType());
         }
+        if (updateDto.getLongitude() != null) {
+            branch.setLongitude(updateDto.getLongitude());
+        }
+        if (updateDto.getLatitude() != null) {
+            branch.setLatitude(updateDto.getLatitude());
+        }
         if (updateDto.getNeighborhood() != null) {
             branch.setNeighborhood(updateDto.getNeighborhood());
         }
@@ -465,6 +473,8 @@ public class CampusBranchService {
                 .department(branch.getDepartment())
                 .city(branch.getCity())
                 .calendarType(branch.getCalendarType())
+                .longitude(branch.getLongitude())
+                .latitude(branch.getLatitude())
                 .neighborhood(branch.getNeighborhood())
                 .photos(branch.getPhotos())
                 .hasGreenZones(branch.isHasGreenZones())

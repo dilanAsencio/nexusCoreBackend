@@ -73,9 +73,6 @@ public class PublicCampusDto {
     @Schema(description = "Religious affiliation if any", example = "Catholic")
     String religion;
     
-    @Schema(description = "Academic calendar type: A, B, or flexible", example = "A")
-    String calendarType;
-    
     @Schema(description = "Mission statement of the institution", example = "Formar ciudadanos integrales con valores éticos y excelencia académica")
     String mission;
     
