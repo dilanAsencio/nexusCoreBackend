@@ -100,7 +100,7 @@ public class CampusBranch {
     private String neighborhood;
 
     @Column(name = "calendar_type", length = 50)
-    @Pattern(regexp = "^(A|B|flexible)$", message = "Calendar type must be: A, B, or flexible")
+    @Pattern(regexp = "^(SEMESTER|TRIMESTER|BIMESTER)$", message = "Calendar type must be: Semester, Trimester OR Bimester")
     private String calendarType;
 
     @Column(name = "longitude", precision = 10, scale = 6)

@@ -60,7 +60,7 @@ public class BranchUpdateDto {
     @Schema(description = "City", example = "Bogotá D.C.")
     private String city;
 
-    @Pattern(regexp = "^(A|B|flexible)$", message = "Calendar type must be: A, B, or flexible")
+    @Pattern(regexp = "^(SEMESTER|TRIMESTER|BIMESTER)$", message = "Calendar type must be: Semester, Trimester OR Bimester")
     @Schema(description = "Academic calendar type", example = "A", allowableValues = {"A", "B", "flexible"})
     @JsonProperty("calendar_type")
     private String calendarType;

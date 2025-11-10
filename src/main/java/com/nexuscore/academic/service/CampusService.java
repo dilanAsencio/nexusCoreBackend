@@ -12,6 +12,7 @@ import com.nexuscore.common.exception.ResourceNotFoundException;
 import com.nexuscore.common.service.TenantContextService;
 import com.nexuscore.common.service.CustomAttributeService;
 
+import jakarta.validation.constraints.Pattern;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.cache.annotation.Cacheable;
@@ -370,8 +371,9 @@ public class CampusService {
     private Map<String, Object> createOptionsSchema() {
         Map<String, Object> options = new HashMap<>();
 
+        @Pattern(regexp = "^(SEMESTER|TRIMESTER|Bimester)$", message = "Calendar type must be: Semester, Trimester OR Bimester")
         options.put("genders", List.of("mixed", "male", "female"));
-        options.put("calendarTypes", List.of("A", "B", "flexible"));
+        options.put("calendarTypes", List.of("SEMESTER", "TRIMESTER", "BIMESTER"));
         options.put("languages", List.of("Spanish", "English", "French", "German", "Portuguese"));
         options.put("religions", List.of("Catholic", "Christian", "Secular", "Jewish", "Muslim", "Other"));
 
