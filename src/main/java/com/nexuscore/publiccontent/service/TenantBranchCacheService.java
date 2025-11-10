@@ -509,7 +509,6 @@ public class TenantBranchCacheService {
                 .gender(rs.getString("campus_gender"))
                 .languages(languages)
                 .religion(rs.getString("campus_religion"))
-                .calendarType(rs.getString("campus_calendar_type"))
                 .maxStudents(getNullableInteger(rs, "campus_max_students"))
                 .branchCount(getNullableInteger(rs, "campus_branch_count"))
                 .build();

@@ -98,6 +98,10 @@ public class CampusBranch {
     @Size(max = 100, message = "Neighborhood must not exceed 100 characters")
     private String neighborhood;
 
+    @Column(name = "calendar_type", length = 50)
+    @Pattern(regexp = "^(A|B|flexible)$", message = "Calendar type must be: A, B, or flexible")
+    private String calendarType;
+
     /*
      * BRANCH PHOTOS
      */

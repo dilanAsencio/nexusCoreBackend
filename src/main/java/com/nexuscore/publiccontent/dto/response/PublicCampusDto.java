@@ -121,7 +121,6 @@ public class PublicCampusDto {
      * @param gender gender type (mixed, male, or female)
      * @param languages languages taught at the institution
      * @param religion religious affiliation if any
-     * @param calendarType academic calendar type (A, B, or flexible)
      * @param mission mission statement of the institution
      * @param vision vision statement of the institution
      * @param logoUrl URL of the institution's logo
@@ -145,7 +144,6 @@ public class PublicCampusDto {
             @JsonProperty("gender") String gender,
             @JsonProperty("languages") List<String> languages,
             @JsonProperty("religion") String religion,
-            @JsonProperty("calendarType") String calendarType,
             @JsonProperty("mission") String mission,
             @JsonProperty("vision") String vision,
             @JsonProperty("logoUrl") String logoUrl,
@@ -166,7 +164,6 @@ public class PublicCampusDto {
         this.gender = gender;
         this.languages = languages;
         this.religion = religion;
-        this.calendarType = calendarType;
         this.mission = mission;
         this.vision = vision;
         this.logoUrl = logoUrl;

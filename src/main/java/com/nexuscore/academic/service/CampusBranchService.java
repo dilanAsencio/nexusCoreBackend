@@ -65,6 +65,7 @@ public class CampusBranchService {
                 .complementSecondary(createDto.getComplementSecondary())
                 .department(createDto.getDepartment())
                 .city(createDto.getCity())
+                .calendarType(createDto.getCalendarType())
                 .neighborhood(createDto.getNeighborhood())
                 .photos(createDto.getPhotos() != null ? createDto.getPhotos() : new ArrayList<>())
                 .hasGreenZones(createDto.getHasGreenZones() != null ? createDto.getHasGreenZones() : false)
@@ -276,7 +277,7 @@ public class CampusBranchService {
     }
 
     @Transactional
-    private void updateCampusBranchCount(UUID campusId) {
+    protected void updateCampusBranchCount(UUID campusId) {
         int activeBranchCount = campusBranchRepository.countByCampusIdAndIsActive(campusId, true);
         campusRepository.updateBranchCount(campusId, activeBranchCount);
     }
@@ -408,6 +409,9 @@ public class CampusBranchService {
         if (updateDto.getCity() != null) {
             branch.setCity(updateDto.getCity());
         }
+        if (updateDto.getCalendarType() != null) {
+            branch.setCalendarType(updateDto.getCalendarType());
+        }
         if (updateDto.getNeighborhood() != null) {
             branch.setNeighborhood(updateDto.getNeighborhood());
         }
@@ -460,6 +464,7 @@ public class CampusBranchService {
                 .complementSecondary(branch.getComplementSecondary())
                 .department(branch.getDepartment())
                 .city(branch.getCity())
+                .calendarType(branch.getCalendarType())
                 .neighborhood(branch.getNeighborhood())
                 .photos(branch.getPhotos())
                 .hasGreenZones(branch.isHasGreenZones())

@@ -63,7 +63,6 @@ public class CampusService {
                 .gender(createDto.getGender())
                 .languages(createDto.getLanguages())
                 .religion(createDto.getReligion())
-                .calendarType(createDto.getCalendarType())
                 .mission(createDto.getMission())
                 .vision(createDto.getVision())
                 .logoUrl(createDto.getLogoUrl())
@@ -183,7 +182,6 @@ public class CampusService {
         stats.put("totalMaxCapacity", campusRepository.sumMaxStudentsByTenantId(tenantId));
 
         stats.put("byGender", getCampusStatsByGender(tenantId));
-        stats.put("byCalendarType", getCampusStatsByCalendarType(tenantId));
         stats.put("byFoundationDecade", getCampusStatsByFoundationDecade(tenantId));
         stats.put("byLanguages", getCampusStatsByLanguages(tenantId));
 
@@ -291,9 +289,6 @@ public class CampusService {
         if (updateDto.getReligion() != null) {
             campus.setReligion(updateDto.getReligion());
         }
-        if (updateDto.getCalendarType() != null) {
-            campus.setCalendarType(updateDto.getCalendarType());
-        }
         if (updateDto.getMission() != null) {
             campus.setMission(updateDto.getMission());
         }
@@ -336,7 +331,6 @@ public class CampusService {
                 .gender(campus.getGender())
                 .languages(campus.getLanguages())
                 .religion(campus.getReligion())
-                .calendarType(campus.getCalendarType())
                 .mission(campus.getMission())
                 .vision(campus.getVision())
                 .logoUrl(campus.getLogoUrl())
@@ -389,13 +383,6 @@ public class CampusService {
         return campusRepository.findByTenantIdAndIsActive(tenantId, true).stream()
                 .collect(Collectors.groupingBy(
                         campus -> campus.getGender() != null ? campus.getGender() : "Not specified",
-                        Collectors.counting()));
-    }
-
-    private Map<String, Long> getCampusStatsByCalendarType(UUID tenantId) {
-        return campusRepository.findByTenantIdAndIsActive(tenantId, true).stream()
-                .collect(Collectors.groupingBy(
-                        campus -> campus.getCalendarType() != null ? campus.getCalendarType() : "Not specified",
                         Collectors.counting()));
     }
 

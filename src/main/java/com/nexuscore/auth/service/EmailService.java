@@ -528,7 +528,7 @@ public class EmailService {
             MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
             helper.setTo(userEmail);
             helper.setFrom(fromEmail, brandName);
-            helper.setSubject(String.format("✅ Registro exitoso - %s", brandName));
+            helper.setSubject(String.format("Pre-registro exitoso - %s", brandName));
             helper.setText(htmlContent, true);
 
             mailSender.send(message);

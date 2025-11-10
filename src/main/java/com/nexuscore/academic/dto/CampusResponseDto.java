@@ -64,10 +64,6 @@ public class CampusResponseDto {
     @Schema(description = "Religious orientation", example = "Catholic")
     private String religion;
 
-    @Schema(description = "Academic calendar type", example = "A")
-    @JsonProperty("calendar_type")
-    private String calendarType;
-
     @Schema(description = "Institution mission statement")
     private String mission;
 

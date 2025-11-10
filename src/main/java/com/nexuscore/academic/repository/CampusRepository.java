@@ -75,10 +75,6 @@ public interface CampusRepository extends JpaRepository<Campus, UUID>, JpaSpecif
      */
     List<Campus> findByTenantIdAndGenderAndIsActiveTrue(UUID tenantId, String gender);
 
-    /**
-     * Finds campuses by calendar type.
-     */
-    List<Campus> findByTenantIdAndCalendarTypeAndIsActiveTrue(UUID tenantId, String calendarType);
 
     /**
      * Finds campuses founded within a range of years.

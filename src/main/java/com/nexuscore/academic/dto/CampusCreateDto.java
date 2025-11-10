@@ -66,11 +66,6 @@ public class CampusCreateDto {
     @Schema(description = "Religious orientation", example = "Catholic")
     private String religion;
 
-    @Pattern(regexp = "^(A|B|flexible)$", message = "Calendar type must be: A, B, or flexible")
-    @Schema(description = "Academic calendar type", example = "A", allowableValues = {"A", "B", "flexible"})
-    @JsonProperty("calendar_type")
-    private String calendarType;
-
     @Size(max = 2000, message = "Mission must not exceed 2000 characters")
     @Schema(description = "Institution mission statement")
     private String mission;

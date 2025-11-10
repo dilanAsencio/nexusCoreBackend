@@ -6,13 +6,17 @@ import com.nexuscore.academic.dto.AcademicGradeUpdateDto;
 import com.nexuscore.academic.dto.AcademicGradeStatisticsDto;
 import com.nexuscore.academic.dto.EnrollmentStatusUpdateDto;
 import com.nexuscore.academic.dto.GradeCapacityDto;
+import com.nexuscore.academic.exception.GradeValidationException;
 import com.nexuscore.academic.model.AcademicGrade;
+import com.nexuscore.academic.model.AcademicLevel;
 import com.nexuscore.academic.repository.AcademicGradeRepository;
+import com.nexuscore.academic.repository.AcademicLevelRepository;
 import com.nexuscore.common.exception.BusinessException;
 import com.nexuscore.common.exception.ErrorCode;
 import com.nexuscore.common.exception.ResourceNotFoundException;
 import com.nexuscore.common.service.CustomAttributeService;
 import com.nexuscore.common.util.TenantContext;
+import com.nexuscore.common.util.constants.GradeValidationError;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
@@ -48,6 +52,7 @@ public class AcademicGradeService {
 
     private final AcademicGradeRepository academicGradeRepository;
     private final CustomAttributeService customAttributeService;
+    private final AcademicLevelRepository academicLevelRepository;
 
     /**
      * Creates a new academic grade
@@ -74,6 +79,20 @@ public class AcademicGradeService {
         Integer gradeOrder = createDto.getGradeOrder();
         if (gradeOrder == null) {
             gradeOrder = academicGradeRepository.findNextGradeOrder(createDto.getAcademicLevelId(), tenantId);
+        }
+
+        validateAcademicGradeBusinessRules(
+                createDto.getSanitizedCode(),
+                gradeOrder,
+                createDto.getAcademicLevelId(),
+                createDto.getDefaultMaxCapacity(),
+                0,
+                tenantId,
+                null
+        );
+
+        if (createDto.getCustomFields() != null && !createDto.getCustomFields().isEmpty()) {
+            customAttributeService.validateCustomFields("academic_grade", createDto.getCustomFields(), tenantId);
         }
 
         UUID currentUserId = getCurrentUserId();
@@ -442,6 +461,26 @@ public class AcademicGradeService {
                     return new ResourceNotFoundException("AcademicGrade", id.toString(), ErrorCode.GRADE_002);
                 });
 
+        String finalCode = updateDto.getSanitizedCode() != null ? updateDto.getSanitizedCode() : academicGrade.getCode();
+        Integer finalGradeOrder = updateDto.getGradeOrder() != null ? updateDto.getGradeOrder() : academicGrade.getGradeOrder();
+        UUID finalLevelId = updateDto.getAcademicLevelId() != null ? updateDto.getAcademicLevelId() : academicGrade.getAcademicLevelId();
+        Integer finalMaxCapacity = updateDto.getMaxCapacity() != null ? updateDto.getMaxCapacity() : academicGrade.getMaxCapacity();
+        Integer finalEnrollment = academicGrade.getCurrentEnrollment();
+
+        validateAcademicGradeBusinessRules(
+                finalCode,
+                finalGradeOrder,
+                finalLevelId,
+                finalMaxCapacity,
+                finalEnrollment,
+                tenantId,
+                id
+        );
+
+        if (updateDto.getCustomFields() != null) {
+            customAttributeService.validateCustomFields("academic_grade", updateDto.getCustomFields(), tenantId);
+        }
+
         validateUpdateDto(updateDto, tenantId, id);
 
         if (updateDto.getCustomFields() != null) {
@@ -768,9 +807,9 @@ public class AcademicGradeService {
         if (updateDto.getStatus() != null) {
             academicGrade.setStatus(updateDto.getStatus());
         }
-        if (updateDto.getEnrollmentOpen() != null) {
-            academicGrade.setEnrollmentOpen(updateDto.getEnrollmentOpen());
-        }
+//        if (updateDto.getEnrollmentOpen() != null) {
+//            academicGrade.setEnrollmentOpen(updateDto.getEnrollmentOpen());
+//        }
         if (updateDto.getIsActive() != null) {
             academicGrade.setIsActive(updateDto.getIsActive());
         }
@@ -861,5 +900,131 @@ public class AcademicGradeService {
             log.warn("Could not get current user ID: {}", e.getMessage());
         }
         return null;
+    }
+
+
+    /**
+     * Método central para validar reglas de negocio (AC-1) de AcademicGrade.
+     * Lanza GradeValidationException (AC-3) si falla.
+     *
+     * @param currentGradeId ID del grado actual (null en 'create', poblado en 'update')
+     */
+    private void validateAcademicGradeBusinessRules(
+            String code,
+            Integer gradeOrder,
+            UUID academicLevelId,
+            Integer maxCapacity,
+            Integer currentEnrollment,
+            UUID tenantId,
+            UUID currentGradeId) {
+
+        log.debug("Validando reglas de negocio para Grado. Código: {}, Orden: {}, Nivel: {}, Capacidad: {}",
+                code, gradeOrder, academicLevelId, maxCapacity);
+
+        // AC-1: Nivel activo (requiere academicLevelRepository)
+        validateAcademicLevel(academicLevelId);
+
+        // AC-1: Capacidad válida y Enrollment válido
+        validateCapacity(maxCapacity, currentEnrollment);
+
+        // AC-1: Unicidad de 'code' por Nivel y Tenant
+        validateCodeUniqueness(code, academicLevelId, tenantId, currentGradeId);
+
+        // AC-1: Secuencialidad (Unicidad) de 'grade_order' por Nivel
+        validateGradeOrderUniqueness(gradeOrder, academicLevelId, tenantId, currentGradeId);
+    }
+
+    /**
+     * AC-1: Nivel activo: academic_level_id debe existir y tener is_active = true
+     */
+    private void validateAcademicLevel(UUID academicLevelId) {
+        if (academicLevelId == null) {
+            throw new GradeValidationException(
+                    GradeValidationError.ACADEMIC_LEVEL_NOT_FOUND,
+                    "El Nivel Académico (academicLevelId) no puede ser nulo.");
+        }
+
+        AcademicLevel level = academicLevelRepository.findById(academicLevelId)
+                .orElseThrow(() -> new GradeValidationException(
+                        GradeValidationError.ACADEMIC_LEVEL_NOT_FOUND,
+                        "Nivel académico no encontrado con id: " + academicLevelId));
+
+        if (!Boolean.TRUE.equals(level.getIsActive())) {
+            throw new GradeValidationException(
+                    GradeValidationError.INACTIVE_ACADEMIC_LEVEL,
+                    "El nivel académico '" + level.getName() + "' (ID: " + academicLevelId + ") no está activo.");
+        }
+    }
+
+    /**
+     * AC-1: Capacidad válida: max_capacity > 0
+     * AC-1: Enrollment válido: current_enrollment <= max_capacity
+     */
+    private void validateCapacity(Integer maxCapacity, Integer currentEnrollment) {
+        if (maxCapacity == null || maxCapacity <= 0) {
+            throw new GradeValidationException(
+                    GradeValidationError.INVALID_CAPACITY,
+                    "La capacidad máxima (maxCapacity) debe ser mayor a 0. Valor recibido: " + maxCapacity);
+        }
+        if (currentEnrollment != null && currentEnrollment > maxCapacity) {
+            throw new GradeValidationException(
+                    GradeValidationError.ENROLLMENT_EXCEEDS_CAPACITY,
+                    "El número de inscritos (" + currentEnrollment +
+                            ") no puede exceder la capacidad máxima (" + maxCapacity + ").");
+        }
+    }
+
+    /**
+     * AC-1: Unicidad: code debe ser único dentro del mismo nivel académico y tenant
+     */
+    private void validateCodeUniqueness(String code, UUID academicLevelId, UUID tenantId, UUID currentGradeId) {
+        if (code == null || code.isBlank()) {
+            throw new GradeValidationException(GradeValidationError.DUPLICATE_GRADE_CODE, "El código (code) no puede estar vacío.");
+        }
+
+        boolean isDuplicate;
+        if (currentGradeId == null) {
+            // --- Modo Creación ---
+            isDuplicate = academicGradeRepository.existsByCodeAndAcademicLevelIdAndTenantId(
+                    code, academicLevelId, tenantId);
+        } else {
+            // --- Modo Actualización ---
+            // (Corrige bug: usa el método correcto que filtra por academicLevelId)
+            isDuplicate = academicGradeRepository.existsByCodeAndAcademicLevelIdAndTenantIdAndIdNot(
+                    code, academicLevelId, tenantId, currentGradeId);
+        }
+
+        if (isDuplicate) {
+            throw new GradeValidationException(
+                    GradeValidationError.DUPLICATE_GRADE_CODE,
+                    "El código de grado '" + code + "' ya existe para este nivel académico.");
+        }
+    }
+
+    /**
+     * AC-1: Secuencialidad: grade_order debe ser único dentro del mismo academic_level_id
+     */
+    private void validateGradeOrderUniqueness(Integer gradeOrder, UUID academicLevelId, UUID tenantId, UUID currentGradeId) {
+        if (gradeOrder == null) {
+            throw new GradeValidationException(GradeValidationError.DUPLICATE_GRADE_ORDER, "El orden del grado (gradeOrder) no puede ser nulo.");
+        }
+
+        boolean isDuplicate;
+        if (currentGradeId == null) {
+            // --- Modo Creación ---
+            isDuplicate = academicGradeRepository.existsByGradeOrderAndAcademicLevelIdAndTenantId(
+                    gradeOrder, academicLevelId, tenantId);
+        } else {
+            // --- Modo Actualización ---
+            // (Corrige bug: usa el método correcto que filtra por academicLevelId)
+            isDuplicate = academicGradeRepository.existsByGradeOrderAndAcademicLevelIdAndTenantIdAndIdNot(
+                    gradeOrder, academicLevelId, tenantId, currentGradeId);
+        }
+
+        if (isDuplicate) {
+            throw new GradeValidationException(
+                    GradeValidationError.DUPLICATE_GRADE_ORDER,
+                    "El orden de grado '" + gradeOrder + "' ya está en uso para este nivel académico.");
+        }
     }
 }

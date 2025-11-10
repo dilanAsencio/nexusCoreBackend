@@ -27,7 +27,6 @@ import java.util.UUID;
     @Index(name = "idx_campus_active", columnList = "is_active"),
     @Index(name = "idx_campus_foundation_year", columnList = "foundation_year"),
     @Index(name = "idx_campus_gender", columnList = "gender"),
-    @Index(name = "idx_campus_calendar_type", columnList = "calendar_type"),
     @Index(name = "idx_campus_created_at", columnList = "created_at")
 })
 @Getter
@@ -102,10 +101,6 @@ public class Campus {
     @Column(name = "religion", length = 100)
     @Size(max = 100, message = "Religion must not exceed 100 characters")
     private String religion;
-
-    @Column(name = "calendar_type", length = 50)
-    @Pattern(regexp = "^(A|B|flexible)$", message = "Calendar type must be: A, B, or flexible")
-    private String calendarType;
 
     @Column(name = "mission", columnDefinition = "TEXT")
     @Size(max = 2000, message = "Mission must not exceed 2000 characters")

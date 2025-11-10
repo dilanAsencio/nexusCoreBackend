@@ -59,6 +59,10 @@ public class BranchResponseDto {
     @Schema(description = "City", example = "Bogotá D.C.")
     private String city;
 
+    @Schema(description = "Academic calendar type", example = "A")
+    @JsonProperty("calendar_type")
+    private String calendarType;
+
     @Schema(description = "Neighborhood", example = "Chapinero")
     private String neighborhood;
 
