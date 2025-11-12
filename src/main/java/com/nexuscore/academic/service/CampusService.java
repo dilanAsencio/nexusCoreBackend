@@ -371,7 +371,6 @@ public class CampusService {
     private Map<String, Object> createOptionsSchema() {
         Map<String, Object> options = new HashMap<>();
 
-        @Pattern(regexp = "^(SEMESTER|TRIMESTER|Bimester)$", message = "Calendar type must be: Semester, Trimester OR Bimester")
         options.put("genders", List.of("mixed", "male", "female"));
         options.put("calendarTypes", List.of("SEMESTER", "TRIMESTER", "BIMESTER"));
         options.put("languages", List.of("Spanish", "English", "French", "German", "Portuguese"));

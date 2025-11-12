@@ -142,7 +142,7 @@ public class TenantCampusCacheService {
             SELECT 
                 id, code, name, legal_name, address, max_students,
                 branch_count, foundation_year, gender, languages,
-                calendar_type, religion, description, mission, vision, logo_url,
+                religion, description, mission, vision, logo_url,
                 is_active
             FROM %s.campus
             WHERE is_active = true
