@@ -3,9 +3,12 @@ package com.nexuscore.admission.service;
 import com.nexuscore.admission.dto.DeleteDocumentResponseDTO;
 import com.nexuscore.admission.model.AdmissionApplication;
 import com.nexuscore.admission.model.AdmissionDocument;
+import com.nexuscore.admission.model.AdmissionProcessDocument;
 import com.nexuscore.admission.repository.AdmissionApplicationRepository;
 import com.nexuscore.admission.repository.AdmissionDocumentRepository;
+import com.nexuscore.admission.repository.AdmissionProcessDocumentRepository;
 import com.nexuscore.admission.repository.DocumentTypeRepository;
+import com.nexuscore.admissions.parent.validation.FormCompletionValidator;
 import com.nexuscore.auth.exception.InvalidUserException;
 import com.nexuscore.auth.repository.UserRepository;
 import com.nexuscore.auth.security.JwtUtil;
@@ -26,6 +29,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.io.IOException;
 import java.nio.file.Paths;
+import java.util.List;
 import java.util.UUID;
 
 @Service
@@ -39,6 +43,7 @@ public class AdmissionDocumentService {
     private final AdmissionDocumentRepository documentRepository;
     private final UserRepository userRepository;
     private final StatusRepository  statusRepository;
+    private final AdmissionProcessDocumentRepository admissionProcessDocumentRepository;
 
     public DocumentUploadResponseDTO uploadDocument(UUID applicationId, MultipartFile file, UUID documentTypeId) throws IOException, IOException {
         var application = applicationRepository.findById(applicationId)
@@ -69,6 +74,20 @@ public class AdmissionDocumentService {
                 .isRequired(true)
                 .build();
         documentRepository.save(document);
+
+        List<AdmissionDocument> uploadedDocumentTypes = documentRepository.findByApplication_Id(application.getId());
+        List<AdmissionProcessDocument> requiredDocumentTypes = admissionProcessDocumentRepository.findByAdmissionProcess_IdAndIsRequiredTrue(application.getAdmissionProcess().getId());
+
+        Integer completionPercentage = FormCompletionValidator.calculateCompletionPercentageEntity(
+                application, requiredDocumentTypes, uploadedDocumentTypes);
+
+        List<String> missing = FormCompletionValidator.getMissingFieldsEntity(application, requiredDocumentTypes, uploadedDocumentTypes);
+
+        log.info("completionPercentage: {}", completionPercentage);
+        log.info("Missing fields: {}", missing);
+
+        application.setCompletionPercentage(completionPercentage);
+        applicationRepository.save(application);
 
         return DocumentUploadResponseDTO.builder()
                 .applicationId(applicationId)
@@ -116,8 +135,18 @@ public class AdmissionDocumentService {
         document.setStatus(inactiveStatus);
         documentRepository.save(document);
 
-//        int completionPercentage = 1;
-//        application.setCompletionPercentage(completionPercentage);
+        List<AdmissionDocument> uploadedDocumentTypes = documentRepository.findByApplication_Id(application.getId());
+        List<AdmissionProcessDocument> requiredDocumentTypes = admissionProcessDocumentRepository.findByAdmissionProcess_IdAndIsRequiredTrue(application.getAdmissionProcess().getId());
+
+        Integer completionPercentage = FormCompletionValidator.calculateCompletionPercentageEntity(
+                application, requiredDocumentTypes, uploadedDocumentTypes);
+
+        List<String> missing = FormCompletionValidator.getMissingFieldsEntity(application, requiredDocumentTypes, uploadedDocumentTypes);
+
+        log.info("completionPercentage: {}", completionPercentage);
+        log.info("Missing fields: {}", missing);
+
+        application.setCompletionPercentage(completionPercentage);
         applicationRepository.save(application);
 
         return DeleteDocumentResponseDTO.builder()

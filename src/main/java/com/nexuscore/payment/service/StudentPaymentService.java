@@ -226,6 +226,8 @@ public class StudentPaymentService {
                 .studentName(studentName)
                 .dateOfBrith(dateOfBirth)
                 .age(age)
+                .campusId(branch != null ? branch.getCampus().getId() : null)
+                .campusName(branch != null ? branch.getCampus().getName() : null)
                 .campusBranchId(branch != null ? branch.getId() : null)
                 .campusBranchName(branch != null ? branch.getName() : null)
                 .gradeId(grade != null ? grade.getId() : null)

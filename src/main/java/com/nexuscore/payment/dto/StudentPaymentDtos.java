@@ -40,6 +40,9 @@ public class StudentPaymentDtos {
         private LocalDate dateOfBrith;
         private Integer age;
 
+        private UUID campusId;
+        private String campusName;
+
         private UUID campusBranchId;
         private String campusBranchName;
         private UUID gradeId;

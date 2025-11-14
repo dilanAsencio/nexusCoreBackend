@@ -135,7 +135,7 @@ public class AdmissionChargeParentService {
                 .build();
     }
 
-    public String paymentButton(UUID chargeId) {
+    public String paymentButton(UUID chargeId) throws InterruptedException {
         AdmissionCharge admissionCharge = admissionChargeRepository.findById(chargeId)
                 .orElseThrow(() -> new EntityNotFoundException("Proceso de pago no encontrado."));
 
@@ -157,6 +157,9 @@ public class AdmissionChargeParentService {
         student.setIsActive(true);
         student.setStatus(status);
         personRepository.save(student);
+
+        log.info("sleeping 5s");
+        Thread.sleep(5000);
 
         return "Aprobado con exito";
 

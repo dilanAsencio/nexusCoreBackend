@@ -24,4 +24,6 @@ public interface AdmissionProcessDocumentRepository extends JpaRepository<Admiss
      * @return List of AdmissionProcessDocument entities
      */
     List<AdmissionProcessDocument> findByAdmissionProcess_Id(UUID admissionProcessId);
+
+    List<AdmissionProcessDocument> findByAdmissionProcess_IdAndIsRequiredTrue(UUID admissionProcessId);
 }
