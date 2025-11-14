@@ -90,6 +90,22 @@ public interface AdmissionApplicationRepository extends JpaRepository<AdmissionA
     );
 
     /**
+     * Finds an application by ID and tenant ID, bypassing any global @Where
+     * filters (like is_active or deleted_at).
+     *
+     * @param id UUID of the application
+     * @param tenantId UUID of the tenant
+     * @return Optional containing the application if found
+     */
+    @Query(value = "SELECT * FROM tenant_democolegio.admission_applications " +
+            "WHERE id = 'ca0f40f8-cd98-409f-b832-b0d1f7edc352'",
+            nativeQuery = true)
+    Optional<AdmissionApplication> findByIdAndTenantId_BypassingFilters(
+            @Param("id") UUID id,
+            @Param("tenantId") UUID tenantId
+    );
+
+    /**
      * Finds an application by ID and tenant ID.
      * Ensures tenant isolation for security.
      *

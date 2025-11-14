@@ -67,18 +67,13 @@ public class AdmissionChargeParentService {
             throw new IllegalStateException("El contexto del tenant (tenantId) es nulo.");
         }
 
-
         Specification<AdmissionCharge> spec = (root, query, cb) -> {
 
             Join<AdmissionCharge, AdmissionApplication> appJoin = root.join("admissionApplication");
             Join<AdmissionCharge, PaymentConceptAmount> pcaJoin = root.join("paymentConceptAmount");
             Join<PaymentConceptAmount, PaymentConcept> pcJoin = pcaJoin.join("paymentConcept");
 
-
             Predicate predicate = cb.equal(pcJoin.get("tenant"), tenantId);
-
-
-
 
             UserEntity parent = userRepository.findByIdAndTenantId(parentUserId, tenantId).orElse(null);
             predicate = cb.and(predicate, cb.equal(appJoin.get("parentUser").get("id"), parentUserId));
@@ -203,6 +198,9 @@ public class AdmissionChargeParentService {
                 .paymentPurposeId(purpose != null ? purpose.getId() : null)
                 .paymentPurposeName(purpose != null ? purpose.getName() : null)
                 .amount(amount != null ? amount.getAmount() : null)
+
+                .paymentConceptId(concept != null ? concept.getId() : null)
+                .paymentConceptName(concept != null ? concept.getName() : null)
 
                 .createdAt(charge.getCreatedAt())
                 .build();

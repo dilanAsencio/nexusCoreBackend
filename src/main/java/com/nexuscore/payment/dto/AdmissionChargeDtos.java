@@ -53,6 +53,9 @@ public class AdmissionChargeDtos {
         private String paymentPurposeName;
         private BigDecimal amount;
 
+        private UUID paymentConceptId;
+        private String paymentConceptName;
+
         private OffsetDateTime createdAt;
     }
 }

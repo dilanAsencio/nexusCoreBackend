@@ -21,6 +21,7 @@ public class PaymentConceptListResponseDto {
     private UUID paymentPurposeId;
     private String paymentPurposeName;
     private String amount;
+    private String currency;
     private UUID gradeId;
     private String gradeName;
     private UUID campusId;

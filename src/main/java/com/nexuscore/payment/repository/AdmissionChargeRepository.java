@@ -69,4 +69,20 @@ public interface AdmissionChargeRepository extends JpaRepository<AdmissionCharge
             @Param("tenantId") UUID tenantId
     );
 
+    @Modifying
+    @Query(value = "INSERT INTO admission_charges " +
+            "(tenant_id, admission_application_id, payment_concept_amount_id, " +
+            "student_id, status_id, created_at, created_by, payment_id) " +
+            "VALUES " +
+            "(:tenantId, :appId, :pcaId, :studentId, :statusId, :now, :userId, NULL)",
+            nativeQuery = true)
+    void createAdmissionCharge(
+            @Param("tenantId") UUID tenantId,
+            @Param("appId") UUID appId,
+            @Param("pcaId") UUID pcaId,
+            @Param("studentId") UUID studentId,
+            @Param("statusId") UUID statusId,
+            @Param("now") OffsetDateTime now,
+            @Param("userId") UUID userId
+    );
 }

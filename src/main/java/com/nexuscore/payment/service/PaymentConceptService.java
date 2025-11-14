@@ -295,6 +295,7 @@ public class PaymentConceptService {
                 .createdAt(concept.getCreatedAt())
                 .id(amount.getId())
                 .amount(amount.getAmount() != null ? amount.getAmount().toString() : null)
+                .currency(amount.getCurrency())
                 .gradeId(amount.getGrade() != null ? amount.getGrade().getId() : null)
                 .gradeName(amount.getGrade() != null ? amount.getGrade().getName() : null)
                 .statusId(amount.getStatus() != null ? amount.getStatus().getId() : null)

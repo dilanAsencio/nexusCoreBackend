@@ -102,11 +102,14 @@ public class AdmissionApplicationService {
     public ApproveAdmissionApplicationResponseDTO approveApplication(UUID applicationId,
                                                                      ApproveAdmissionApplicationRequestDTO request) {
 
+        UUID tenantId = TenantContext.getTenantId();
         UUID userId = SecurityUtils.getCurrentUserId();
 
-        AdmissionApplication app = admissionApplicationRepository.findById(applicationId)
+        log.info("Antes: {}", applicationId);
+        AdmissionApplication app = admissionApplicationRepository.findByIdAndTenantId(applicationId, tenantId)
                 .orElseThrow(() -> new EntityNotFoundException("La solicitud de admisión no existe"));
 
+        log.info("Despues {}", app);
         if (
                 !app.getStatus().getCode().equalsIgnoreCase(StatusConstants.PENDING)
                     && !app.getStatus().getCode().equalsIgnoreCase(StatusConstants.IN_PROGRESS)
@@ -160,22 +163,21 @@ public class AdmissionApplicationService {
         student.setPersonTypeId(UUID.fromString("889c17e9-bd37-4522-a790-7dc5c0a148c6"));
         student.setFirstName(app.getAspirantFirstName());
         student.setLastName(app.getAspirantLastName());
-        student.setDocumentType(String.valueOf(app.getAspirantDocumentType().getId()));
         student.setDocumentNumber(app.getAspirantDocumentNumber());
         student.setIsActive(false);
         student.setStatus(statusPending);
         student.setDateOfBirth(app.getAspirantDateOfBirth());
         personRepository.save(student);
 
-        AdmissionCharge charge = new AdmissionCharge();
-        charge.setTenantId(app.getTenantId());
-        charge.setAdmissionApplication(app);
-        charge.setPaymentConceptAmount(paymentConceptAmount);
-        charge.setStudent(student);
-        charge.setStatus(statusPending);
-        charge.setCreatedAt(OffsetDateTime.now());
-        charge.setCreatedBy(user);
-        admissionChargeRepository.save(charge);
+        admissionChargeRepository.createAdmissionCharge(
+                app.getTenantId(),
+                app.getId(),
+                paymentConceptAmount.getId(),
+                student.getId(),
+                statusPending.getId(),
+                OffsetDateTime.now(),
+                user.getId()
+        );
 
         ApproveAdmissionApplicationResponseDTO response = new ApproveAdmissionApplicationResponseDTO();
         response.setApplicationId(app.getId());

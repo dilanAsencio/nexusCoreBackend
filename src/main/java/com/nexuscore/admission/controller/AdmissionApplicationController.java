@@ -143,6 +143,7 @@ public class AdmissionApplicationController {
             @RequestBody ApproveAdmissionApplicationRequestDTO request
     ) {
         try {
+            log.info("applicationId: {}", applicationId);
             ApproveAdmissionApplicationResponseDTO data =
                     admissionApplicationService.approveApplication(applicationId, request);
 
@@ -150,6 +151,10 @@ public class AdmissionApplicationController {
                     "Solicitud de admisión aprobada correctamente", data));
 
         } catch (NoSuchElementException | IllegalStateException e) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(GenericResponse.error(e.getMessage()));
+        } catch (EntityNotFoundException e) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(GenericResponse.error(e.getMessage()));
+        } catch (ResourceNotFoundException e) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(GenericResponse.error(e.getMessage()));
         } catch (Exception e) {
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(GenericResponse.error(
