@@ -1,5 +1,7 @@
 package com.nexuscore.admission.service;
 
+import com.nexuscore.academic.model.PersonEntity;
+import com.nexuscore.academic.repository.PersonRepository;
 import com.nexuscore.admission.dto.*;
 import com.nexuscore.admission.model.AdmissionApplication;
 import com.nexuscore.admission.model.AdmissionComment;
@@ -14,6 +16,10 @@ import com.nexuscore.common.repository.StatusRepository;
 import com.nexuscore.common.util.SecurityUtils;
 import com.nexuscore.common.util.TenantContext;
 import com.nexuscore.common.util.constants.StatusConstants;
+import com.nexuscore.payment.model.AdmissionCharge;
+import com.nexuscore.payment.model.PaymentConceptAmount;
+import com.nexuscore.payment.repository.AdmissionChargeRepository;
+import com.nexuscore.payment.repository.PaymentConceptAmountRepository;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -35,6 +41,9 @@ public class AdmissionApplicationService {
     private final StatusRepository statusRepository;
     private final UserRepository  userRepository;
     private final EmailService emailService;
+    private final PersonRepository personRepository;
+    private final AdmissionChargeRepository admissionChargeRepository;
+    private final PaymentConceptAmountRepository paymentConceptAmountRepository;
 
     @Transactional
     public Map<String, Object> listAdmissionApplications(
@@ -108,6 +117,9 @@ public class AdmissionApplicationService {
             throw new IllegalStateException("La solicitud no puede ser aprobada en su estado actual: " + app.getStatus());
         }
 
+        PaymentConceptAmount paymentConceptAmount = paymentConceptAmountRepository.findByGradeIdAndCampusIdAndCampusBranchId(app.getAcademicGrade().getId(), app.getCampusBranch().getCampusId(), app.getCampusBranch().getId())
+                .orElseThrow(() -> new IllegalStateException("La solicitud no puede ser aprobada debido a que no existe un concepto de pago activo para este grado."));
+
         StatusEntity status = statusRepository.findByCode(StatusConstants.APPROVED)
                 .orElseThrow(() -> new ResourceNotFoundException("Status not found", ErrorCode.NOT_FOUND));
 
@@ -139,6 +151,31 @@ public class AdmissionApplicationService {
                 emailSent = false;
             }
         }
+
+        StatusEntity statusPending = statusRepository.findByCode(StatusConstants.PENDING)
+                .orElseThrow(() -> new ResourceNotFoundException("Status not found", ErrorCode.NOT_FOUND));
+
+        PersonEntity student = new PersonEntity();
+        student.setTenantId(app.getTenantId());
+        student.setPersonTypeId(UUID.fromString("889c17e9-bd37-4522-a790-7dc5c0a148c6"));
+        student.setFirstName(app.getAspirantFirstName());
+        student.setLastName(app.getAspirantLastName());
+        student.setDocumentType(String.valueOf(app.getAspirantDocumentType().getId()));
+        student.setDocumentNumber(app.getAspirantDocumentNumber());
+        student.setIsActive(false);
+        student.setStatus(statusPending);
+        student.setDateOfBirth(app.getAspirantDateOfBirth());
+        personRepository.save(student);
+
+        AdmissionCharge charge = new AdmissionCharge();
+        charge.setTenantId(app.getTenantId());
+        charge.setAdmissionApplication(app);
+        charge.setPaymentConceptAmount(paymentConceptAmount);
+        charge.setStudent(student);
+        charge.setStatus(statusPending);
+        charge.setCreatedAt(OffsetDateTime.now());
+        charge.setCreatedBy(user);
+        admissionChargeRepository.save(charge);
 
         ApproveAdmissionApplicationResponseDTO response = new ApproveAdmissionApplicationResponseDTO();
         response.setApplicationId(app.getId());

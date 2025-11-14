@@ -45,7 +45,7 @@ public class PaymentConcept {
     @JoinColumn(name = "purpose_id", nullable = false)
     private PaymentPurposeDict paymentPurpose;
 
-    @OneToMany(mappedBy = "paymentConcept", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OneToMany(mappedBy = "paymentConcept")
     private List<PaymentConceptAmount> amounts;
 
     @ManyToOne(fetch = FetchType.LAZY)

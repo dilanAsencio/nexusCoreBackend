@@ -16,8 +16,19 @@ public class PaymentConceptListResponseDto {
     private LocalDate paymentUntil;
     private Boolean isActive;
     private Boolean isVigente;
-    private Integer gradesCount;
-    private AmountRangeDto amountsRange;
+    private UUID statusId;
+    private String statusName;
+    private UUID paymentPurposeId;
+    private String paymentPurposeName;
+    private String amount;
+    private UUID gradeId;
+    private String gradeName;
+    private UUID campusId;
+    private String campusName;
+    private UUID campusBranchId;
+    private String campusBranchName;
+//    private Integer gradesCount;
+//    private AmountRangeDto amountsRange;
     private OffsetDateTime createdAt;
 
     @Getter @Setter @NoArgsConstructor @AllArgsConstructor @Builder

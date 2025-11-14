@@ -31,10 +31,16 @@ public class PaymentConceptRequestDTO {
     @NotNull
     private LocalDate paymentUntil;
 
+    @NotNull(message = "El colegio es obligatorio")
+    private UUID campusId;
+
+    @NotNull(message = "La sede  es obligatorio")
+    private UUID campusBranchId;
+
     @NotNull
     @Size(min = 1, message = "Debe configurar al menos un grado")
     @Valid
-    private List<PaymentConceptAmountRequestDTO  > amounts;
+    private List<PaymentConceptAmountRequestDTO> amounts;
 
     private boolean isActive = true;
 }

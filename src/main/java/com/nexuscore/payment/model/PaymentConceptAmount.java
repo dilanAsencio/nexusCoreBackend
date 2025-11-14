@@ -1,6 +1,9 @@
 package com.nexuscore.payment.model;
 
 import com.nexuscore.academic.model.AcademicGrade;
+import com.nexuscore.academic.model.Campus;
+import com.nexuscore.academic.model.CampusBranch;
+import com.nexuscore.common.model.StatusEntity;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.GenericGenerator;
@@ -35,4 +38,19 @@ public class PaymentConceptAmount {
 
     @Column(nullable = false, length = 10)
     private String currency = "COP";
+
+    @Column(name = "is_active", nullable = false)
+    private boolean isActive = true;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "status_id")
+    private StatusEntity status;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "campus_id")
+    private Campus campus;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "campus_branch_id")
+    private CampusBranch campusBranch;
 }
