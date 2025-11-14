@@ -92,7 +92,6 @@ public class TenantBranchCacheService {
                 c.gender AS campus_gender,
                 c.languages AS campus_languages,
                 c.religion AS campus_religion,
-                c.calendar_type AS campus_calendar_type,
                 c.max_students AS campus_max_students,
                 c.branch_count AS campus_branch_count,
                 COALESCE(
@@ -181,7 +180,6 @@ public class TenantBranchCacheService {
                 c.gender AS campus_gender,
                 c.languages AS campus_languages,
                 c.religion AS campus_religion,
-                c.calendar_type AS campus_calendar_type,
                 c.max_students AS campus_max_students,
                 c.branch_count AS campus_branch_count,
                 COALESCE(
@@ -275,7 +273,6 @@ public class TenantBranchCacheService {
                 c.gender AS campus_gender,
                 c.languages AS campus_languages,
                 c.religion AS campus_religion,
-                c.calendar_type AS campus_calendar_type,
                 c.max_students AS campus_max_students,
                 c.branch_count AS campus_branch_count,
                 COALESCE(

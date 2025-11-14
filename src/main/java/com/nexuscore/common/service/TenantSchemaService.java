@@ -160,7 +160,6 @@ public class TenantSchemaService {
                     gender VARCHAR(50),
                     languages TEXT[],
                     religion VARCHAR(100),
-                    calendar_type VARCHAR(50),
                     mission TEXT,
                     vision TEXT,
                     logo_url VARCHAR(512),
