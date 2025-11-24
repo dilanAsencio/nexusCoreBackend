@@ -34,8 +34,7 @@ import java.util.UUID;
                   columnList = "tenant_id, campus_branch_id, code", unique = true),
            @Index(name = "idx_academic_level_tenant", columnList = "tenant_id"),
            @Index(name = "idx_academic_level_branch", columnList = "campus_branch_id"),
-           @Index(name = "idx_academic_level_active", columnList = "is_active"),
-           @Index(name = "idx_academic_level_periodo_academico", columnList = "periodo_academico")
+           @Index(name = "idx_academic_level_active", columnList = "is_active")
        })
 @EntityListeners(AuditingEntityListener.class)
 @Data
@@ -67,9 +66,6 @@ public class AcademicLevel {
 
     @Column(name = "level_order", nullable = false)
     private Integer levelOrder;
-
-    @Column(name = "periodo_academico", length = 100)
-    private String periodoAcademico;
 
     @Column(name = "status", length = 50)
     @Builder.Default

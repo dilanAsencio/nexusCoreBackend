@@ -564,7 +564,7 @@ public class AcademicGradeService {
     /**
      * Searches academic grades by custom field value
      * 
-     * @param jsonPath JSON path to the custom field (e.g., "$.periodo_academico")
+     * @param jsonPath JSON path to the custom field (e.g., "$.custom_field_name")
      * @param value Value to search for
      * @param academicLevelId Optional academic level ID to filter by
      * @param pageable Pagination parameters

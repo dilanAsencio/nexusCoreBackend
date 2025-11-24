@@ -30,9 +30,6 @@ public class AcademicLevelUpdateDto {
     @Size(max = 1000, message = "Description must not exceed 1000 characters")
     private String description;
 
-    @Size(max = 100, message = "Periodo académico must not exceed 100 characters")
-    private String periodoAcademico;
-
     @Min(value = 0, message = "Minimum age must be at least 0")
     @Max(value = 25, message = "Minimum age cannot exceed 25")
     private Integer minAge;

@@ -82,7 +82,6 @@ public class AcademicLevelService {
                 .description(createDto.getSanitizedDescription())
                 .code(createDto.getSanitizedCode())
                 .levelOrder(levelOrder)
-                .periodoAcademico(createDto.getSanitizedPeriodoAcademico())
                 .status(createDto.getStatus() != null ? createDto.getStatus() : "active")
                 .isActive(true)
                 .customFields(createDto.getCustomFields())
@@ -235,33 +234,6 @@ public class AcademicLevelService {
     }
 
     /**
-     * Searches academic levels by periodo academico
-     * 
-     * @param periodoAcademico Periodo academico to search for
-     * @param campusBranchId Optional campus branch ID to filter by
-     * @param pageable Pagination parameters
-     * @return Page of academic level responses
-     */
-    @Transactional(readOnly = true)
-    public Page<AcademicLevelResponseDto> searchAcademicLevelsByPeriodoAcademico(String periodoAcademico, UUID campusBranchId, Pageable pageable) {
-        UUID tenantId = TenantContext.getTenantId();
-        if (tenantId == null) {
-            throw new BusinessException("No se pudo resolver el tenant desde la request");
-        }
-
-        log.debug("Searching academic levels by periodo academico: '{}' for campus branch: {} in tenant: {}", periodoAcademico, campusBranchId, tenantId);
-        
-        Page<AcademicLevel> academicLevels;
-        if (campusBranchId != null) {
-            academicLevels = academicLevelRepository.findByPeriodoAcademicoAndCampusBranchIdAndTenantIdAndIsActiveTrue(periodoAcademico, campusBranchId, tenantId, pageable);
-        } else {
-            academicLevels = academicLevelRepository.findByPeriodoAcademicoAndTenantIdAndIsActiveTrue(periodoAcademico, tenantId, pageable);
-        }
-
-        return academicLevels.map(this::mapToResponseDto);
-    }
-
-    /**
      * Updates an existing academic level
      * 
      * @param id Academic level ID
@@ -336,7 +308,7 @@ public class AcademicLevelService {
     /**
      * Searches academic levels by custom field value
      * 
-     * @param jsonPath JSON path to the custom field (e.g., "$.periodo_academico")
+     * @param jsonPath JSON path to the custom field (e.g., "$.custom_field_name")
      * @param value Value to search for
      * @param campusBranchId Optional campus branch ID to filter by
      * @param pageable Pagination parameters
@@ -499,9 +471,6 @@ public class AcademicLevelService {
         if (updateDto.getDescription() != null) {
             academicLevel.setDescription(updateDto.getDescription());
         }
-        if (updateDto.getPeriodoAcademico() != null) {
-            academicLevel.setPeriodoAcademico(updateDto.getPeriodoAcademico());
-        }
         if (updateDto.getGradeOrder() != null) {
             academicLevel.setLevelOrder(updateDto.getGradeOrder());
         }
@@ -564,13 +533,6 @@ public class AcademicLevelService {
                 "placeholder", "Orden de aparición (se auto-asigna si no se especifica)"
             ),
             Map.of(
-                "name", "periodoAcademico",
-                "label", "Período Académico",
-                "type", "text",
-                "required", false,
-                "placeholder", "Ej: 2024-2025, Primer Semestre"
-            ),
-            Map.of(
                 "name", "status",
                 "label", "Estado",
                 "type", "select",
@@ -622,10 +584,6 @@ public class AcademicLevelService {
                 "levelOrder", Map.of(
                     "min", 1,
                     "type", "number"
-                ),
-                "periodoAcademico", Map.of(
-                    "maxLength", 100,
-                    "type", "text"
                 )
             )
         );
@@ -680,7 +638,6 @@ public class AcademicLevelService {
                 .description(academicLevel.getDescription())
                 .code(academicLevel.getCode())
                 .levelOrder(academicLevel.getLevelOrder())
-                .periodoAcademico(academicLevel.getPeriodoAcademico())
                 .status(academicLevel.getStatus())
                 .isActive(academicLevel.getIsActive())
                 .customFields(academicLevel.getCustomFields())

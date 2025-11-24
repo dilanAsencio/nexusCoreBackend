@@ -338,7 +338,7 @@ public interface AcademicLevelRepository extends JpaRepository<AcademicLevel, UU
      * Searches academic levels by custom field value using JSON path
      * 
      * @param tenantId Tenant ID
-     * @param jsonPath JSON path to the custom field (e.g., "$.periodo_academico")
+     * @param jsonPath JSON path to the custom field (e.g., "$.custom_field_name")
      * @param value Value to search for
      * @param pageable Pagination parameters
      * @return Page of academic levels matching the custom field criteria
@@ -357,7 +357,7 @@ public interface AcademicLevelRepository extends JpaRepository<AcademicLevel, UU
      * 
      * @param campusBranchId Campus branch ID
      * @param tenantId Tenant ID
-     * @param jsonPath JSON path to the custom field (e.g., "$.periodo_academico")
+     * @param jsonPath JSON path to the custom field (e.g., "$.custom_field_name")
      * @param value Value to search for
      * @param pageable Pagination parameters
      * @return Page of academic levels matching the custom field criteria
@@ -372,29 +372,4 @@ public interface AcademicLevelRepository extends JpaRepository<AcademicLevel, UU
                                                         @Param("jsonPath") String jsonPath, 
                                                         @Param("value") String value, 
                                                         Pageable pageable);
-
-    // ==========================================
-    // PERIODO ACADEMICO QUERIES
-    // ==========================================
-
-    /**
-     * Finds academic levels by periodo academico
-     * 
-     * @param periodoAcademico Periodo academico to search for
-     * @param tenantId Tenant ID
-     * @param pageable Pagination parameters
-     * @return Page of academic levels
-     */
-    Page<AcademicLevel> findByPeriodoAcademicoAndTenantIdAndIsActiveTrue(String periodoAcademico, UUID tenantId, Pageable pageable);
-
-    /**
-     * Finds academic levels by periodo academico within a campus branch
-     * 
-     * @param periodoAcademico Periodo academico to search for
-     * @param campusBranchId Campus branch ID
-     * @param tenantId Tenant ID
-     * @param pageable Pagination parameters
-     * @return Page of academic levels
-     */
-    Page<AcademicLevel> findByPeriodoAcademicoAndCampusBranchIdAndTenantIdAndIsActiveTrue(String periodoAcademico, UUID campusBranchId, UUID tenantId, Pageable pageable);
 }

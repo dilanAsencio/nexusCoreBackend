@@ -323,47 +323,6 @@ public class AcademicLevelController {
     }
 
     /**
-     * Searches academic levels by periodo academico
-     * 
-     * @param periodoAcademico Periodo academico to search for
-     * @param campusBranchId Optional campus branch ID to filter by
-     * @param page Page number (default: 0)
-     * @param size Page size (default: 20)
-     * @return Page of academic level responses
-     */
-    @GetMapping("/search/periodo-academico")
-    @PreAuthorize("hasRole('ADMIN') or hasAuthority('ACADEMIC_LEVEL_READ')")
-    @Operation(
-        summary = "Search Academic Levels by Periodo Academico",
-        description = "Searches academic levels by periodo academico with optional campus branch filtering"
-    )
-    @ApiResponses(value = {
-        @io.swagger.v3.oas.annotations.responses.ApiResponse(
-            responseCode = "200",
-            description = "Search results retrieved successfully",
-            content = @Content(schema = @Schema(implementation = Page.class))
-        ),
-        @io.swagger.v3.oas.annotations.responses.ApiResponse(
-            responseCode = "403",
-            description = "Access denied",
-            content = @Content(schema = @Schema(implementation = ApiResponse.class))
-        )
-    })
-    public ResponseEntity<Page<AcademicLevelResponseDto>> searchAcademicLevelsByPeriodoAcademico(
-            @Parameter(description = "Periodo academico to search for") @RequestParam String periodoAcademico,
-            @Parameter(description = "Optional campus branch ID to filter by") @RequestParam(required = false) UUID campusBranchId,
-            @Parameter(description = "Page number (0-based)") @RequestParam(defaultValue = "0") int page,
-            @Parameter(description = "Page size") @RequestParam(defaultValue = "20") int size) {
-        
-        log.debug("Searching academic levels by periodo academico: '{}' for campus branch: {} - page: {}, size: {}", 
-                 periodoAcademico, campusBranchId, page, size);
-        
-        Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.ASC, "levelOrder"));
-        Page<AcademicLevelResponseDto> response = academicLevelService.searchAcademicLevelsByPeriodoAcademico(periodoAcademico, campusBranchId, pageable);
-        return ResponseEntity.ok(response);
-    }
-
-    /**
      * Updates an existing academic level
      * 
      * @param id Academic level ID

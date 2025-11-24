@@ -443,7 +443,7 @@ public interface AcademicGradeRepository extends JpaRepository<AcademicGrade, UU
      * Searches academic grades by custom field value using JSON path
      * 
      * @param tenantId Tenant ID
-     * @param jsonPath JSON path to the custom field (e.g., "$.periodo_academico")
+     * @param jsonPath JSON path to the custom field (e.g., "$.custom_field_name")
      * @param value Value to search for
      * @param pageable Pagination parameters
      * @return Page of academic grades matching the custom field criteria
@@ -462,7 +462,7 @@ public interface AcademicGradeRepository extends JpaRepository<AcademicGrade, UU
      * 
      * @param academicLevelId Academic level ID
      * @param tenantId Tenant ID
-     * @param jsonPath JSON path to the custom field (e.g., "$.periodo_academico")
+     * @param jsonPath JSON path to the custom field (e.g., "$.custom_field_name")
      * @param value Value to search for
      * @param pageable Pagination parameters
      * @return Page of academic grades matching the custom field criteria

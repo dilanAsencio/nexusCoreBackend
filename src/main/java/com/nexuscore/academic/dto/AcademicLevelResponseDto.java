@@ -32,7 +32,6 @@ public class AcademicLevelResponseDto {
     private String description;
     private String code;
     private Integer levelOrder;
-    private String periodoAcademico;
     private String status;
     private Boolean isActive;
     private LocalDateTime createdAt;

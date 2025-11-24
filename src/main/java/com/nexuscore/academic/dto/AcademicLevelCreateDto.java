@@ -45,9 +45,6 @@ public class AcademicLevelCreateDto {
     @Positive(message = "El orden del nivel debe ser un número positivo")
     private Integer levelOrder;
 
-    @Size(max = 100, message = "El período académico no puede exceder 100 caracteres")
-    private String periodoAcademico;
-
     @Size(max = 50, message = "El estado no puede exceder 50 caracteres")
     private String status;
 
@@ -94,14 +91,5 @@ public class AcademicLevelCreateDto {
      */
     public String getSanitizedDescription() {
         return description != null ? description.trim() : null;
-    }
-
-    /**
-     * Gets a sanitized version of the periodo academico
-     * 
-     * @return Trimmed periodo academico or null
-     */
-    public String getSanitizedPeriodoAcademico() {
-        return periodoAcademico != null ? periodoAcademico.trim() : null;
     }
 }
