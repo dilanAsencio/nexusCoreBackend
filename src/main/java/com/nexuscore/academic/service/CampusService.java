@@ -43,6 +43,7 @@ public class CampusService {
     private final CustomAttributeService customAttributeService;
     private final TerritoryService territoryService;
     private final StatusRepository statusRepository;
+    private final InternationalProgramService internationalProgramService;
 
     @Transactional
     public CampusResponseDto createCampus(CampusCreateDto createDto) {
@@ -402,6 +403,10 @@ public class CampusService {
 
         String status = determineStatus(campus, enrollmentPercentage);
 
+        // Load international programs for this campus
+        List<com.nexuscore.academic.dto.international.InternationalProgramPublicDto> internationalPrograms = 
+                loadInternationalPrograms(campus.getId(), campus.getTenantId());
+
         return CampusResponseDto.builder()
                 .id(campus.getId())
                 .tenantId(campus.getTenantId())
@@ -432,6 +437,7 @@ public class CampusService {
                 .enrollmentPercentage(enrollmentPercentage)
                 .status(status)
                 .branchNames(branchNames)
+                .internationalPrograms(internationalPrograms)
                 .build();
     }
 
@@ -525,5 +531,18 @@ public class CampusService {
             return "ACTIVE";
         }
         return "LOW_ENROLLMENT";
+    }
+
+    /**
+     * Loads international programs for a campus
+     */
+    private List<com.nexuscore.academic.dto.international.InternationalProgramPublicDto> loadInternationalPrograms(
+            UUID campusId, UUID tenantId) {
+        try {
+            return internationalProgramService.findPublicProgramsByCampus(campusId, tenantId);
+        } catch (Exception e) {
+            log.warn("Error loading international programs for campus {}: {}", campusId, e.getMessage());
+            return new ArrayList<>();
+        }
     }
 }

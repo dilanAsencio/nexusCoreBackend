@@ -126,4 +126,8 @@ public class CampusResponseDto {
     @Schema(description = "Status code", example = "ACTIVE")
     @JsonProperty("status_code")
     private String statusCode;
+
+    @Schema(description = "Lista de programas internacionales del campus")
+    @JsonProperty("international_programs")
+    private List<com.nexuscore.academic.dto.international.InternationalProgramPublicDto> internationalPrograms;
 }

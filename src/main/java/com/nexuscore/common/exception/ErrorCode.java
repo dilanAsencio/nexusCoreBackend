@@ -41,7 +41,23 @@ public enum ErrorCode {
     AUTH_003("AUTH_003", "Sin permisos suficientes", HttpStatus.FORBIDDEN),
     
     INTERNAL_ERROR("INTERNAL_ERROR", "Error interno del servidor", HttpStatus.INTERNAL_SERVER_ERROR),
-    NOT_FOUND("NOT_FOUND", "Recurso no encontrado", HttpStatus.NOT_FOUND);
+    NOT_FOUND("NOT_FOUND", "Recurso no encontrado", HttpStatus.NOT_FOUND),
+    
+    // International Program Error Codes
+    INTERNATIONAL_PROGRAM_001("INTERNATIONAL_PROGRAM_001", "Ya existe un programa internacional con el mismo tipo y nivel para este campus", HttpStatus.CONFLICT),
+    INTERNATIONAL_PROGRAM_002("INTERNATIONAL_PROGRAM_002", "Programa internacional no encontrado", HttpStatus.NOT_FOUND),
+    INTERNATIONAL_PROGRAM_003("INTERNATIONAL_PROGRAM_003", "No se puede eliminar el programa internacional porque tiene dependencias", HttpStatus.CONFLICT),
+    INTERNATIONAL_PROGRAM_004("INTERNATIONAL_PROGRAM_004", "El orden de visualización ya está en uso para este campus", HttpStatus.CONFLICT),
+    INTERNATIONAL_PROGRAM_005("INTERNATIONAL_PROGRAM_005", "El campus no pertenece al tenant actual", HttpStatus.FORBIDDEN),
+    
+    // Program Type Dictionary Error Codes
+    PROGRAM_TYPE_001("PROGRAM_TYPE_001", "Ya existe un tipo de programa con el código especificado", HttpStatus.CONFLICT),
+    PROGRAM_TYPE_002("PROGRAM_TYPE_002", "Tipo de programa no encontrado", HttpStatus.NOT_FOUND),
+    
+    // Certification Level Dictionary Error Codes
+    CERTIFICATION_LEVEL_001("CERTIFICATION_LEVEL_001", "Ya existe un nivel de certificación con el código especificado para este tipo de programa", HttpStatus.CONFLICT),
+    CERTIFICATION_LEVEL_002("CERTIFICATION_LEVEL_002", "Nivel de certificación no encontrado", HttpStatus.NOT_FOUND),
+    CERTIFICATION_LEVEL_003("CERTIFICATION_LEVEL_003", "El nivel de certificación no pertenece al tipo de programa especificado", HttpStatus.BAD_REQUEST);
     
     private final String code;
     private final String message;

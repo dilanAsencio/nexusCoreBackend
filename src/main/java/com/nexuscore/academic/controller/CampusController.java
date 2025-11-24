@@ -3,7 +3,11 @@ package com.nexuscore.academic.controller;
 import com.nexuscore.academic.dto.CampusCreateDto;
 import com.nexuscore.academic.dto.CampusUpdateDto;
 import com.nexuscore.academic.dto.CampusResponseDto;
+import com.nexuscore.academic.dto.international.InternationalProgramBatchCreateDto;
+import com.nexuscore.academic.dto.international.InternationalProgramResponseDto;
 import com.nexuscore.academic.service.CampusService;
+import com.nexuscore.academic.service.InternationalProgramService;
+import com.nexuscore.common.dto.GenericResponse;
 import com.nexuscore.common.exception.ApiResponse;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -38,6 +42,7 @@ import java.util.UUID;
 public class CampusController {
 
     private final CampusService campusService;
+    private final InternationalProgramService internationalProgramService;
 
     @PostMapping
     @Operation(summary = "Create new campus", description = "Creates a new campus (college) with business validations")
@@ -291,5 +296,49 @@ public class CampusController {
         Map<String, Object> statistics = campusService.getCampusStatisticsByTerritory();
         
         return ResponseEntity.ok(ApiResponse.success("Territory statistics retrieved successfully", statistics));
+    }
+
+    @PostMapping("/{campusId}/international-programs/batch")
+    @PreAuthorize("hasAuthority('INTERNATIONAL_PROGRAM:CREATE') or hasRole('ADMIN')")
+    @Operation(
+            summary = "Agregar múltiples programas internacionales a un campus",
+            description = "Endpoint para el Step 3 del wizard de creación de campus. Permite agregar múltiples programas internacionales en una sola petición."
+    )
+    @ApiResponses(value = {
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                    responseCode = "201",
+                    description = "Programas internacionales creados exitosamente"
+            ),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                    responseCode = "400",
+                    description = "Datos inválidos"
+            ),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                    responseCode = "404",
+                    description = "Campus no encontrado"
+            ),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                    responseCode = "403",
+                    description = "No autorizado"
+            )
+    })
+    public ResponseEntity<GenericResponse<java.util.List<InternationalProgramResponseDto>>> addInternationalProgramsToCampus(
+            @Parameter(description = "ID del campus") @PathVariable UUID campusId,
+            @Valid @RequestBody java.util.List<com.nexuscore.academic.dto.international.InternationalProgramCreateDto> programs,
+            Authentication auth) {
+        
+        log.info("Adding {} international programs to campus {} by user: {}", 
+                programs.size(), campusId, auth.getName());
+        
+        InternationalProgramBatchCreateDto batchDto = InternationalProgramBatchCreateDto.builder()
+                .campusId(campusId)
+                .programs(programs)
+                .build();
+        
+        java.util.List<InternationalProgramResponseDto> response = 
+                internationalProgramService.batchCreateInternationalPrograms(batchDto);
+        
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(GenericResponse.success("Programas internacionales agregados exitosamente", response));
     }
 }
