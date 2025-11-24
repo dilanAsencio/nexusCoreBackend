@@ -14,6 +14,9 @@ import com.nexuscore.common.exception.ErrorCode;
 import com.nexuscore.common.exception.ResourceNotFoundException;
 import com.nexuscore.common.service.TenantContextService;
 import com.nexuscore.common.service.CustomAttributeService;
+import com.nexuscore.common.service.TerritoryService;
+import com.nexuscore.common.repository.StatusRepository;
+import com.nexuscore.common.model.StatusEntity;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -43,6 +46,8 @@ public class CampusBranchService {
     private final CustomAttributeService customAttributeService;
     private final AcademicLevelRepository academicLevelRepository;
     private final AcademicGradeRepository academicGradeRepository;
+    private final TerritoryService territoryService;
+    private final StatusRepository statusRepository;
 
     @Transactional
     public BranchResponseDto createBranch(UUID campusId, BranchCreateDto createDto) {
@@ -53,6 +58,18 @@ public class CampusBranchService {
         Campus campus = validateCampusExists(campusId, tenantId);
 
         validateBranchNameUniqueness(createDto.getName(), campusId, null);
+
+        // Validate territory if provided
+        if (createDto.getTerritoryId() != null) {
+            territoryService.validateTerritoryExistsAndActiveById(createDto.getTerritoryId());
+        }
+
+        // Validate status exists
+        statusRepository.findById(createDto.getStatusId())
+                .orElseThrow(() -> {
+                    log.warn("Status not found with ID: {}", createDto.getStatusId());
+                    return new ResourceNotFoundException("Status with ID '" + createDto.getStatusId() + "' not found", ErrorCode.NOT_FOUND);
+                });
 
         CampusBranch branch = CampusBranch.builder()
                 .campusId(campusId)
@@ -73,6 +90,8 @@ public class CampusBranchService {
                 .hasGreenZones(createDto.getHasGreenZones() != null ? createDto.getHasGreenZones() : false)
                 .hasLaboratory(createDto.getHasLaboratory() != null ? createDto.getHasLaboratory() : false)
                 .hasSportsZones(createDto.getHasSportsZones() != null ? createDto.getHasSportsZones() : false)
+                .territoryId(createDto.getTerritoryId())
+                .statusId(createDto.getStatusId())
                 .isActive(true)
                 .createdAt(LocalDateTime.now())
                 .updatedAt(LocalDateTime.now())
@@ -136,6 +155,20 @@ public class CampusBranchService {
         if (StringUtils.hasText(updateDto.getName()) &&
                 !updateDto.getName().equalsIgnoreCase(branch.getName())) {
             validateBranchNameUniqueness(updateDto.getName(), campusId, branchId);
+        }
+
+        // Validate territory if provided
+        if (updateDto.getTerritoryId() != null) {
+            territoryService.validateTerritoryExistsAndActiveById(updateDto.getTerritoryId());
+        }
+
+        // Validate status if provided
+        if (updateDto.getStatusId() != null) {
+            statusRepository.findById(updateDto.getStatusId())
+                    .orElseThrow(() -> {
+                        log.warn("Status not found with ID: {}", updateDto.getStatusId());
+                        return new ResourceNotFoundException("Status with ID '" + updateDto.getStatusId() + "' not found", ErrorCode.NOT_FOUND);
+                    });
         }
 
         updateBranchFields(branch, updateDto);
@@ -438,6 +471,12 @@ public class CampusBranchService {
         if (updateDto.getIsActive() != null) {
             branch.setActive(updateDto.getIsActive());
         }
+        if (updateDto.getTerritoryId() != null) {
+            branch.setTerritoryId(updateDto.getTerritoryId());
+        }
+        if (updateDto.getStatusId() != null) {
+            branch.setStatusId(updateDto.getStatusId());
+        }
     }
 
     private BranchResponseDto mapToResponseDto(CampusBranch branch, Campus campus) {
@@ -480,6 +519,11 @@ public class CampusBranchService {
                 .hasGreenZones(branch.isHasGreenZones())
                 .hasLaboratory(branch.isHasLaboratory())
                 .hasSportsZones(branch.isHasSportsZones())
+                .territoryId(branch.getTerritoryId())
+                .territoryCode(branch.getTerritoryEntity() != null ? branch.getTerritoryEntity().getTerritoryCode() : null)
+                .territoryName(branch.getTerritoryEntity() != null ? branch.getTerritoryEntity().getTerritoryName() : null)
+                .statusId(branch.getStatusId())
+                .statusCode(branch.getStatus() != null ? branch.getStatus().getCode() : null)
                 .isActive(branch.isActive())
                 .createdAt(branch.getCreatedAt())
                 .updatedAt(branch.getUpdatedAt())

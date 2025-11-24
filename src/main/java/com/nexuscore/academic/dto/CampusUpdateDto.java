@@ -84,4 +84,12 @@ public class CampusUpdateDto {
     @Schema(description = "Active status", example = "true")
     @JsonProperty("is_active")
     private Boolean isActive;
+
+    @Schema(description = "Territory ID referencing public.territories(id)", example = "123e4567-e89b-12d3-a456-426614174000")
+    @JsonProperty("territory_id")
+    private java.util.UUID territoryId;
+
+    @Schema(description = "Status ID referencing public.status(id)", example = "123e4567-e89b-12d3-a456-426614174000")
+    @JsonProperty("status_id")
+    private java.util.UUID statusId;
 }

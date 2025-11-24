@@ -4,6 +4,7 @@ import com.nexuscore.academic.dto.CampusCreateDto;
 import com.nexuscore.academic.dto.CampusUpdateDto;
 import com.nexuscore.academic.dto.CampusResponseDto;
 import com.nexuscore.academic.model.Campus;
+import com.nexuscore.academic.model.CampusBranch;
 import com.nexuscore.academic.repository.CampusRepository;
 import com.nexuscore.academic.repository.CampusBranchRepository;
 import com.nexuscore.common.exception.BusinessException;
@@ -11,8 +12,10 @@ import com.nexuscore.common.exception.ErrorCode;
 import com.nexuscore.common.exception.ResourceNotFoundException;
 import com.nexuscore.common.service.TenantContextService;
 import com.nexuscore.common.service.CustomAttributeService;
+import com.nexuscore.common.service.TerritoryService;
+import com.nexuscore.common.repository.StatusRepository;
+import com.nexuscore.common.model.StatusEntity;
 
-import jakarta.validation.constraints.Pattern;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.cache.annotation.Cacheable;
@@ -38,6 +41,8 @@ public class CampusService {
     private final CampusBranchRepository campusBranchRepository;
     private final TenantContextService tenantContextService;
     private final CustomAttributeService customAttributeService;
+    private final TerritoryService territoryService;
+    private final StatusRepository statusRepository;
 
     @Transactional
     public CampusResponseDto createCampus(CampusCreateDto createDto) {
@@ -50,6 +55,18 @@ public class CampusService {
         if (createDto.getCustomFields() != null) {
             customAttributeService.validateCustomFields("campus", createDto.getCustomFields(), tenantId);
         }
+
+        // Validate territory if provided
+        if (createDto.getTerritoryId() != null) {
+            territoryService.validateTerritoryExistsAndActiveById(createDto.getTerritoryId());
+        }
+
+        // Validate status exists
+        statusRepository.findById(createDto.getStatusId())
+                .orElseThrow(() -> {
+                    log.warn("Status not found with ID: {}", createDto.getStatusId());
+                    return new ResourceNotFoundException("Status with ID '" + createDto.getStatusId() + "' not found", ErrorCode.NOT_FOUND);
+                });
 
         Campus campus = Campus.builder()
                 .tenantId(tenantId)
@@ -68,6 +85,8 @@ public class CampusService {
                 .vision(createDto.getVision())
                 .logoUrl(createDto.getLogoUrl())
                 .customFields(createDto.getCustomFields())
+                .territoryId(createDto.getTerritoryId())
+                .statusId(createDto.getStatusId())
                 .isActive(true)
                 .createdAt(LocalDateTime.now())
                 .updatedAt(LocalDateTime.now())
@@ -80,13 +99,13 @@ public class CampusService {
     }
 
     public Page<CampusResponseDto> listCampuses(Pageable pageable, String code, String name,
-            String status, String search) {
-        log.debug("Listing campuses with filters - code: {}, name: {}, status: {}, search: {}",
-                code, name, status, search);
+            String status, String search, UUID territoryId, UUID statusId) {
+        log.debug("Listing campuses with filters - code: {}, name: {}, status: {}, search: {}, territoryId: {}, statusId: {}",
+                code, name, status, search, territoryId, statusId);
 
         UUID tenantId = tenantContextService.getCurrentTenantId();
 
-        Specification<Campus> spec = createCampusSpecification(tenantId, code, name, status, search);
+        Specification<Campus> spec = createCampusSpecification(tenantId, code, name, status, search, territoryId, statusId);
         Page<Campus> campuses = campusRepository.findAll(spec, pageable);
 
         return campuses.map(this::mapToResponseDto);
@@ -123,6 +142,20 @@ public class CampusService {
 
         if (updateDto.getCustomFields() != null) {
             customAttributeService.validateCustomFields("campus", updateDto.getCustomFields(), tenantId);
+        }
+
+        // Validate territory if provided
+        if (updateDto.getTerritoryId() != null) {
+            territoryService.validateTerritoryExistsAndActiveById(updateDto.getTerritoryId());
+        }
+
+        // Validate status if provided
+        if (updateDto.getStatusId() != null) {
+            statusRepository.findById(updateDto.getStatusId())
+                    .orElseThrow(() -> {
+                        log.warn("Status not found with ID: {}", updateDto.getStatusId());
+                        return new ResourceNotFoundException("Status with ID '" + updateDto.getStatusId() + "' not found", ErrorCode.NOT_FOUND);
+                    });
         }
 
         updateCampusFields(campus, updateDto);
@@ -191,6 +224,43 @@ public class CampusService {
         return stats;
     }
 
+    public Map<String, Object> getCampusStatisticsByTerritory() {
+        log.debug("Getting campus statistics by territory");
+
+        UUID tenantId = tenantContextService.getCurrentTenantId();
+        Map<String, Object> stats = new HashMap<>();
+
+        // Get campus count by territory
+        List<Campus> campuses = campusRepository.findByTenantIdAndIsActive(tenantId, true);
+        Map<UUID, Long> byTerritoryId = campuses.stream()
+                .filter(c -> c.getTerritoryId() != null)
+                .collect(Collectors.groupingBy(
+                        Campus::getTerritoryId,
+                        Collectors.counting()));
+
+        stats.put("byTerritoryId", byTerritoryId);
+        stats.put("totalTerritories", byTerritoryId.size());
+        stats.put("campusesWithoutTerritory", campuses.stream()
+                .filter(c -> c.getTerritoryId() == null)
+                .count());
+
+        // Get branch count by territory - using query with join
+        Map<UUID, Long> branchesByTerritoryId = new HashMap<>();
+        List<Campus> allCampuses = campusRepository.findByTenantIdAndIsActive(tenantId, true);
+        for (Campus campus : allCampuses) {
+            List<CampusBranch> branches = campusBranchRepository.findByCampusId(campus.getId());
+            for (CampusBranch branch : branches) {
+                if (branch.getTerritoryId() != null) {
+                    branchesByTerritoryId.merge(branch.getTerritoryId(), 1L, Long::sum);
+                }
+            }
+        }
+
+        stats.put("branchesByTerritoryId", branchesByTerritoryId);
+
+        return stats;
+    }
+
 
     private void validateCampusCodeUniqueness(String code, UUID tenantId, UUID excludeCampusId) {
         boolean exists;
@@ -219,7 +289,7 @@ public class CampusService {
     }
 
     private Specification<Campus> createCampusSpecification(UUID tenantId, String code, String name,
-            String status, String search) {
+            String status, String search, UUID territoryId, UUID statusId) {
         return (root, query, criteriaBuilder) -> {
             List<Predicate> predicates = new ArrayList<>();
 
@@ -253,6 +323,14 @@ public class CampusService {
                         criteriaBuilder.like(criteriaBuilder.upper(root.get("legalName")), searchPattern),
                         criteriaBuilder.like(criteriaBuilder.upper(root.get("description")), searchPattern));
                 predicates.add(searchPredicate);
+            }
+
+            if (territoryId != null) {
+                predicates.add(criteriaBuilder.equal(root.get("territoryId"), territoryId));
+            }
+
+            if (statusId != null) {
+                predicates.add(criteriaBuilder.equal(root.get("statusId"), statusId));
             }
 
             return criteriaBuilder.and(predicates.toArray(new Predicate[0]));
@@ -305,6 +383,12 @@ public class CampusService {
         if (updateDto.getIsActive() != null) {
             campus.setActive(updateDto.getIsActive());
         }
+        if (updateDto.getTerritoryId() != null) {
+            campus.setTerritoryId(updateDto.getTerritoryId());
+        }
+        if (updateDto.getStatusId() != null) {
+            campus.setStatusId(updateDto.getStatusId());
+        }
     }
 
     private CampusResponseDto mapToResponseDto(Campus campus) {
@@ -336,6 +420,11 @@ public class CampusService {
                 .vision(campus.getVision())
                 .logoUrl(campus.getLogoUrl())
                 .customFields(campus.getCustomFields())
+                .territoryId(campus.getTerritoryId())
+                .territoryCode(campus.getTerritoryEntity() != null ? campus.getTerritoryEntity().getTerritoryCode() : null)
+                .territoryName(campus.getTerritoryEntity() != null ? campus.getTerritoryEntity().getTerritoryName() : null)
+                .statusId(campus.getStatusId())
+                .statusCode(campus.getStatus() != null ? campus.getStatus().getCode() : null)
                 .isActive(campus.isActive())
                 .createdAt(campus.getCreatedAt())
                 .updatedAt(campus.getUpdatedAt())

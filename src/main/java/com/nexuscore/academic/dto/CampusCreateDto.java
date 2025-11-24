@@ -83,4 +83,13 @@ public class CampusCreateDto {
     @Schema(description = "Custom fields for tenant-specific data")
     @JsonProperty("custom_fields")
     private Map<String, Object> customFields;
+
+    @Schema(description = "Territory ID referencing public.territories(id)", example = "123e4567-e89b-12d3-a456-426614174000")
+    @JsonProperty("territory_id")
+    private java.util.UUID territoryId;
+
+    @NotNull(message = "Status ID is required")
+    @Schema(description = "Status ID referencing public.status(id)", example = "123e4567-e89b-12d3-a456-426614174000", required = true)
+    @JsonProperty("status_id")
+    private java.util.UUID statusId;
 }

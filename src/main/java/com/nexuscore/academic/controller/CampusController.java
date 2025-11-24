@@ -22,6 +22,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
@@ -98,12 +99,14 @@ public class CampusController {
             @Parameter(description = "Filter by campus name") @RequestParam(required = false) String name,
             @Parameter(description = "Filter by status") @RequestParam(required = false) String status,
             @Parameter(description = "Search text") @RequestParam(required = false) String search,
+            @Parameter(description = "Filter by territory ID") @RequestParam(required = false) UUID territoryId,
+            @Parameter(description = "Filter by status ID") @RequestParam(required = false) UUID statusId,
             Authentication auth) {
         
-        log.debug("Listing campuses for user: {} with filters - code: {}, name: {}, status: {}, search: {}", 
-                auth.getName(), code, name, status, search);
+        log.debug("Listing campuses for user: {} with filters - code: {}, name: {}, status: {}, search: {}, territoryId: {}, statusId: {}", 
+                auth.getName(), code, name, status, search, territoryId, statusId);
         
-        Page<CampusResponseDto> campuses = campusService.listCampuses(pageable, code, name, status, search);
+        Page<CampusResponseDto> campuses = campusService.listCampuses(pageable, code, name, status, search, territoryId, statusId);
         
         return ResponseEntity.ok(ApiResponse.success("Campuses retrieved successfully", campuses));
     }
@@ -262,5 +265,31 @@ public class CampusController {
         Map<String, Object> statistics = campusService.getCampusStatistics();
         
         return ResponseEntity.ok(ApiResponse.success("Statistics retrieved successfully", statistics));
+    }
+
+    @GetMapping("/statistics/territories")
+    @PreAuthorize("hasAuthority('STATISTICS:VIEW')")
+    @Operation(summary = "Get campus statistics by territory", description = "Returns statistics about campuses and branches grouped by territory. Requires STATISTICS:VIEW permission.")
+    @ApiResponses(value = {
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+            responseCode = "200", 
+            description = "Statistics retrieved successfully"
+        ),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+            responseCode = "401", 
+            description = "User not authenticated"
+        ),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+            responseCode = "403", 
+            description = "Insufficient permissions - requires STATISTICS:VIEW"
+        )
+    })
+    public ResponseEntity<ApiResponse<Map<String, Object>>> getCampusStatisticsByTerritory(Authentication auth) {
+        
+        log.debug("Getting campus statistics by territory for user: {}", auth.getName());
+        
+        Map<String, Object> statistics = campusService.getCampusStatisticsByTerritory();
+        
+        return ResponseEntity.ok(ApiResponse.success("Territory statistics retrieved successfully", statistics));
     }
 }

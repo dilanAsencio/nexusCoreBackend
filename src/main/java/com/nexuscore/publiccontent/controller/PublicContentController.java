@@ -15,6 +15,9 @@ import com.nexuscore.publiccontent.service.AnalyticsService;
 import com.nexuscore.publiccontent.service.TenantBranchService;
 import com.nexuscore.publiccontent.service.TenantCampusService;
 import com.nexuscore.publiccontent.dto.TenantWithCampusesDto;
+import com.nexuscore.publiccontent.dto.TerritoryDto;
+import com.nexuscore.common.service.TerritoryService;
+import com.nexuscore.common.model.Territory;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
 import io.swagger.v3.oas.annotations.Operation;
@@ -33,6 +36,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -67,6 +71,7 @@ public class PublicContentController {
     private final AnalyticsService analyticsService;
     private final TenantBranchService tenantBranchService;
     private final TenantCampusService tenantCampusService;
+    private final TerritoryService territoryService;
 
     /**
      * Constructor for PublicContentController.
@@ -77,6 +82,7 @@ public class PublicContentController {
      * @param analyticsService service for analytics tracking
      * @param tenantBranchService service for tenant branch operations
      * @param tenantWithCampusesService service for tenant campus operations
+     * @param territoryService service for territory operations
      */
     public PublicContentController(
             PublicContentService publicContentService,
@@ -84,7 +90,8 @@ public class PublicContentController {
             TestimonialService testimonialService,
             AnalyticsService analyticsService,
             TenantBranchService tenantBranchService,
-            TenantCampusService tenantCampusService
+            TenantCampusService tenantCampusService,
+            TerritoryService territoryService
     ) {
         this.publicContentService = publicContentService;
         this.tenantDiscoveryService = tenantDiscoveryService;
@@ -92,6 +99,7 @@ public class PublicContentController {
         this.analyticsService = analyticsService;
         this.tenantBranchService = tenantBranchService;
         this.tenantCampusService = tenantCampusService;
+        this.territoryService = territoryService;
     }
 
     /**
@@ -533,5 +541,45 @@ public class PublicContentController {
             @RequestParam(name = "limit", defaultValue = "6") @Min(1) @Max(20) int limit
     ) {
         return publicContentService.findRandomTenants(limit);
+    }
+
+    /**
+     * Get available territories filtered by country code.
+     * 
+     * @param countryCode ISO country code (e.g., "CO", "MX")
+     * @return list of active territories for the country
+     */
+    @Operation(
+        summary = "Get available territories",
+        description = "Retrieves active territories (departments, provinces, states) filtered by country code. No authentication required."
+    )
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "200", description = "Successfully retrieved territories"),
+        @ApiResponse(responseCode = "400", description = "Invalid country code"),
+        @ApiResponse(responseCode = "429", description = "Rate limit exceeded")
+    })
+    @GetMapping("/territories")
+    public ResponseEntity<Map<String, List<TerritoryDto>>> getTerritories(
+            @Parameter(description = "ISO country code (e.g., CO, MX)", example = "CO")
+            @RequestParam(name = "countryCode", required = false) String countryCode
+    ) {
+        List<Territory> territories;
+        
+        if (countryCode != null && !countryCode.trim().isEmpty()) {
+            territories = territoryService.getTerritoriesByCountryCode(countryCode.toUpperCase());
+        } else {
+            territories = territoryService.getAllActiveTerritories();
+        }
+        
+        List<TerritoryDto> territoryDtos = territories.stream()
+                .map(t -> TerritoryDto.builder()
+                        .code(t.getTerritoryCode())
+                        .name(t.getTerritoryName())
+                        .type(t.getTerritoryType())
+                        .countryCode(t.getCountryCode())
+                        .build())
+                .toList();
+        
+        return ResponseEntity.ok(Map.of("territories", territoryDtos));
     }
 }

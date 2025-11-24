@@ -1,6 +1,8 @@
 package com.nexuscore.academic.model;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.nexuscore.common.model.StatusEntity;
+import com.nexuscore.common.model.Territory;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.*;
 import lombok.*;
@@ -27,7 +29,9 @@ import java.util.UUID;
     @Index(name = "idx_campus_active", columnList = "is_active"),
     @Index(name = "idx_campus_foundation_year", columnList = "foundation_year"),
     @Index(name = "idx_campus_gender", columnList = "gender"),
-    @Index(name = "idx_campus_created_at", columnList = "created_at")
+    @Index(name = "idx_campus_created_at", columnList = "created_at"),
+    @Index(name = "idx_campus_territory_id", columnList = "territory_id"),
+    @Index(name = "idx_campus_status_id", columnList = "status_id")
 })
 @Getter
 @Setter
@@ -63,6 +67,23 @@ public class Campus {
     @Column(name = "address", columnDefinition = "TEXT")
     @Size(max = 1000, message = "Address must not exceed 1000 characters")
     private String address;
+
+    @Column(name = "territory_id")
+    private UUID territoryId;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "territory_id", insertable = false, updatable = false, foreignKey = @ForeignKey(name = "fk_campus_territory_id"))
+    @JsonIgnore
+    private Territory territoryEntity;
+
+    @Column(name = "status_id", nullable = false)
+    @NotNull(message = "Status ID is required")
+    private UUID statusId;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "status_id", insertable = false, updatable = false, foreignKey = @ForeignKey(name = "fk_campus_status"))
+    @JsonIgnore
+    private StatusEntity status;
 
     @Column(name = "max_students", nullable = false)
     @NotNull(message = "Maximum students capacity is required")

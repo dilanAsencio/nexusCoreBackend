@@ -1,6 +1,8 @@
 package com.nexuscore.academic.model;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.nexuscore.common.model.StatusEntity;
+import com.nexuscore.common.model.Territory;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.*;
 import lombok.*;
@@ -30,7 +32,9 @@ import java.util.stream.Collectors;
         @Index(name = "idx_branch_department", columnList = "department"),
         @Index(name = "idx_branch_created_at", columnList = "created_at"),
         @Index(name = "idx_branch_name_campus", columnList = "name, campus_id"),
-        @Index(name = "idx_branch_location", columnList = "department, city")
+        @Index(name = "idx_branch_location", columnList = "department, city"),
+        @Index(name = "idx_branch_territory_id", columnList = "territory_id"),
+        @Index(name = "idx_branch_status_id", columnList = "status_id")
 })
 @Getter
 @Setter
@@ -98,6 +102,23 @@ public class CampusBranch {
     @Column(name = "neighborhood", length = 100)
     @Size(max = 100, message = "Neighborhood must not exceed 100 characters")
     private String neighborhood;
+
+    @Column(name = "territory_id")
+    private UUID territoryId;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "territory_id", insertable = false, updatable = false, foreignKey = @ForeignKey(name = "fk_branch_territory_id"))
+    @JsonIgnore
+    private Territory territoryEntity;
+
+    @Column(name = "status_id", nullable = false)
+    @NotNull(message = "Status ID is required")
+    private UUID statusId;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "status_id", insertable = false, updatable = false, foreignKey = @ForeignKey(name = "fk_branch_status"))
+    @JsonIgnore
+    private StatusEntity status;
 
     @Column(name = "calendar_type", length = 50)
     @Pattern(regexp = "^(SEMESTER|TRIMESTER|BIMESTER)$", message = "Calendar type must be: Semester, Trimester OR Bimester")

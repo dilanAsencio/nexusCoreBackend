@@ -94,5 +94,14 @@ public class BranchCreateDto {
     @JsonProperty("has_sports_zones")
     private Boolean hasSportsZones;
 
+    @Schema(description = "Territory ID referencing public.territories(id)", example = "123e4567-e89b-12d3-a456-426614174000")
+    @JsonProperty("territory_id")
+    private java.util.UUID territoryId;
+
+    @NotNull(message = "Status ID is required")
+    @Schema(description = "Status ID referencing public.status(id)", example = "123e4567-e89b-12d3-a456-426614174000", required = true)
+    @JsonProperty("status_id")
+    private java.util.UUID statusId;
+
     //TODO Create custom fields for branch-specific information
 }

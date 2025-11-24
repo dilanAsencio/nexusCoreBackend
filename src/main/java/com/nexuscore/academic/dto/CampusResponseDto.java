@@ -106,4 +106,24 @@ public class CampusResponseDto {
     @Schema(description = "List of branch names", example = "[\"Sede Principal\", \"Sede Norte\", \"Sede Sur\"]")
     @JsonProperty("branch_names")
     private List<String> branchNames;
+
+    @Schema(description = "Territory ID", example = "123e4567-e89b-12d3-a456-426614174000")
+    @JsonProperty("territory_id")
+    private UUID territoryId;
+
+    @Schema(description = "Territory code", example = "CUN")
+    @JsonProperty("territory_code")
+    private String territoryCode;
+
+    @Schema(description = "Territory name", example = "Cundinamarca")
+    @JsonProperty("territory_name")
+    private String territoryName;
+
+    @Schema(description = "Status ID", example = "123e4567-e89b-12d3-a456-426614174000")
+    @JsonProperty("status_id")
+    private UUID statusId;
+
+    @Schema(description = "Status code", example = "ACTIVE")
+    @JsonProperty("status_code")
+    private String statusCode;
 }
