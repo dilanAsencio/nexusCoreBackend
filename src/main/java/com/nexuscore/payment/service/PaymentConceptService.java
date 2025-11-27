@@ -71,10 +71,10 @@ public class PaymentConceptService {
         UserEntity user = userRepository.findById(userId)
                 .orElseThrow(() -> new EntityNotFoundException("Usuario no encontrado."));
 
-        paymentConceptRepository.findByTenantAndAcademicYearAndIsActiveTrue(tenantId, dto.getAcademicYear())
-                .ifPresent(prev -> {
-                    throw new IllegalStateException("Ya existe un concepto de pago activo para el año académico " + dto.getAcademicYear());
-                });
+//        paymentConceptRepository.findByTenantAndAcademicYearAndIsActiveTrue(tenantId, dto.getAcademicYear())
+//                .ifPresent(prev -> {
+//                    throw new IllegalStateException("Ya existe un concepto de pago activo para el año académico " + dto.getAcademicYear());
+//                });
 
         PaymentPurposeDict paymentPurpose = paymentPurposeDictRepository.findById(dto.getPaymentPurposeId())
                 .orElseThrow(() -> new EntityNotFoundException("Propósito de pago no encontrado."));

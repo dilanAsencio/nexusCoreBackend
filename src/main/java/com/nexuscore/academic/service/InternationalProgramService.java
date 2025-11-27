@@ -13,6 +13,8 @@ import com.nexuscore.academic.repository.CampusRepository;
 import com.nexuscore.academic.repository.CertificationLevelDictRepository;
 import com.nexuscore.academic.repository.InternationalProgramRepository;
 import com.nexuscore.academic.repository.ProgramTypeDictRepository;
+import com.nexuscore.academic.specification.InternationalProgramSpecification;
+import com.nexuscore.common.dto.SimplePageResponse;
 import com.nexuscore.common.exception.BusinessException;
 import com.nexuscore.common.exception.ErrorCode;
 import com.nexuscore.common.exception.ResourceNotFoundException;
@@ -21,6 +23,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -101,11 +104,27 @@ public class InternationalProgramService {
     }
 
     /**
-     * Finds all international programs with optional filters
+     * Finds all international programs with optional filters using JPA Specification.
+     * All filters are optional and can be combined.
+     *
+     * @param pageable             Pagination and sorting parameters
+     * @param campusId             Optional - Filter by campus
+     * @param programTypeId        Optional - Filter by program type
+     * @param certificationLevelId Optional - Filter by certification level
+     * @param isActive             Optional - Filter by active status
+     * @param isVisiblePublic      Optional - Filter by public visibility
+     * @param programName          Optional - Partial search by program name
+     * @return SimplePageResponse with filtered international programs
      */
     @Transactional(readOnly = true)
-    public Page<InternationalProgramResponseDto> findAllInternationalPrograms(
-            Pageable pageable, UUID campusId, UUID programTypeId) {
+    public SimplePageResponse<InternationalProgramResponseDto> findAllInternationalPrograms(
+            Pageable pageable,
+            UUID campusId,
+            UUID programTypeId,
+            UUID certificationLevelId,
+            Boolean isActive,
+            Boolean isVisiblePublic,
+            String programName) {
         
         UUID tenantId = TenantContext.getTenantId();
         if (tenantId == null) {
@@ -115,13 +134,30 @@ public class InternationalProgramService {
             );
         }
 
-        log.debug("Finding international programs for tenant: {}, campus: {}, programType: {}", 
-                tenantId, campusId, programTypeId);
+        log.debug("Finding international programs for tenant: {}, campusId: {}, programTypeId: {}, " +
+                "certificationLevelId: {}, isActive: {}, isVisiblePublic: {}, programName: {}", 
+                tenantId, campusId, programTypeId, certificationLevelId, isActive, isVisiblePublic, programName);
 
-        Page<InternationalProgram> programs = repository.findByTenantIdAndFilters(
-                tenantId, campusId, programTypeId, pageable);
+        Specification<InternationalProgram> spec = InternationalProgramSpecification.filterBy(
+                tenantId,
+                campusId,
+                programTypeId,
+                certificationLevelId,
+                isActive,
+                isVisiblePublic,
+                programName
+        );
 
-        return programs.map(this::mapToResponseDto);
+        Page<InternationalProgram> programs = repository.findAll(spec, pageable);
+
+        return SimplePageResponse.<InternationalProgramResponseDto>builder()
+                .content(programs.getContent().stream()
+                        .map(this::mapToResponseDto)
+                        .collect(Collectors.toList()))
+                .currentPage(programs.getNumber())
+                .totalElements(programs.getTotalElements())
+                .totalPages(programs.getTotalPages())
+                .build();
     }
 
     /**

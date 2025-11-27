@@ -106,6 +106,7 @@ secrets.yml
 keystore.p12
 *.pem
 *.key
+docs/
 
 # Database
 *.db

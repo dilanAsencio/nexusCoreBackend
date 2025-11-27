@@ -1,7 +1,7 @@
 -- =================================================================
 -- Migration V34: Create international program permissions
 -- Description: Creates permissions for international programs and dictionaries management
--- Author: NexusCore Development Team
+-- Author: Stephano Hernandez
 -- Date: 2025-01-22
 -- =================================================================
 
@@ -35,6 +35,13 @@ INSERT INTO public.permissions (name, description, resource, action, module, is_
 ('CERTIFICATION_LEVEL:VIEW', 'Ver niveles de certificación', 'certification_level_dict', 'VIEW', 'ACADEMIC', TRUE, TRUE),
 ('CERTIFICATION_LEVEL:UPDATE', 'Actualizar niveles de certificación', 'certification_level_dict', 'UPDATE', 'ACADEMIC', TRUE, TRUE),
 ('CERTIFICATION_LEVEL:DELETE', 'Eliminar niveles de certificación', 'certification_level_dict', 'DELETE', 'ACADEMIC', TRUE, TRUE)
+ON CONFLICT (module, resource, action) DO NOTHING;
+
+INSERT INTO public.permissions (name, description, resource, action, module, is_system_permission, is_active) VALUES
+('INTERNATIONAL_PROGRAM:CREATE', 'Crear programas internacionales ', 'international_program_dict', 'CREATE', 'ACADEMIC', TRUE, TRUE),
+('INTERNATIONAL_PROGRAM:VIEW', 'Ver programas internacionales ', 'international_program_dict', 'VIEW', 'ACADEMIC', TRUE, TRUE),
+('INTERNATIONAL_PROGRAM:UPDATE', 'Actualizar programas internacionales', 'international_program_dict', 'UPDATE', 'ACADEMIC', TRUE, TRUE),
+('INTERNATIONAL_PROGRAM:DELETE', 'Eliminar programas internacionales', 'international_program_dict', 'DELETE', 'ACADEMIC', TRUE, TRUE)
 ON CONFLICT (module, resource, action) DO NOTHING;
 
 -- ================================================================
@@ -123,8 +130,8 @@ SELECT
     NOW()
 FROM public.roles r
 CROSS JOIN public.permissions p
-WHERE r.name = 'SUPER_ADMIN'
-  AND (p.resource IN ('international_programs', 'program_type_dict', 'certification_level_dict')
+WHERE r.name in ('SUPER_ADMIN', 'ADMIN')
+  AND (p.resource IN ('international_programs', 'program_type_dict', 'certification_level_dict', 'international_program_dict')
        OR p.module = 'ACADEMIC')
   AND p.is_active = TRUE
   AND NOT EXISTS (

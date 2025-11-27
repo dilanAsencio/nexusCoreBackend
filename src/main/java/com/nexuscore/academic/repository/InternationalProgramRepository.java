@@ -4,6 +4,7 @@ import com.nexuscore.academic.model.InternationalProgram;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -14,13 +15,15 @@ import java.util.UUID;
 
 /**
  * Repository for InternationalProgram entity.
+ * Extends JpaSpecificationExecutor for dynamic query support.
  * 
  * @author Stephano Hernandez
  * @version 1.0
  * @since 2025-01-22
  */
 @Repository
-public interface InternationalProgramRepository extends JpaRepository<InternationalProgram, UUID> {
+public interface InternationalProgramRepository extends JpaRepository<InternationalProgram, UUID>,
+        JpaSpecificationExecutor<InternationalProgram> {
 
     // ==========================================
     // BASIC CRUD QUERIES
@@ -100,24 +103,6 @@ public interface InternationalProgramRepository extends JpaRepository<Internatio
      */
     boolean existsByCampusIdAndDisplayOrderAndTenantIdAndIdNot(
             UUID campusId, Integer displayOrder, UUID tenantId, UUID excludeId);
-
-    // ==========================================
-    // FILTERING QUERIES
-    // ==========================================
-
-    /**
-     * Finds programs filtered by campus, program type, and tenant
-     */
-    @Query("SELECT ip FROM InternationalProgram ip " +
-           "WHERE ip.tenantId = :tenantId " +
-           "AND (:campusId IS NULL OR ip.campusId = :campusId) " +
-           "AND (:programTypeId IS NULL OR ip.programTypeId = :programTypeId) " +
-           "AND ip.isActive = true")
-    Page<InternationalProgram> findByTenantIdAndFilters(
-            @Param("tenantId") UUID tenantId,
-            @Param("campusId") UUID campusId,
-            @Param("programTypeId") UUID programTypeId,
-            Pageable pageable);
 
     // ==========================================
     // STATISTICS QUERIES

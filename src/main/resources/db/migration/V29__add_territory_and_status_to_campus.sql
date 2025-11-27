@@ -1,6 +1,6 @@
 -- =================================================================
--- Migration V29: Add status_id to campus and campus_branch
--- Description: Adds status_id fields with FK to public.status.
+-- Migration V29: Add status_id and territory_id to campus and campus_branch
+-- Description: Adds status_id fields with FK to public.status and territory_id to campus with FK to public.territories.
 -- Author: Stephano Hernandez
 -- Date: 2025-11-20
 -- =================================================================
@@ -74,8 +74,32 @@ BEGIN
                 'CREATE INDEX IF NOT EXISTS idx_campus_status_id ON %I.campus(status_id);',
                 tenant_schema
             );
+
+            -- Add territory_id column
+            EXECUTE format(
+                'ALTER TABLE %I.campus ADD COLUMN IF NOT EXISTS territory_id UUID;',
+                tenant_schema
+            );
+
+            -- Add FK for territory
+            EXECUTE format(
+                'ALTER TABLE %I.campus DROP CONSTRAINT IF EXISTS fk_campus_territory_id;',
+                tenant_schema
+            );
+
+            EXECUTE format(
+                'ALTER TABLE %I.campus ADD CONSTRAINT fk_campus_territory_id
+                 FOREIGN KEY (territory_id) REFERENCES public.territories(id);',
+                tenant_schema
+            );
+
+            -- Index for territory_id
+            EXECUTE format(
+                'CREATE INDEX IF NOT EXISTS idx_campus_territory_id ON %I.campus(territory_id);',
+                tenant_schema
+            );
         EXCEPTION WHEN OTHERS THEN
-            RAISE NOTICE 'Error adding status_id to %.campus: %', tenant_schema, SQLERRM;
+            RAISE NOTICE 'Error adding status_id/territory_id to %.campus: %', tenant_schema, SQLERRM;
         END;
 
 
@@ -131,4 +155,5 @@ $$;
 
 -- Comments for documentation
 COMMENT ON COLUMN campus.status_id IS 'Status ID referencing public.status(id) for campus status management';
+COMMENT ON COLUMN campus.territory_id IS 'Territory ID referencing public.territories(id) for campus geographic location';
 COMMENT ON COLUMN campus_branch.status_id IS 'Status ID referencing public.status(id) for branch status management';
