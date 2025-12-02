@@ -1,7 +1,15 @@
 package com.nexuscore.admissions.parent.service;
 
 import com.nexuscore.admission.model.DocumentType;
+import com.nexuscore.admission.model.AdmissionDocument;
+import com.nexuscore.admission.model.AdmissionProcessDocument;
+import com.nexuscore.admission.model.AdmissionStatusHistory;
 import com.nexuscore.admission.repository.DocumentTypeRepository;
+import com.nexuscore.admission.repository.AdmissionDocumentRepository;
+import com.nexuscore.admission.repository.AdmissionProcessDocumentRepository;
+import com.nexuscore.admission.repository.AdmissionStatusHistoryRepository;
+import com.nexuscore.common.model.StatusEntity;
+import com.nexuscore.common.repository.StatusRepository;
 import com.nexuscore.admissions.parent.dto.*;
 import com.nexuscore.admissions.parent.validation.*;
 import com.nexuscore.admission.model.AdmissionApplication;
@@ -15,6 +23,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.UUID;
 
@@ -37,6 +46,10 @@ public class AdmissionApplicationUpdateService {
 
     private final AdmissionApplicationRepository applicationRepository;
     private final DocumentTypeRepository documentTypeRepository;
+    private final AdmissionDocumentRepository documentRepository;
+    private final AdmissionProcessDocumentRepository admissionProcessDocumentRepository;
+    private final StatusRepository statusRepository;
+    private final AdmissionStatusHistoryRepository statusHistoryRepository;
 
     /**
      * Actualiza una solicitud de admisión existente.
@@ -57,49 +70,98 @@ public class AdmissionApplicationUpdateService {
             UUID applicationId,
             UpdateAdmissionApplicationRequestDTO request,
             UUID currentUserId) {
-        
+
         log.info("Actualizando solicitud de admisión: {}", applicationId);
-        
+
         AdmissionApplication application = applicationRepository.findById(applicationId)
                 .orElseThrow(() -> new ResourceNotFoundException(
-                    "Solicitud de admisión no encontrada con ID: " + applicationId, 
-                    com.nexuscore.common.exception.ErrorCode.NOT_FOUND));
-        
+                        "Solicitud de admisión no encontrada con ID: " + applicationId,
+                        ErrorCode.NOT_FOUND));
+
         validateOwnership(application, currentUserId);
         validateStatus(application);
         validateTenant(application);
-        
+
+        // Si no es borrador, corre validaciones completas
         if (!Boolean.TRUE.equals(request.getSaveAsDraft())) {
             performFullValidations(request);
         }
-        
+
+        // Mapear datos del DTO a la entidad
         mapDtoToEntity(request, application);
-        
+
+        // Calcula y guarda la edad si hay fecha de nacimiento del aspirante
         if (application.getAspirantDateOfBirth() != null) {
             Integer age = AgeValidator.calculateAge(application.getAspirantDateOfBirth());
             log.debug("Edad calculada del aspirante: {} años", age);
         }
-        
-        List<String> requiredDocumentTypes = getRequiredDocumentTypes(application.getAdmissionProcess().getId());
-        List<String> uploadedDocumentTypes = getUploadedDocumentTypes(applicationId);
-        
-        Integer completionPercentage = FormCompletionValidator.calculateCompletionPercentage(
-                request, requiredDocumentTypes, uploadedDocumentTypes);
-        
-        List<String> missingFields = FormCompletionValidator.getMissingFields(
-                request, requiredDocumentTypes, uploadedDocumentTypes);
-        
+
+        // Obtener lista de documentos subidos y requeridos
+        List<AdmissionDocument> uploadedDocuments =
+                documentRepository.findByApplication_Id(application.getId());
+
+        List<AdmissionProcessDocument> requiredDocuments =
+                admissionProcessDocumentRepository.findByAdmissionProcess_IdAndIsRequiredTrue(
+                        application.getAdmissionProcess().getId());
+
+        // Mejorar el cálculo de completitud: Total y completados
+        // Usamos el mismo método, pero registramos también los campos faltantes explícitamente
+        Integer completionPercentage = 0;
+        List<String> missingFields;
+        try {
+            completionPercentage = FormCompletionValidator.calculateCompletionPercentageEntity(
+                    application, requiredDocuments, uploadedDocuments);
+
+            missingFields = FormCompletionValidator.getMissingFieldsEntity(
+                    application, requiredDocuments, uploadedDocuments);
+
+            log.info("Completitud calculada: {}% - Campos faltantes: {}", completionPercentage, missingFields);
+
+        } catch (Exception e) {
+            log.error("Error calculando la completitud del formulario: {}", e.getMessage(), e);
+            // En caso de error, evitar sobrescribir porcentaje anterior y continuar con cero y todos como faltantes
+            missingFields = List.of("Error al calcular campos faltantes");
+        }
+
         application.setCompletionPercentage(completionPercentage);
-        
-        // 5. AUDITORÍA
-        application.setUpdatedAt(java.time.OffsetDateTime.now());
+
+        // Si el estado actual es REQUIRES_ADDITIONAL_INFO, cambiar a PENDING_REVIEW
+        String currentStatusCode = application.getStatus().getCode();
+        if ("REQUIRES_ADDITIONAL_INFO".equals(currentStatusCode)) {
+            log.info("Cambiando estado de REQUIRES_ADDITIONAL_INFO a PENDING_REVIEW para solicitud {}", applicationId);
+            
+            StatusEntity pendingReviewStatus = statusRepository.findByCode("PENDING_REVIEW")
+                    .orElseThrow(() -> new ResourceNotFoundException(
+                            "Estado PENDING_REVIEW no encontrado", ErrorCode.NOT_FOUND));
+            
+            StatusEntity previousStatus = application.getStatus();
+            application.setStatus(pendingReviewStatus);
+            
+            // Limpiar el mensaje de información adicional
+            application.setAdditionalInfoMessage(null);
+            
+            // Registrar en el historial de estados
+            AdmissionStatusHistory statusHistory = AdmissionStatusHistory.builder()
+                    .application(application)
+                    .status(pendingReviewStatus)
+                    .changedBy(application.getParentUser())
+                    .comments("Solicitud actualizada por el padre después de solicitud de información adicional")
+                    .changedAt(OffsetDateTime.now())
+                    .build();
+            statusHistoryRepository.save(statusHistory);
+            
+            log.info("Estado cambiado de {} a PENDING_REVIEW para solicitud {}", 
+                    previousStatus.getCode(), applicationId);
+        }
+
+        // Auditoría
+        application.setUpdatedAt(OffsetDateTime.now());
         application.setUpdatedBy(application.getParentUser());
-        
+
         AdmissionApplication savedApplication = applicationRepository.save(application);
-        
-        log.info("Solicitud actualizada exitosamente: {} - Completitud: {}%", 
-                applicationId, completionPercentage);
-        
+
+        log.info("Solicitud actualizada exitosamente: {} - Completitud: {}%", applicationId, completionPercentage);
+
         return mapEntityToResponse(savedApplication, completionPercentage, missingFields);
     }
 
@@ -120,7 +182,9 @@ public class AdmissionApplicationUpdateService {
     private void validateStatus(AdmissionApplication application) {
         String statusCode = application.getStatus().getCode();
         
-        if (!"DRAFT".equals(statusCode) && !"PENDING_DOCUMENTS".equals(statusCode)) {
+        if (!"DRAFT".equals(statusCode) 
+                && !"PENDING_DOCUMENTS".equals(statusCode)
+                && !"REQUIRES_ADDITIONAL_INFO".equals(statusCode)) {
             throw new InvalidOperationException(
                 "No se puede editar una solicitud en estado: " + statusCode);
         }
@@ -289,22 +353,6 @@ public class AdmissionApplicationUpdateService {
             case "CANCELLED" -> "Cancelada";
             default -> statusCode;
         };
-    }
-
-    /**
-     * Obtiene los tipos de documentos requeridos por el proceso.
-     */
-    private List<String> getRequiredDocumentTypes(UUID admissionProcessId) {
-        // TODO: Implementar consulta a admission_process_documents
-        return List.of();
-    }
-
-    /**
-     * Obtiene los tipos de documentos ya cargados.
-     */
-    private List<String> getUploadedDocumentTypes(UUID applicationId) {
-        // TODO: Implementar consulta a admission_documents
-        return List.of();
     }
 
     /**

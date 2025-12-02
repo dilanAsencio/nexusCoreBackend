@@ -5,6 +5,7 @@ import com.nexuscore.academic.repository.PersonRepository;
 import com.nexuscore.admission.dto.*;
 import com.nexuscore.admission.model.AdmissionApplication;
 import com.nexuscore.admission.model.AdmissionComment;
+import com.nexuscore.admission.model.AdmissionStatusHistory;
 import com.nexuscore.admission.repository.*;
 import com.nexuscore.auth.model.UserEntity;
 import com.nexuscore.auth.repository.UserRepository;
@@ -38,6 +39,7 @@ public class AdmissionApplicationService {
 
     private final AdmissionApplicationRepository admissionApplicationRepository;
     private final AdmissionCommentRepository commentRepository;
+    private final AdmissionStatusHistoryRepository statusHistoryRepository;
     private final StatusRepository statusRepository;
     private final UserRepository  userRepository;
     private final EmailService emailService;
@@ -300,6 +302,102 @@ public class AdmissionApplicationService {
                 .createdAt(now)
                 .canEdit(true)
                 .editUntil(now.plusMinutes(30))
+                .build();
+
+        return response;
+    }
+
+    /**
+     * Solicita información adicional al padre de familia para una solicitud de admisión.
+     * 
+     * Cambia el estado a REQUIRES_ADDITIONAL_INFO, guarda el mensaje del administrador,
+     * registra el cambio en el historial y envía un email al padre.
+     * 
+     * @param applicationId ID de la solicitud de admisión
+     * @param request DTO con el mensaje para el padre
+     * @return DTO de respuesta con los detalles de la operación
+     * @throws EntityNotFoundException si la solicitud no existe
+     * @throws IllegalStateException si el estado actual no permite solicitar información adicional
+     */
+    @Transactional
+    public RequestAdditionalInfoResponseDTO requestAdditionalInfo(
+            UUID applicationId,
+            RequestAdditionalInfoRequestDTO request) {
+
+        UUID tenantId = TenantContext.getTenantId();
+        UUID userId = SecurityUtils.getCurrentUserId();
+
+        log.info("Solicitando información adicional para solicitud: {}", applicationId);
+
+        AdmissionApplication app = admissionApplicationRepository.findByIdAndTenantId(applicationId, tenantId)
+                .orElseThrow(() -> new EntityNotFoundException("La solicitud de admisión no existe"));
+
+        // Validar que el estado actual permita solicitar información adicional
+        String currentStatusCode = app.getStatus().getCode();
+        if (!currentStatusCode.equalsIgnoreCase("PENDING_REVIEW") 
+                && !currentStatusCode.equalsIgnoreCase("IN_PROGRESS")) {
+            throw new IllegalStateException(
+                    "Solo se puede solicitar información adicional si el estado es PENDING_REVIEW o IN_PROGRESS. Estado actual: " + currentStatusCode);
+        }
+
+        // Obtener el nuevo estado REQUIRES_ADDITIONAL_INFO
+        StatusEntity newStatus = statusRepository.findByCode("REQUIRES_ADDITIONAL_INFO")
+                .orElseThrow(() -> new ResourceNotFoundException("Estado REQUIRES_ADDITIONAL_INFO no encontrado", ErrorCode.NOT_FOUND));
+
+        // Obtener el usuario que realiza la acción
+        UserEntity user = userRepository.findById(userId)
+                .orElseThrow(() -> new ResourceNotFoundException("Usuario no existe en el sistema", ErrorCode.NOT_FOUND));
+
+        // Guardar el mensaje del administrador
+        app.setAdditionalInfoMessage(request.getMessage());
+
+        // Cambiar el estado
+        StatusEntity previousStatus = app.getStatus();
+        app.setStatus(newStatus);
+        app.setUpdatedAt(OffsetDateTime.now());
+        app.setUpdatedBy(user);
+        admissionApplicationRepository.save(app);
+
+        // Registrar en el historial de estados
+        AdmissionStatusHistory statusHistory = AdmissionStatusHistory.builder()
+                .application(app)
+                .status(newStatus)
+                .changedBy(user)
+                .comments("Solicitud de información adicional: " + request.getMessage())
+                .changedAt(OffsetDateTime.now())
+                .build();
+        statusHistoryRepository.save(statusHistory);
+
+        log.info("Estado cambiado de {} a REQUIRES_ADDITIONAL_INFO para solicitud {}", 
+                previousStatus.getCode(), applicationId);
+
+        // Enviar email al padre
+        boolean emailSent = false;
+        try {
+            String applicationLink = String.format("/admission-applications/%s", applicationId);
+            
+            emailService.sendAdditionalInfoRequestEmail(
+                    app.getParentEmail(),
+                    app.getParentFirstName() + " " + app.getParentLastName(),
+                    app.getApplicationNumber(),
+                    request.getMessage(),
+                    applicationLink
+            );
+            emailSent = true;
+            log.info("Email de solicitud de información adicional enviado exitosamente a {}", app.getParentEmail());
+        } catch (Exception e) {
+            log.error("Error al enviar email de solicitud de información adicional: {}", e.getMessage(), e);
+            emailSent = false;
+        }
+
+        // Construir DTO de respuesta
+        RequestAdditionalInfoResponseDTO response = RequestAdditionalInfoResponseDTO.builder()
+                .applicationId(app.getId())
+                .applicationNumber(app.getApplicationNumber())
+                .status(newStatus.getName())
+                .message(request.getMessage())
+                .requestedAt(OffsetDateTime.now())
+                .emailSent(emailSent)
                 .build();
 
         return response;

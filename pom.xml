@@ -102,6 +102,18 @@
 			<artifactId>commons-lang3</artifactId>
 		</dependency>
 		
+		<!-- Image Processing -->
+		<dependency>
+			<groupId>net.coobird</groupId>
+			<artifactId>thumbnailator</artifactId>
+			<version>0.4.20</version>
+		</dependency>
+		<dependency>
+			<groupId>com.github.gotson</groupId>
+			<artifactId>webp-imageio</artifactId>
+			<version>0.2.2</version>
+		</dependency>
+		
 		<!-- Rate Limiting -->
 		<dependency>
 			<groupId>com.github.vladimir-bukhtoyarov</groupId>

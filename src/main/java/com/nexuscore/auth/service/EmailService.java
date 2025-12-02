@@ -732,4 +732,63 @@ public class EmailService {
             log.error("Failed to send application submitted email to: {} - Error: {}", parentEmail, e.getMessage());
         }
     }
+
+    /**
+     * Sends email to parent requesting additional information for admission application.
+     * 
+     * Creates HTML email with branded template containing:
+     * - Message from administrator explaining what information is needed
+     * - Direct link to the admission application form
+     * - Instructions on which fields need to be updated
+     * - Application number for reference
+     * - Contact information for support
+     * 
+     * This email is sent when an administrator requests additional information
+     * before approving the admission application.
+     * 
+     * @param parentEmail Email address of the parent/guardian
+     * @param parentName Full name of the parent for personalization
+     * @param applicationNumber Unique application identifier (e.g., ADM-2025-045)
+     * @param adminMessage Message from administrator explaining what information is needed
+     * @param applicationLink Direct link to the admission application form
+     */
+    @Async
+    public void sendAdditionalInfoRequestEmail(
+            String parentEmail,
+            String parentName,
+            String applicationNumber,
+            String adminMessage,
+            String applicationLink) {
+        
+        log.info("Sending additional info request email to: {}", parentEmail);
+
+        try {
+            Context context = new Context();
+            context.setVariable("parentName", parentName);
+            context.setVariable("applicationNumber", applicationNumber);
+            context.setVariable("adminMessage", adminMessage);
+            context.setVariable("applicationLink", frontendUrl + applicationLink);
+            context.setVariable("brandName", brandName);
+            context.setVariable("supportEmail", supportEmail);
+
+            String htmlContent = templateEngine.process("email/additional-info-request", context);
+
+            MimeMessage message = mailSender.createMimeMessage();
+            MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
+
+            helper.setTo(parentEmail);
+            helper.setFrom(fromEmail, brandName);
+            helper.setSubject(String.format("📋 Información Adicional Requerida - Solicitud %s", applicationNumber));
+            helper.setText(htmlContent, true);
+
+            mailSender.send(message);
+
+            log.info("Additional info request email sent successfully to: {}", parentEmail);
+
+        } catch (MessagingException | UnsupportedEncodingException e) {
+            log.error("Failed to create additional info request email for: {} - Error: {}", parentEmail, e.getMessage());
+        } catch (MailException e) {
+            log.error("Failed to send additional info request email to: {} - Error: {}", parentEmail, e.getMessage());
+        }
+    }
 }

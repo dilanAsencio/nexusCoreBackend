@@ -245,4 +245,55 @@ public class AdmissionApplicationController {
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(GenericResponse.error("Error interno al agregar comentario"));
         }
     }
+
+    @Operation(
+            summary = "Solicitar información adicional al padre de familia",
+            description = "Permite al administrador solicitar información adicional al padre de familia. " +
+                         "Cambia el estado a REQUIRES_ADDITIONAL_INFO, guarda el mensaje, registra en el historial " +
+                         "y envía un email al padre con el mensaje y un link al formulario. " +
+                         "Solo se puede solicitar información si el estado actual es PENDING_REVIEW o IN_PROGRESS.",
+            responses = {
+                    @ApiResponse(responseCode = "200", description = "Solicitud de información adicional enviada exitosamente",
+                            content = @Content(mediaType = "application/json",
+                                    schema = @Schema(implementation = RequestAdditionalInfoResponseDTO.class))),
+                    @ApiResponse(responseCode = "400", description = "Solicitud inválida o estado no permite la operación"),
+                    @ApiResponse(responseCode = "403", description = "No autorizado para solicitar información adicional"),
+                    @ApiResponse(responseCode = "404", description = "Solicitud no encontrada"),
+                    @ApiResponse(responseCode = "500", description = "Error interno del servidor")
+            }
+    )
+    @PostMapping("/{applicationId}/request-info")
+    @PreAuthorize("hasAuthority('ADMISSION_APPLICATION:UPDATE')")
+    public ResponseEntity<GenericResponse<RequestAdditionalInfoResponseDTO>> requestAdditionalInfo(
+            @Parameter(description = "ID de la solicitud de admisión", required = true)
+            @PathVariable UUID applicationId,
+            @io.swagger.v3.oas.annotations.parameters.RequestBody(
+                    description = "Mensaje para solicitar información adicional",
+                    required = true,
+                    content = @Content(schema = @Schema(implementation = RequestAdditionalInfoRequestDTO.class))
+            )
+            @Valid @RequestBody RequestAdditionalInfoRequestDTO request
+    ) {
+        try {
+            log.info("Solicitando información adicional para solicitud: {}", applicationId);
+            RequestAdditionalInfoResponseDTO data = admissionApplicationService.requestAdditionalInfo(applicationId, request);
+            
+            return ResponseEntity.ok(GenericResponse.success(
+                    "Solicitud de información adicional enviada exitosamente", data));
+                    
+        } catch (EntityNotFoundException e) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(GenericResponse.error(
+                    "La solicitud de admisión no existe"));
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(GenericResponse.error(
+                    e.getMessage()));
+        } catch (AccessDeniedException e) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(GenericResponse.error(
+                    "No autorizado para solicitar información adicional"));
+        } catch (Exception e) {
+            log.error("Error al solicitar información adicional: {}", e.getMessage(), e);
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(GenericResponse.error(
+                    "Error interno al solicitar información adicional"));
+        }
+    }
 }

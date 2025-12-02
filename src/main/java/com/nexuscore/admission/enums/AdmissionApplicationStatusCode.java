@@ -7,7 +7,7 @@ package com.nexuscore.admission.enums;
  * Used for type-safe status checking throughout the application.
  * 
  * The lifecycle of an admission application typically follows this flow:
- * DRAFT → SUBMITTED → PENDING_REVIEW → [PENDING_DOCUMENTS] → IN_PROGRESS → APPROVED/REJECTED
+ * DRAFT → SUBMITTED → PENDING_REVIEW → [PENDING_DOCUMENTS] → [REQUIRES_ADDITIONAL_INFO] → IN_PROGRESS → APPROVED/REJECTED
  * 
  * At any point before approval/rejection, the application can be CANCELLED.
  * 
@@ -43,6 +43,12 @@ public enum AdmissionApplicationStatusCode {
      * Application is in progress - interviews or evaluations in process.
      */
     IN_PROGRESS("IN_PROGRESS"),
+    
+    /**
+     * Application requires additional information from the parent.
+     * Parent can edit and update the form with requested information.
+     */
+    REQUIRES_ADDITIONAL_INFO("REQUIRES_ADDITIONAL_INFO"),
     
     /**
      * Application has been approved.
@@ -94,7 +100,7 @@ public enum AdmissionApplicationStatusCode {
      * @return true if the application can be edited
      */
     public boolean canEdit() {
-        return this == DRAFT || this == PENDING_DOCUMENTS;
+        return this == DRAFT || this == PENDING_DOCUMENTS || this == REQUIRES_ADDITIONAL_INFO;
     }
 
     /**
@@ -127,6 +133,7 @@ public enum AdmissionApplicationStatusCode {
             case PENDING_REVIEW -> "En Revisión";
             case PENDING_DOCUMENTS -> "Documentos Pendientes";
             case IN_PROGRESS -> "En Proceso";
+            case REQUIRES_ADDITIONAL_INFO -> "Requiere Información Adicional";
             case APPROVED -> "Aprobada";
             case REJECTED -> "Rechazada";
             case CANCELLED -> "Cancelada";

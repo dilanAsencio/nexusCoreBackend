@@ -125,6 +125,13 @@ public class AdmissionApplication {
     @Column(name = "observations")
     private String observations;
 
+    /**
+     * Mensaje del administrador cuando solicita información adicional.
+     * Se establece cuando el estado cambia a REQUIRES_ADDITIONAL_INFO.
+     */
+    @Column(name = "additional_info_message")
+    private String additionalInfoMessage;
+
     @Column(name = "completion_percentage")
     private Integer completionPercentage = 0;
 
