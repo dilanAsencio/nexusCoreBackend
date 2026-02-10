@@ -192,3 +192,9 @@ mp:
     brasil: ${MP_TOKEN_BRASIL:ACCESS_TOKEN_BRASIL}
     mexico: ${MP_TOKEN_MEXICO:ACCESS_TOKEN_MEXICO}
     argentina: ${MP_TOKEN_ARGENTINA:ACCESS_TOKEN_ARGENTINA}
+
+---
+# Default profile selection
+spring:
+  profiles:
+    active: ${SPRING_PROFILES_ACTIVE:dev}
